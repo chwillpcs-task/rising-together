@@ -1,310 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rising Together — Walk It (Internal Review Only)</title>
+<title>Rising Together — Chofu</title>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="play.css">
-<link rel="stylesheet" href="locker.css">
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js" defer></script>
+<!-- LIFF SDK vendored locally (vendor/liff-sdk.js). No CDN at runtime:
+     the game plays fully without LINE, and talk-back simply reports
+     that it needs LINE when the SDK is absent. -->
+<script defer src="vendor/liff-sdk.js"></script>
+<script defer src="vendor/phaser.min.js"></script>
+<script defer src="js/engine.js"></script>
+<script defer src="js/liff.js"></script>
+<script defer src="js/app.js"></script>
 </head>
-<body data-episode="1">
-<a class="skip" href="#stage">Skip to the field — walk, don't read</a>
-
-<!-- Tiny persistent HUD: episode strip + register mark. No big header, no intro paragraph. -->
-<header class="hud" id="hud">
-  <nav class="episode-strip" role="group" aria-label="Choose a place to walk">
-    <button type="button" class="episode-btn" data-episode="1" aria-pressed="true">1 Chofu</button>
-    <button type="button" class="episode-btn" data-episode="2" aria-pressed="false">2 Yokosuka</button>
-    <button type="button" class="episode-btn" data-episode="3" aria-pressed="false">3 Tachikawa</button>
-    <button type="button" class="episode-btn" data-episode="4" aria-pressed="false">4 Tama</button>
-  </nav>
-  <p class="register-mark" id="register-mark">Imagined, to be witnessed and experienced by everyone</p>
-  <div class="hud-actions">
-    <button type="button" id="watch-btn">Watch the field move</button>
-    <button type="button" id="drift-toggle" aria-pressed="true">Pause drift</button>
-    <button type="button" id="read-toggle" aria-pressed="false">Read it</button>
-    <button type="button" id="talk-jump">Talk back</button>
+<body>
+<div class="line-shell">
+  <!-- Slim LINE top bar: green, title, greeting, friend state. No page
+       header, no sections, no footer — the scene fills the screen. -->
+  <div class="line-top">
+    <div class="line-top-row">
+      <button id="howto-btn" type="button" aria-label="How it works">?</button>
+      <h1>Rising Together</h1>
+      <span class="line-top-place">Chofu</span>
+    </div>
+    <p id="profile-greeting" class="greeting" role="status"></p>
+    <p id="friend-state" class="friend-state" role="status"></p>
   </div>
-</header>
 
-<div class="banner banner-external" id="external-banner" role="note" hidden>
-  <strong>Outside LINE.</strong> Talk-back, sharing and returning to chat need LINE — open this from the TASK chat in LINE.
-</div>
-<div class="banner banner-offline" id="offline-banner" role="alert" hidden>
-  <strong>You appear to be offline.</strong> No offline mode — the painted scene stays, the clip will not load until you are back online. No spinner.
-</div>
+  <!-- The game fills the rest of the viewport. No scrolling page. -->
+  <div class="game-wrap">
+    <div id="game"></div>
+    <p id="game-status" class="game-status" role="status">Loading Chofu…</p>
+  </div>
 
-<main>
-<!-- ============ LOCKER ROOM — EPISODE 1 OPENING (2026-11-25) ============
-     Carl: "Imagine Henry, John and Tony in the high school locker room
-     before a game, the championship game, names on their back, Chofu above
-     their heads, zoom to the line of scrimmage, ball snaps. Cheers"
-     An experience, not a paragraph: scroll or tap to travel locker room →
-     tunnel → line; tap to snap the ball; the crowd rises. Painted, from
-     behind, names on jersey backs, no faces, no likeness, no voice, no
-     dialogue, no music, no audio. Cheers are visual. 2026-11-25 visual
-     rebuild: the locker-room and line beats are the painted pictures
-     (assets/visuals/web/locker-room.jpg and field-line.jpg) as full scene
-     backgrounds; the CSS figures are hidden, the beat controls and state
-     machine are unchanged. -->
-<section id="locker-room" data-state="locker" aria-labelledby="lk-h">
-  <div class="lk-head">
-    <h2 id="lk-h">Episode 1 — Chofu: the championship game</h2>
-    <p class="lk-register">Imagined, to be witnessed and experienced by everyone</p>
+  <!-- Bottom LINE action bar: chat-style buttons, nothing else. -->
+  <div class="line-actions">
+    <button id="share-btn" type="button">Share this place</button>
+    <button id="talkback-btn" type="button">Talk back</button>
+    <button id="return-btn" type="button">Return to chat</button>
   </div>
-  <div class="lk-stage">
-    <!-- Beat 1: locker room -->
-    <div class="lk-scene lk-scene-locker" aria-label="Locker room. Three players from behind, names on their backs, CHOFU above their heads.">
-      <div class="lk-lockers" aria-hidden="true"><span class="lk-locker"></span><span class="lk-locker"></span><span class="lk-locker"></span><span class="lk-locker"></span><span class="lk-locker"></span><span class="lk-locker"></span></div>
-      <span class="lk-chofu" aria-hidden="true">CHOFU</span>
-      <div class="lk-bench" aria-hidden="true"></div>
-      <div class="lk-players" aria-hidden="true">
-        <span class="lk-player"><svg viewBox="0 0 74 96"><circle cx="37" cy="14" r="13" fill="#f2f0e4"/><path d="M14 40 Q37 28 60 40 L66 92 L8 92 Z" fill="#f2f0e4" stroke="#7a1f1f" stroke-width="3"/></svg><span class="lk-name">OKABAYASHI</span></span>
-        <span class="lk-player"><svg viewBox="0 0 74 96"><circle cx="37" cy="14" r="13" fill="#f2f0e4"/><path d="M14 40 Q37 28 60 40 L66 92 L8 92 Z" fill="#f2f0e4" stroke="#7a1f1f" stroke-width="3"/></svg><span class="lk-name">REED</span></span>
-        <span class="lk-player"><svg viewBox="0 0 74 96"><circle cx="37" cy="14" r="13" fill="#f2f0e4"/><path d="M14 40 Q37 28 60 40 L66 92 L8 92 Z" fill="#f2f0e4" stroke="#7a1f1f" stroke-width="3"/></svg><span class="lk-name">WILLIAMS</span><span class="lk-num">32</span></span>
-      </div>
-      <span class="lk-door" aria-hidden="true"></span>
-    </div>
-    <!-- Beat 2: tunnel -->
-    <div class="lk-scene lk-scene-tunnel" aria-label="Tunnel. The team walks toward the light.">
-      <div class="lk-tunnel-light" aria-hidden="true"></div>
-      <div class="lk-tunnel-walls" aria-hidden="true"></div>
-      <div class="lk-tunnel-team" aria-hidden="true">
-        <svg viewBox="0 0 52 70"><circle cx="26" cy="10" r="9" fill="#f2f0e4"/><path d="M10 28 Q26 20 42 28 L46 66 L6 66 Z" fill="#f2f0e4" stroke="#7a1f1f" stroke-width="2"/></svg>
-        <svg viewBox="0 0 52 70"><circle cx="26" cy="10" r="9" fill="#f2f0e4"/><path d="M10 28 Q26 20 42 28 L46 66 L6 66 Z" fill="#f2f0e4" stroke="#7a1f1f" stroke-width="2"/></svg>
-        <svg viewBox="0 0 52 70"><circle cx="26" cy="10" r="9" fill="#f2f0e4"/><path d="M10 28 Q26 20 42 28 L46 66 L6 66 Z" fill="#f2f0e4" stroke="#7a1f1f" stroke-width="2"/></svg>
-      </div>
-    </div>
-    <!-- Beats 3–5: line of scrimmage, snap, cheers -->
-    <div class="lk-scene lk-scene-line" aria-label="The field. Line of scrimmage, ball snaps, the crowd rises.">
-      <div class="lk-yard y1" aria-hidden="true"></div>
-      <div class="lk-yard y2" aria-hidden="true"></div>
-      <div class="lk-yard y3" aria-hidden="true"></div>
-      <div class="lk-crowd" aria-hidden="true"><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span><span class="lk-fan"></span></div>
-      <span class="lk-cheers" aria-hidden="true">CHEERS</span>
-      <div class="lk-team-line" aria-hidden="true"><span class="lk-lineman"></span><span class="lk-lineman"></span><span class="lk-lineman"></span><span class="lk-lineman"></span><span class="lk-lineman"></span></div>
-      <div class="lk-team-line lk-def" aria-hidden="true"><span class="lk-lineman"></span><span class="lk-lineman"></span><span class="lk-lineman"></span><span class="lk-lineman"></span><span class="lk-lineman"></span></div>
-      <span class="lk-qb" aria-hidden="true"></span>
-      <span class="lk-runner" aria-hidden="true"></span>
-      <span class="lk-ball" aria-hidden="true"></span>
-      <span class="lk-scrimmage" aria-hidden="true"></span>
-      <span class="lk-huddle">Huddle breaks</span>
-    </div>
-  </div>
-  <div class="lk-controls">
-    <p class="lk-step" id="lk-step" role="status">Before the game. Quiet.</p>
-    <button type="button" id="lk-go-locker">Open the door</button>
-    <button type="button" id="lk-go-tunnel" hidden>Walk the tunnel</button>
-    <button type="button" id="lk-go-play" hidden>Snap the ball</button>
-    <button type="button" id="lk-go-cheers" hidden>Cheers</button>
-    <button type="button" id="lk-replay">Replay it</button>
-    <button type="button" id="lk-walk-on">Walk the field →</button>
-  </div>
-  <p class="lk-note">Painted and imagined. In this locker-room picture, only WILLIAMS 32 is from the record — the other jerseys carry names only, no numbers, and no team nickname is shown. "Championship Game" is Carl's imagined framing for the scene, not a record fact. The line-of-scrimmage picture still carries invented linemen numbers — that is Iteration 2's fix, not this one.</p>
-  <details class="lk-facts">
-    <summary>About this moment — the facts, hidden until you ask</summary>
-    <p>Painted and imagined. In this locker-room picture, only WILLIAMS 32 is from the record — the other jerseys carry names only, no numbers, and no team nickname is shown. "Championship Game" is Carl's imagined framing for the scene, not a record fact.</p>
-    <p>Chofu Vikings, Varsity Football 1971, Far East Champions, 9 wins, 1 loss — the only loss 8–18 to Yamato.</p>
-    <p>John Okabayashi — All-Conference Quarterback, Senior. Tony Reed — All-Conference Running Back, Junior. Henry Williams — Junior, running back / defensive back, Honorable Mention, jersey 32. Coaches: R. Williams, G. C. Smith, L. Deane.</p>
-    <p>Source: Hosho 1972, pp. 96–107, one visual reading, 2026-11-24 — not publication-grade, no second independent close read yet. This scene is an imagined reconstruction, painted, from behind, names on jersey backs. No photograph, no likeness, no voice, no dialogue. Living status of all three is unverified — proceed as if living.</p>
-  </details>
-</section>
-
-<!-- ============ THE STAGE: visitor is IN the scene on load ============ -->
-<div class="travel" id="travel">
-  <section class="viewport" id="stage" data-episode="1" tabindex="0"
-    aria-label="Walkable painted scene. Scroll to travel, drag to walk. Tap a numbered spot to do something there.">
-    <!-- Parallax layers, different speeds. Painted/CSS/SVG only. -->
-    <div class="layer layer-sky" data-speed="0.1" aria-hidden="true"></div>
-    <div class="layer layer-far" data-speed="0.25" aria-hidden="true"><span class="far-label" id="far-label">Mt. Fuji, from the Chofu breezeway</span></div>
-    <div class="layer layer-midfar" data-speed="0.5" aria-hidden="true" id="houses-layer"></div>
-    <div class="layer layer-mid" data-speed="1.0" aria-hidden="true" id="ground-layer"></div>
-    <div class="layer layer-figures" data-speed="1.25" aria-hidden="true" id="figures-layer">
-      <span class="fig runner r1" aria-hidden="true"><svg viewBox="0 0 40 70"><circle cx="20" cy="10" r="8"/><path d="M18 20 L14 40 L8 62 M18 20 L26 38 L34 56 M18 24 L6 34 M18 24 L32 30" stroke="#22223a" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span>
-      <span class="fig runner r2" aria-hidden="true"><svg viewBox="0 0 40 70"><circle cx="20" cy="10" r="8"/><path d="M18 20 L14 40 L8 62 M18 20 L26 38 L34 56 M18 24 L6 34 M18 24 L32 30" stroke="#22223a" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span>
-      <span class="fig runner r3" aria-hidden="true"><svg viewBox="0 0 40 70"><circle cx="20" cy="10" r="8"/><path d="M18 20 L14 40 L8 62 M18 20 L26 38 L34 56 M18 24 L6 34 M18 24 L32 30" stroke="#22223a" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span>
-      <span class="fig ball" id="ball" aria-hidden="true"></span>
-      <span class="fig kite" id="kite" aria-hidden="true"><svg viewBox="0 0 60 80"><path d="M30 4 L54 34 L30 76 L6 34 Z" fill="#c94f3d"/><path d="M30 34 L30 78" stroke="#333" stroke-width="2"/><circle cx="30" cy="44" r="3" fill="#333"/></svg></span>
-      <span class="fig pigeon" id="pigeon" aria-hidden="true"><svg viewBox="0 0 50 30"><ellipse cx="25" cy="18" rx="16" ry="9" fill="#5a6b7d"/><circle cx="38" cy="10" r="6" fill="#5a6b7d"/><path d="M10 16 L2 10 L10 20 Z" fill="#5a6b7d"/></svg></span>
-      <span class="fig train" id="train" aria-hidden="true"><svg viewBox="0 0 120 34"><rect x="2" y="4" width="116" height="24" rx="4" fill="#3d5a73"/><rect x="10" y="10" width="14" height="8" fill="#cfe3ef"/><rect x="30" y="10" width="14" height="8" fill="#cfe3ef"/><rect x="50" y="10" width="14" height="8" fill="#cfe3ef"/><rect x="70" y="10" width="14" height="8" fill="#cfe3ef"/></svg></span>
-      <span class="fig cat c1" aria-hidden="true"><svg viewBox="0 0 40 26"><ellipse cx="20" cy="18" rx="14" ry="8" fill="#3a3a3a"/><circle cx="32" cy="10" r="6" fill="#3a3a3a"/><path d="M28 5 L30 1 L33 5 Z M34 5 L36 1 L38 6 Z" fill="#3a3a3a"/></svg></span>
-      <span class="fig cat c2" aria-hidden="true"><svg viewBox="0 0 40 26"><ellipse cx="20" cy="18" rx="14" ry="8" fill="#7a5a3a"/><circle cx="32" cy="10" r="6" fill="#7a5a3a"/></svg></span>
-      <span class="fig cat c3" aria-hidden="true"><svg viewBox="0 0 40 26"><ellipse cx="20" cy="18" rx="14" ry="8" fill="#888"/><circle cx="32" cy="10" r="6" fill="#888"/></svg></span>
-      <span class="fig duck d1" aria-hidden="true"><svg viewBox="0 0 40 26"><ellipse cx="20" cy="17" rx="13" ry="8" fill="#e8e0c8"/><circle cx="31" cy="9" r="6" fill="#e8e0c8"/><path d="M36 9 L42 11 L36 13 Z" fill="#d98a2b"/></svg></span>
-      <span class="fig duck d2" aria-hidden="true"><svg viewBox="0 0 40 26"><ellipse cx="20" cy="17" rx="13" ry="8" fill="#c8c8c8"/><circle cx="31" cy="9" r="6" fill="#c8c8c8"/></svg></span>
-      <span class="fig duck d3" aria-hidden="true"><svg viewBox="0 0 40 26"><ellipse cx="20" cy="17" rx="13" ry="8" fill="#8a6a4a"/><circle cx="31" cy="9" r="6" fill="#8a6a4a"/></svg></span>
-      <span class="fig bike" id="bike" aria-hidden="true"><svg viewBox="0 0 70 40"><circle cx="14" cy="28" r="10" fill="none" stroke="#222" stroke-width="3"/><circle cx="56" cy="28" r="10" fill="none" stroke="#222" stroke-width="3"/><path d="M14 28 L30 12 L56 28 M30 12 L44 28 M30 12 L26 6" stroke="#222" stroke-width="3" fill="none"/></svg></span>
-    </div>
-    <div class="layer layer-near" data-speed="1.6" aria-hidden="true"></div>
-    <div class="fog f1" aria-hidden="true"></div>
-    <div class="fog f2" aria-hidden="true"></div>
-    <div class="wash" id="wash" aria-hidden="true"></div>
-    <!-- Beat 5: animated Japan map you can travel across -->
-    <div class="japan-map" id="japan-map" aria-hidden="true">
-      <svg viewBox="0 0 300 220" role="presentation">
-        <path class="map-line" d="M40 150 L110 120 L170 80 L230 40" fill="none" stroke="#2e6b3e" stroke-width="2" stroke-dasharray="6 6"/>
-        <circle class="map-dot" data-place="chofu" cx="170" cy="80" r="7"/><circle class="map-dot" data-place="tachikawa" cx="150" cy="72" r="6"/>
-        <circle class="map-dot" data-place="yokosuka" cx="185" cy="105" r="6"/><circle class="map-dot" data-place="tama" cx="140" cy="90" r="5"/>
-        <circle class="map-dot" data-place="tokachi" cx="235" cy="35" r="5"/>
-        <text x="178" y="76" class="map-label">Chofu</text><text x="118" y="66" class="map-label">Tachikawa</text>
-        <text x="192" y="122" class="map-label">Yokosuka</text><text x="100" y="96" class="map-label">Tama</text>
-        <text x="210" y="28" class="map-label">Tokachi</text>
-      </svg>
-    </div>
-    <div class="layer-ui" aria-hidden="true"><span class="era" id="era-chip">1971 — CHOFU · warm, faded past</span></div>
-    <div class="beat-label" id="beat-label" aria-live="polite">Beat 1 of 5 — The field</div>
-    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
-    <p class="walk-hint" id="walk-hint">Scroll to travel. Drag to walk. Tap a number.</p>
-    <!-- Hotspots are rendered here by app.js — they DO something, they don't open paragraphs. -->
-    <div id="hotspots"></div>
-    <!-- Today's job: one choice a day, a return reason that is a thing to do. -->
-    <div class="daily-job" id="daily-job" role="group" aria-label="Today's job"></div>
-    <!-- Moment sheet: max 3 short lines, a choice, an exit. Facts hide behind About. -->
-    <div class="moment" id="moment" hidden role="dialog" aria-modal="false" aria-labelledby="moment-title">
-      <h2 id="moment-title"></h2>
-      <p id="moment-lines"></p>
-      <div class="moment-choices" id="moment-choices"></div>
-      <div class="moment-about" id="moment-about" hidden></div>
-      <p class="moment-actions">
-        <button type="button" id="moment-about-btn">About this place</button>
-        <button type="button" id="moment-leave">Leave</button>
-      </p>
-    </div>
-    <!-- Side street overlay: labelled play, short, clean exit. -->
-    <div class="sidestreet" id="sidestreet" hidden role="dialog" aria-modal="false" aria-labelledby="sidestreet-title">
-      <p class="side-label">Imagined — play</p>
-      <h2 id="sidestreet-title"></h2>
-      <p id="sidestreet-lines"></p>
-      <p><button type="button" id="sidestreet-exit">Back to the main road</button></p>
-    </div>
-  </section>
+  <p id="line-action-status" class="line-action-status" role="status"></p>
 </div>
 
-<!-- ============ PLAY — WALK THE DISTRICT (2026-11-25, emulation 2026-11-26) ============
-     The stage above is where you look and tap moments. This is where you
-     WALK and DO jobs: the Phaser 3 districts are the PLAY mode for ALL
-     FOUR episodes — walk, meet someone, take a small job, do it, and watch
-     the district change. The districts feel like a Sega / GTA place at
-     first glance: a dense street, neon shop signs in our own words, lit
-     windows, lamps, people popping in and out — a tailor opens a shutter,
-     a sailor walks down the harbour steps, a kid chases a ball, a cat
-     crosses the street — and in Chofu a crowd rises and cheers at the
-     snap. Nothing copied: no Sega or GTA art, character, music or
-     trademark. The CSS street below holds the same jobs a second way.
-     Painted only, silent, no server. -->
-<section id="play" aria-labelledby="play-h">
-  <h2 id="play-h">Play — walk the district</h2>
-  <p class="play-lede">Walk the street, meet someone, take a small job, do it, and watch the district change. Tap the district to walk there, or use arrow keys / WASD. People pop in and out — tap one to say hello. <span class="play-register">Imagined, to be witnessed and experienced by everyone.</span></p>
-  <div id="phaser-wrap">
-    <div id="phaser-game" role="application" aria-label="Walkable district game, one per episode. Tap to walk, tap a person to talk, do a small job. People pop in and out; in Chofu, snap the ball and the crowd rises."></div>
-    <p id="phaser-status" role="status">Chofu — walk the district. People pop in and out — tap one to say hello.</p>
-    <p id="phaser-fallback" hidden></p>
-    <p class="phaser-note">All four episodes — the Phaser district for the place you chose. Painted, silent, no music. Neon shop signs in our own words, lit windows, lamps, people popping in and out. In Chofu, tap “Snap the ball” and the crowd rises. Progress is kept on this device only.</p>
-  </div>
-  <h3 class="play-sub">More jobs in this district — walk the street</h3>
-  <p class="play-lede">The game above walks all four districts, with every job. The street below plays the same jobs a second way, on foot.</p>
-  <div id="play-hud" role="status">
-    <span class="play-day" id="play-day"></span>
-    <span id="play-map" aria-label="Places visited"></span>
-    <span id="play-count"></span>
-    <span id="play-trust" aria-label="People you have helped"></span>
-  </div>
-  <div id="play-view">
-    <div id="play-street"></div>
-    <div id="play-player" aria-hidden="true"><span class="pp-face"></span></div>
-  </div>
-  <p id="play-toast" role="status" hidden></p>
-  <p id="play-mission" role="status"></p>
-  <div class="play-controls">
-    <button type="button" id="play-left" aria-label="Walk left">◀ Walk left</button>
-    <button type="button" id="play-right" aria-label="Walk right">Walk right ▶</button>
-    <button type="button" id="play-side-btn">Side street — Imagined, play</button>
-  </div>
-  <p class="play-hint">First minute: walk to Miki at the drink stand, take the job, find the ball, bring it back. The map fills in as you go. Progress is kept on this device only.</p>
-  <div id="play-side" hidden><div id="play-side-body"></div></div>
-</section>
-
-<!-- Read it: tiny toggle, at most 5 one-line beats, hidden by default. -->
-<div class="read-mode" id="read-mode" hidden>
-  <h2>Read it — five lines, nothing more</h2>
-  <ol id="read-lines"></ol>
-  <p><button type="button" id="read-close">Close — back to walking</button></p>
+<!-- Talk-back sheet: a chat-bubble composer, not a web form on a page.
+     Hidden until the Talk back button opens it. -->
+<div id="talkback-sheet" class="sheet" hidden>
+  <h2>Talk back to the team</h2>
+  <p id="talk-state" class="status" role="status">Checking whether LINE is available…</p>
+  <p class="sheet-note">Your message goes to the team as a chat message — only when you tick the box and tap Send. Nothing is sent silently, and nothing is sent from outside LINE.</p>
+  <label for="talk-text">Your message (up to 500 characters):</label>
+  <textarea id="talk-text" rows="4" maxlength="600" placeholder="What did you see in Chofu? What would you bring back in 2029 — and for whom?"></textarea>
+  <p id="talk-count" class="count">0 / 500 characters</p>
+  <label class="optin">
+    <input type="checkbox" id="talk-optin">
+    I choose to send this message to the Rising Together team.
+  </label>
+  <button id="talk-send" type="button">Send to the team</button>
+  <p id="talk-status" class="status" role="status"></p>
+  <p class="register">Imagined, to be witnessed and experienced by everyone.</p>
+  <button id="talkback-close" class="sheet-close" type="button">Close</button>
 </div>
 
-<!-- Watch the field move: the 12 s silent Chofu clip, poster first, tap to play. -->
-<div class="clipbox" id="clipbox" hidden role="dialog" aria-modal="false" aria-labelledby="clip-h">
-  <h2 id="clip-h">Watch the field move — 12 seconds, silent</h2>
-  <div class="video-wrap">
-    <video id="clip" width="1280" height="720" poster="assets/poster-field.png" playsinline muted loop preload="metadata" controls>
-      <source src="assets/opening-clip.mp4" type="video/mp4">
-      <p>Your browser cannot play this video. <a href="assets/poster-field.png">See the poster still image instead.</a></p>
-    </video>
-    <button type="button" class="play-cover" id="play-cover">▶ Tap to play (12 s, silent)</button>
-    <p class="video-note" id="video-note" role="status">Poster shown. Autoplay not assumed.</p>
-  </div>
-  <p><button type="button" id="clip-close">Close — back to walking</button></p>
-</div>
-
-<!-- ============ 2029 — short text question only, after the episodes ============ -->
-<section id="question-2029" aria-labelledby="q-h" class="whatif-text">
-  <h2 id="q-h">2029 — a question in words only</h2>
-  <p><strong>2029 — imagined. A what-if, not a prediction.</strong><br>What happened — America left?</p>
-  <ol class="paths">
-    <li><strong>Look back.</strong> Chofu returned in 1974. Tachikawa closed in 1977 and became a park in 1983. Returns are real — loss and remaking both.</li>
-    <li><strong>Look at the need now.</strong> The U.S. Embassy Tokyo once stated a need to strengthen USFJ–host-community ties. Evidence of a stated need — not consent, not a live invitation.</li>
-    <li><strong>Ask what to keep.</strong> A field where two countries' children played. A street where a tailor and a sailor met. A park that was once an airfield.</li>
+<!-- How-to sheet: first-tap guidance, opened from the "?" button. -->
+<div id="howto-sheet" class="sheet" hidden>
+  <h2>How it works</h2>
+  <p class="line-explainer">LINE is a chat app. This scene lives inside a LINE chat: you open it from a chat, play it here, share it to a friend in chat, and return to the chat when you leave. You do not need to know LINE already — this is a way in, for anyone, anywhere.</p>
+  <ol>
+    <li><strong>Locker room:</strong> three players, backs to us. Tap “To the tunnel”.</li>
+    <li><strong>Tunnel:</strong> run out onto the Chofu field.</li>
+    <li><strong>The snap:</strong> tap “Snap the ball” and pick the run — left, middle, or right. The outcome depends on your pick. The crowd rises. Cheers, in sight only.</li>
+    <li><strong>Walk Chofu:</strong> tap to walk. Walk to Miki, Old Jiro, or Aya — each has one job for you. Finish all three and the district map lights up.</li>
+    <li><strong>After the jobs:</strong> the 2029 question opens in the game — words only, never a scene.</li>
+    <li><strong>Between the parts:</strong> a painted picture appears — one of our images, picked at random. Tap it to go on to the next part.</li>
   </ol>
-  <p><button type="button" id="q-about-btn">About this question</button></p>
-  <p class="q-about" id="q-about" hidden>Pinatubo, June 1991: the volcano emptied Clark, politics decided America would not come back — a history lesson, not a prediction about Japan. No immersive 2029 scene is built here.</p>
-</section>
-
-<!-- ============ TALK BACK — compact return path ============ -->
-<section id="talkback" aria-labelledby="talk-h" class="talkback">
-  <h2 id="talk-h">Talk back to TASK</h2>
-  <p>Nothing sends silently. You write, tick the box, tap <strong>Send to TASK</strong> — your words go as a text message into the TASK chat in LINE, where a person reads them and answers you there. Nothing is published or shared.</p>
-  <p id="talk-status" role="status">Checking LINE… If you are in a regular browser, talk-back needs LINE: open this app from the TASK chat in LINE.</p>
-  <label for="contrib-type">What are you sending?</label>
-  <select id="contrib-type">
-    <option value="memory">A memory — your own experience only</option>
-    <option value="place-note">A place note — a suggestion, not yet researched</option>
-    <option value="question">A question back to TASK</option>
-  </select>
-  <label for="contrib-text">Your words (up to 500 characters, text only — no photo, no file)</label>
-  <textarea id="contrib-text" rows="4" maxlength="500" placeholder="Write here. A choice in the scene fills this in for you — edit it as you like."></textarea>
-  <p><label><input type="checkbox" id="contrib-optin"> I am happy for TASK to keep and read my words, and to answer me in chat. I understand they will not be published or shared, and I can ask TASK to withdraw them.</label></p>
-  <p>
-    <button type="button" id="send-to-task">Send to TASK</button>
-    <button type="button" id="share-btn">Share this episode instead</button>
-    <button type="button" id="withdraw-btn">Withdraw — delete my draft / ask TASK to remove what I sent</button>
-  </p>
-  <h3>What you have written here</h3>
-  <ul id="pending-list"><li>No contribution written yet. Nothing has been sent.</li></ul>
-  <p class="small">Kept on this device, this session only, until you send it. Talk-back needs the LIFF browser, opened from a chat in LINE, and the <code>chat_message.write</code> permission on LIFF app 2012800911-7BPP3dHp. If LINE has not granted it, the Send button will tell you so honestly instead of failing silently — the app checks at run time, and the check, not this copy, decides what you see. If you opened this from Keep Memo, the recent-services list, or an external browser, sending will not work — open it from the TASK chat instead.</p>
-</section>
-
-<!-- ============ NOTES — collapsed log only ============ -->
-<details id="notes" class="notes">
-  <summary>Notes &amp; log</summary>
-  <p class="small">Device test in LINE's real WebView: NOT RUN.</p>
-  <p class="small">Events are logged to the browser console and to this list only. No server, no personal data, no LIFF analytics claim. Retention: this page session only.</p>
-  <ol id="event-log" aria-live="polite"><li>Log started — no events yet.</li></ol>
-  <p><button type="button" id="return-btn">Return to chat (simulated)</button>
-  <span class="small" id="return-note">In a real LIFF browser this would call <code>liff.closeWindow()</code>. Here there is no LIFF, so this button only logs the event and shows this note.</span></p>
-</details>
-</main>
-
-<footer>
-  <p><strong>Internal review only — Rising Together, experience-first rebuild, 2026-11-25.</strong>
-  Painted only. No likeness, voice, or dialogue for any real person. No music. No 2029 immersive scene. No partnership, consent, or funding claimed. See <a href="README.md">README.md</a> and <a href="TEST-LOG.md">TEST-LOG.md</a>.</p>
-</footer>
-
-<script src="app.js"></script>
-<script src="play.js"></script>
-<script src="locker.js"></script>
-<script src="phaser.min.js"></script>
-<script src="engine.js"></script>
-<script src="emulation.js"></script>
+  <p>Your progress stays on this device, under your LINE name when you're in LINE.</p>
+  <p>Chofu is a start, not home. Home is TASK — Together, Advocate, Serve, Keep — a place where a visitor belongs, neighbours help neighbours, and work is paid, not charity.</p>
+  <p class="register">Imagined, to be witnessed and experienced by everyone.</p>
+  <button id="howto-close" class="sheet-close" type="button">Close</button>
+</div>
 </body>
 </html>

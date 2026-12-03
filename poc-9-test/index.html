@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-palette="poc7-neon">
 <head>
 <meta charset="utf-8">
 <!-- Pinch zoom is ALLOWED: no user-scalable, no maximum-scale. A visitor
@@ -241,6 +241,14 @@
     <figure><img src="img/poc9-test-figure-mst09.webp" alt="Test figure, MST-09"><figcaption>Test figure — MST-09</figcaption></figure>
     <figure><img src="img/poc9-test-figure-mst10.webp" alt="Test figure, MST-10"><figcaption>Test figure — MST-10</figcaption></figure>
   </div>
+  <h3>Palette — two test options, decision open</h3>
+  <p class="figures-note">Carl picks. Starting view: A — POC-7 neon, the look this build already has. No decision is made here. The two options conflict: one street cannot be neon night and warm twilight at once. One named palette, no mixing. The 15 figures above are the same art in both views — no art was re-rendered in either palette.</p>
+  <div id="palette-switch" class="palette-switch">
+    <button type="button" data-palette="poc7-neon" aria-pressed="true">A — POC-7 neon <span class="swatch" style="background:#FF2E88"></span><span class="swatch" style="background:#00E5FF"></span><span class="swatch" style="background:#A6FF00"></span></button>
+    <button type="button" data-palette="shenmue-warm" aria-pressed="false">B — Shenmue warmth <span class="swatch" style="background:#8A6B4F"></span><span class="swatch" style="background:#8A9A7B"></span><span class="swatch" style="background:#FFB85C"></span></button>
+  </div>
+  <p id="palette-status" class="status" role="status">Palette: A — POC-7 neon. No decision — Carl picks on his phone in LINE.</p>
+  <p class="figures-note">A — POC-7 neon: muted ground, neon light. Neon-drenched cel-shading, Jet Set Radio / Bomb Rush Cyberfunk style. Source: POC-7 art direction, 2026-11-29. B — Shenmue warmth: weathered cedar, muted sage, slate-blue twilight, warm tungsten lantern light, golden-hour light. Source: Spinoff Agenda item 3, 2026-12-03. Full hex values are in js/engine.js (PALETTES) and README.md. Skin tones MST-01 to MST-10 are the same in both options.</p>
   <p class="register">TEST build — tools only, internal review only, not publication.</p>
   <button id="howto-close" class="sheet-close" type="button">Close</button>
 </div>

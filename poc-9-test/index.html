@@ -19,6 +19,7 @@
 <script defer src="js/gaps.js"></script>
 <script defer src="js/welcome.js"></script>
 <script defer src="js/halfcard.js"></script>
+<script defer src="js/mood.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -48,6 +49,7 @@
     <button id="gaps-open" type="button">Between visits</button>
     <button id="welcome-open" type="button">Welcome</button>
     <button id="halfcard-open" type="button">Half-card</button>
+    <button id="mood-open" type="button">Mood</button>
     <p id="feed-status" class="feed-status" role="status"></p>
   </div>
 
@@ -311,6 +313,60 @@
     <button id="halfcard-restart" type="button">Try again</button>
   </div>
   <button id="halfcard-close" class="sheet-close" type="button">Close</button>
+</div>
+
+<!-- Mood / format engine screen (Spinoff Agenda item 2,
+     2026-12-03): one test moment in six moods, each with its own
+     format, timing, and HUD. Tools only, generic test only: no
+     place, no person, no scene, no story. The same five shapes
+     A to E in every mood — the mood changes how the moment is
+     shown, how long it runs, and what the HUD says, never what
+     the moment is. No new art, no new colour: Shenmue warmth
+     only. Nothing is sent from this sheet. -->
+<div id="mood-sheet" class="sheet" data-mood="warm-nostalgic" hidden>
+  <h2>Mood — TEST</h2>
+  <p class="line-explainer">One test moment, six moods. Pick a mood — the same moment renders in that mood and format.</p>
+  <p class="sheet-note">Preview only — in this test shell there is no real LINE chat above the sheet. The 15-figure strip, the two mascots, and the Shenmue warmth palette are unchanged here; no new art was made for this sheet.</p>
+  <div id="mood-accent" class="mood-accent" aria-hidden="true"></div>
+  <p id="mood-resume" class="status" role="status"></p>
+  <h3>Pick a mood</h3>
+  <p id="mood-mode-line" class="status" role="status">Mood: Warm-nostalgic — scroll format, 60 seconds.</p>
+  <div class="mood-picker">
+    <button type="button" data-mood-id="warm-nostalgic" aria-pressed="true">Warm-nostalgic — scroll, 60 seconds</button>
+    <button type="button" data-mood-id="arcade-excitement" aria-pressed="false">Arcade-excitement — timed, 20 seconds</button>
+    <button type="button" data-mood-id="exploratory-diorama" aria-pressed="false">Exploratory-diorama — diorama, 45 seconds</button>
+    <button type="button" data-mood-id="playful-chat" aria-pressed="false">Playful-chat — chat, 45 seconds</button>
+    <button type="button" data-mood-id="steady-handoff" aria-pressed="false">Steady-handoff — handoff, 60 seconds</button>
+    <button type="button" data-mood-id="quiet-focus" aria-pressed="false">Quiet-focus — quiet, no timer</button>
+  </div>
+  <p id="mood-hud" class="status" role="status">Take your time — scroll through the shapes, one by one.</p>
+  <h3>Tap in order</h3>
+  <p id="mood-title-line" class="status" role="status"></p>
+  <p id="mood-timer" class="status" role="status"></p>
+  <p id="mood-progress" class="status" role="status"></p>
+  <p id="mood-partner-line" class="status" role="status" hidden></p>
+  <button id="mood-partner" type="button" hidden>Partner tap — Shape E</button>
+  <div class="mood-steps">
+    <button type="button" data-mood-step="A">Shape A</button>
+    <button type="button" data-mood-step="B">Shape B</button>
+    <button type="button" data-mood-step="C">Shape C</button>
+    <button type="button" data-mood-step="D">Shape D</button>
+    <button type="button" data-mood-step="E">Shape E</button>
+  </div>
+  <div id="mood-done" hidden>
+    <h3>What happened</h3>
+    <p id="mood-result" class="status" role="status"></p>
+    <p class="sheet-note">Nothing is sent from this sheet — no push, no broadcast, no notification, no message. The preview above is a preview only, NOT sent.</p>
+    <button id="mood-share" type="button">Share</button>
+    <button id="mood-talk" type="button">Talk back</button>
+    <button id="mood-return" type="button">Return to chat</button>
+    <p id="mood-action-status" class="status" role="status"></p>
+  </div>
+  <div id="mood-timeout" hidden>
+    <p class="status" role="status">Time ran out — try again, or pick another mood.</p>
+    <button id="mood-restart" type="button">Try again</button>
+  </div>
+  <button id="mood-close" class="sheet-close" type="button">Close</button>
 </div>
 
 <!-- How-to sheet: first-tap guidance, opened from the "?" button. -->

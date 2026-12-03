@@ -58,10 +58,12 @@ var RTtalk = global.RTtalk;
 var RTfeed = require(path.join(APP, 'js', 'feed.js'));
 var RTwebhook = require(path.join(APP, 'js', 'webhook-stub.js'));
 var RTsurfaces = require(path.join(APP, 'js', 'surfaces.js'));
+var RTgaps = require(path.join(APP, 'js', 'gaps.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
 var surfacesSrc = read('js/surfaces.js');
+var gapsSrc = read('js/gaps.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -69,7 +71,7 @@ var toolsSrc = read('TOOLS.md');
 var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
-  'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js',
+  'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js',
   'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
@@ -79,7 +81,7 @@ test('files: all POC-5 files exist, and there is no data/ folder (no scene data)
    'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
    'rich-menu-poc5-test-image-spec.md',
    'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'test/test.js',
    'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
    'poc-5-go-back-fixes-2026-11-29.md',
    'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
@@ -112,7 +114,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -312,7 +314,7 @@ test('resume: save round-trips through the ONE namespace, keyed per visitor when
   assert.strictEqual(RT.saveKeyFor(null), 'rising-together:v2');
   assert.strictEqual(RT.saveKeyFor('U123'), 'rising-together:v2:U123');
   var save = RT.defaultSave();
-  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null });
+  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0 });
   save.lastShape = 'shape-c';
   save.taps = 2;
   RT.writeSave(save);
@@ -1691,6 +1693,214 @@ test('palette-3: the cut option is absent from code and page, its markers absent
   assert.ok(engineSrc.indexOf("backgroundColor: '#06C755'") !== -1, 'game background is not LINE green #06C755');
   assert.ok(indexSrc.indexOf('TEST build') !== -1, 'page lost its TEST label');
   assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
+});
+
+/* ================= 32. Gap-fill: the Between-visits screen (2026-12-03) =================
+ * Carl, 2026-12-03 14:07 CST: "Have you thought about filling gaps
+ * between engagement with the users? I talked about that too"
+ * What already existed (Stages 2–4): return/resume with the last
+ * moment/shape named, the welcome-back line, the day-two return
+ * line (Step 27), Keep Memo wording, Today feed follow, deep-link
+ * landing, talk back / share from a moment. What was missing: a
+ * screen that shows, on return, what changed since the last visit,
+ * what is next, and one gentle next step. That is what this section
+ * proves. Push is NOT built here: Carl's Gemini p.72 answer leaves
+ * background-generation + explicit push open ("It was just an idea
+ * that needs further thought"), and the legacy rhythm is reply-only
+ * — the chat stays quiet unless the visitor speaks. */
+test('gaps-1: gapDays and gapWords — whole days, plain words, bad data is null, never negative', function () {
+  assert.strictEqual(RTgaps.gapDays('2026-11-29', '2026-12-01'), 2);
+  assert.strictEqual(RTgaps.gapDays('2026-12-01', '2026-12-01'), 0);
+  assert.strictEqual(RTgaps.gapDays('2026-11-30', '2026-12-01'), 1);
+  assert.strictEqual(RTgaps.gapDays(null, '2026-12-01'), null, 'no last visit must not invent a gap');
+  assert.strictEqual(RTgaps.gapDays('2026-12-02', '2026-12-01'), null, 'a future last visit must not give a negative gap');
+  assert.strictEqual(RTgaps.gapDays('2026-02-30', '2026-12-01'), null, 'an impossible date must not parse');
+  assert.strictEqual(RTgaps.gapDays('not-a-date', '2026-12-01'), null);
+  assert.strictEqual(RTgaps.gapWords(null), null);
+  assert.strictEqual(RTgaps.gapWords(0), 'today');
+  assert.strictEqual(RTgaps.gapWords(1), 'yesterday');
+  assert.strictEqual(RTgaps.gapWords(5), '5 days ago');
+  assert.strictEqual(RTgaps.gapWords('x'), null);
+});
+
+test('gaps-2: newSinceLastVisit — dated moments that arrived since the last visit, oldest first', function () {
+  var m = RTfeed.MOMENTS;
+  assert.deepStrictEqual(RTgaps.newSinceLastVisit(m, null, '2026-12-01').map(function (x) { return x.id; }),
+    ['moment-a', 'moment-b', 'moment-c'], 'first visit: every available moment is new');
+  assert.deepStrictEqual(RTgaps.newSinceLastVisit(m, '2026-11-30', '2026-12-01').map(function (x) { return x.id; }),
+    ['moment-c']);
+  assert.deepStrictEqual(RTgaps.newSinceLastVisit(m, '2026-12-01', '2026-12-01'), [],
+    'same-day return: nothing arrived since the last visit');
+  assert.deepStrictEqual(RTgaps.newSinceLastVisit(m, '2026-11-29', '2026-11-30').map(function (x) { return x.id; }),
+    ['moment-b']);
+  assert.deepStrictEqual(RTgaps.newSinceLastVisit(m, '2026-12-05', '2026-12-05'), []);
+  assert.deepStrictEqual(RTgaps.newSinceLastVisit([], '2026-11-29', '2026-12-01'), []);
+  assert.strictEqual(RTgaps.nextMomentDate(m, '2026-11-30'), '2026-12-01');
+  assert.strictEqual(RTgaps.nextMomentDate(m, '2026-12-01'), null, 'no moment is dated after 2026-12-01');
+});
+
+test('gaps-3: nextStepFor — one gentle next step, newest new moment first, then followed, last moment, last shape', function () {
+  var m = RTfeed.MOMENTS;
+  var s = RTgaps.nextStepFor(m, [], null, null, '2026-11-30', '2026-12-01');
+  assert.deepStrictEqual(s, { kind: 'moment', id: 'moment-c', shape: 'shape-c', title: 'Shape C — a triangle', label: 'Open TEST Shape C — a triangle' });
+  s = RTgaps.nextStepFor(m, ['moment-a'], null, null, '2026-12-01', '2026-12-01');
+  assert.strictEqual(s.id, 'moment-a', 'with nothing new, the followed moment is the next step');
+  s = RTgaps.nextStepFor(m, [], 'moment-b', null, '2026-12-01', '2026-12-01');
+  assert.strictEqual(s.id, 'moment-b', 'with nothing new and nothing followed, the last moment is the next step');
+  s = RTgaps.nextStepFor(m, [], null, 'shape-a', '2026-12-01', '2026-12-01');
+  assert.strictEqual(s.id, 'moment-a', 'with no last moment, the last shape’s moment is the next step');
+  s = RTgaps.nextStepFor(m, [], null, null, '2026-12-01', '2026-12-01');
+  assert.strictEqual(s.id, 'moment-c', 'with nothing else, the newest available moment is the next step');
+  assert.strictEqual(RTgaps.nextStepFor(m, [], null, null, null, '2026-11-28'), null, 'before the first dated moment there is no next step');
+  assert.strictEqual(RTgaps.nextStepFor([], [], null, null, null, '2026-12-01'), null);
+});
+
+test('gaps-4: gapSummary — first visit is said honestly, everything new, next step is the newest moment', function () {
+  var s = RTgaps.gapSummary({ moments: RTfeed.MOMENTS, followed: [], lastMoment: null, lastShape: null, lastVisit: null, today: '2026-12-01' });
+  assert.strictEqual(s.isFirstVisit, true);
+  assert.strictEqual(s.daysAway, null);
+  assert.strictEqual(s.gapWords, null);
+  assert.deepStrictEqual(s.newMoments.map(function (x) { return x.id; }), ['moment-a', 'moment-b', 'moment-c']);
+  assert.strictEqual(s.nextDate, null);
+  assert.strictEqual(s.welcomeLine, 'Welcome — this is your first visit on this device.');
+  assert.strictEqual(s.changedLine, RTgaps.FIRST_VISIT_CHANGED);
+  assert.strictEqual(s.nextLine, 'No further test moment is dated yet.');
+  assert.strictEqual(s.nextStep.id, 'moment-c');
+});
+
+test('gaps-5: gapSummary — return the next day names the last moment, the new moment, and the next step', function () {
+  var s = RTgaps.gapSummary({ moments: RTfeed.MOMENTS, followed: [], lastMoment: 'moment-b', lastShape: 'shape-b', lastVisit: '2026-11-30', today: '2026-12-01' });
+  assert.strictEqual(s.isFirstVisit, false);
+  assert.strictEqual(s.daysAway, 1);
+  assert.strictEqual(s.gapWords, 'yesterday');
+  assert.deepStrictEqual(s.newMoments.map(function (x) { return x.id; }), ['moment-c']);
+  assert.strictEqual(s.welcomeLine, 'Welcome back — last moment opened: TEST Shape B — a square, yesterday.');
+  assert.strictEqual(s.changedLine, 'Since your last visit, 1 new test moment arrived: TEST Shape C — a triangle.');
+  assert.strictEqual(s.nextLine, 'No further test moment is dated yet.');
+  assert.strictEqual(s.nextStep.id, 'moment-c');
+  assert.strictEqual(s.nextStep.label, 'Open TEST Shape C — a triangle');
+});
+
+test('gaps-6: gapSummary — same-day return says nothing new and falls back to the last moment', function () {
+  var s = RTgaps.gapSummary({ moments: RTfeed.MOMENTS, followed: [], lastMoment: 'moment-c', lastShape: 'shape-c', lastVisit: '2026-12-01', today: '2026-12-01' });
+  assert.strictEqual(s.daysAway, 0);
+  assert.strictEqual(s.gapWords, 'today');
+  assert.deepStrictEqual(s.newMoments, []);
+  assert.strictEqual(s.changedLine, RTgaps.NOTHING_NEW);
+  assert.strictEqual(s.nextStep.id, 'moment-c', 'same-day return: the next step is the last moment, not a new one');
+  assert.strictEqual(s.welcomeLine, 'Welcome back — last moment opened: TEST Shape C — a triangle, today.');
+  var s2 = RTgaps.gapSummary({ moments: RTfeed.MOMENTS, followed: [], lastMoment: null, lastShape: 'shape-a', lastVisit: '2026-11-29', today: '2026-12-01' });
+  assert.strictEqual(s2.daysAway, 2);
+  assert.strictEqual(s2.gapWords, '2 days ago');
+  assert.strictEqual(s2.welcomeLine, 'Welcome back — last time you tapped shape A, 2 days ago.');
+  assert.strictEqual(s2.changedLine, 'Since your last visit, 2 new test moments arrived: TEST Shape B — a square, TEST Shape C — a triangle.');
+});
+
+test('gaps-7: no guilt anywhere — no "missed you", no chase, no countdown in any gap line', function () {
+  var lines = [];
+  [['2026-11-29', '2026-12-01'], ['2026-11-30', '2026-12-01'], ['2026-12-01', '2026-12-01']].forEach(function (pair) {
+    var s = RTgaps.gapSummary({ moments: RTfeed.MOMENTS, followed: [], lastMoment: 'moment-b', lastShape: 'shape-b', lastVisit: pair[0], today: pair[1] });
+    lines.push(s.welcomeLine, s.changedLine, s.nextLine, s.nextStep ? s.nextStep.label : '');
+  });
+  var first = RTgaps.gapSummary({ moments: RTfeed.MOMENTS, followed: [], lastMoment: null, lastShape: null, lastVisit: null, today: '2026-12-01' });
+  lines.push(first.welcomeLine, first.changedLine, first.nextLine);
+  lines.forEach(function (line) {
+    assert.ok(line.indexOf('missed') === -1, 'guilt wording in a gap line: ' + line);
+    assert.ok(line.indexOf('hurry') === -1, 'chase wording in a gap line: ' + line);
+    assert.ok(line.indexOf('before it') === -1, 'countdown wording in a gap line: ' + line);
+    assert.ok(line.indexOf('come back soon') === -1, 'nudge wording in a gap line: ' + line);
+  });
+  assert.ok(RTgaps.NO_PUSH_NOTE.indexOf('missed') === -1);
+});
+
+test('gaps-8: no push mechanism — no send, no Push API, no timer, no fetch in the gap module', function () {
+  assert.strictEqual(typeof RTgaps.send, 'undefined', 'the gap module must not export a send');
+  assert.strictEqual(typeof RTgaps.sendLinePush, 'undefined', 'the gap module must not have a push sender');
+  ['sendLinePush', 'api.line.me/v2/bot/message/push', 'setTimeout', 'setInterval',
+   'fetch(', 'XMLHttpRequest', 'pushMessage', 'sendBroadcast', 'multicast'].forEach(function (w) {
+    assert.ok(gapsSrc.indexOf(w) === -1, 'push/broadcast mechanism in js/gaps.js: ' + w);
+  });
+  // The words "push" and "broadcast" appear only inside the no-push
+  // note, which says they are NOT sent — never as a call or a send.
+  assert.ok(gapsSrc.indexOf('no push, no broadcast') !== -1, 'the no-push note does not name what is not sent');
+  assert.ok(gapsSrc.indexOf('NO_PUSH_NOTE') !== -1, 'the no-push note is not in the gap module');
+  assert.ok(indexSrc.indexOf(RTgaps.NO_PUSH_NOTE) !== -1, 'the page does not carry the no-push note verbatim — one source only');
+});
+
+test('gaps-9: recordVisit — first visit stamps once, same day does not count twice, next day counts, bad date stamps nothing', function () {
+  delete store[RT.SAVE_KEY];
+  delete store[RT.SAVE_KEY + ':Utest-gap'];
+  RT.setSaveUser('Utest-gap');
+  var r = RT.recordVisit('2026-12-01');
+  assert.strictEqual(r.previous, null, 'first visit must report no previous visit');
+  assert.strictEqual(r.current, '2026-12-01');
+  assert.strictEqual(r.visits, 1);
+  assert.strictEqual(r.first, true);
+  assert.strictEqual(RT.loadSave().lastVisit, '2026-12-01', 'the visit date did not persist in the one save');
+  assert.strictEqual(RT.loadSave().visits, 1);
+  r = RT.recordVisit('2026-12-01');
+  assert.strictEqual(r.previous, '2026-12-01');
+  assert.strictEqual(r.visits, 1, 'reopening the same day must not count as a new visit');
+  r = RT.recordVisit('2026-12-02');
+  assert.strictEqual(r.previous, '2026-12-01', 'the next-day return must report the previous date');
+  assert.strictEqual(r.current, '2026-12-02');
+  assert.strictEqual(r.visits, 2);
+  assert.strictEqual(r.first, false);
+  r = RT.recordVisit('not-a-date');
+  assert.strictEqual(r.current, '2026-12-02', 'a bad date must not move the stamp');
+  assert.strictEqual(r.visits, 2);
+  r = RT.recordVisit(null);
+  assert.strictEqual(r.visits, 2, 'a missing date must not count a visit');
+  // The save shape keeps the new fields through a round-trip, and
+  // bad stored values fall back to the defaults, never throw.
+  assert.deepStrictEqual(RT.loadSave().lastVisit, '2026-12-02');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: 'not-a-date', visits: -3 });
+  assert.strictEqual(RT.loadSave().lastVisit, null, 'a bad stored visit date must fall back to null');
+  assert.strictEqual(RT.loadSave().visits, 0, 'a negative stored visit count must fall back to 0');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: '2026-11-30', visits: 4 });
+  assert.strictEqual(RT.loadSave().lastVisit, '2026-11-30', 'a good stored visit date must survive the round-trip');
+  assert.strictEqual(RT.loadSave().visits, 4);
+  RT.setSaveUser(null);
+  delete store[RT.SAVE_KEY];
+  delete store[RT.SAVE_KEY + ':Utest-gap'];
+});
+
+test('gaps-10: app wires the Between-visits screen — open, render, next step, talk back, boot visit stamp', function () {
+  assert.ok(appSrc.indexOf('wireGaps') !== -1, 'app.js does not wire the gaps screen');
+  assert.ok(appSrc.indexOf('wireGaps()') !== -1, 'the gaps screen is never wired on boot');
+  assert.ok(appSrc.indexOf('gaps-open') !== -1, 'Between visits open button is not wired');
+  assert.ok(appSrc.indexOf('gaps-sheet') !== -1, 'gaps sheet is not wired');
+  assert.ok(appSrc.indexOf('gaps-next-step') !== -1, 'next-step button is not wired');
+  assert.ok(appSrc.indexOf('gaps-talk') !== -1, 'gaps Talk back button is not wired');
+  assert.ok(appSrc.indexOf('RTgaps') !== -1, 'app.js does not use the gaps module');
+  assert.ok(appSrc.indexOf('gapSummary') !== -1, 'the screen is not rendered from gapSummary');
+  assert.ok(appSrc.indexOf('recordVisit') !== -1, 'boot does not stamp the visit');
+  assert.ok(appSrc.indexOf('gapPreviousVisit') !== -1, 'the previous visit date is not kept for the screen');
+  assert.ok(appSrc.indexOf('setLastMoment') !== -1, 'the next step does not remember the moment it opens');
+  assert.ok(appSrc.indexOf('jumpToShape') !== -1, 'the next step does not open its shape in the shell');
+  assert.ok(indexSrc.indexOf('id="gaps-open"') !== -1, 'no Between visits button in the page');
+  assert.ok(indexSrc.indexOf('id="gaps-sheet"') !== -1, 'no gaps sheet in the page');
+  assert.ok(indexSrc.indexOf('id="gaps-welcome"') !== -1, 'no welcome line in the gaps sheet');
+  assert.ok(indexSrc.indexOf('id="gaps-changed"') !== -1, 'no changed line in the gaps sheet');
+  assert.ok(indexSrc.indexOf('id="gaps-changed-list"') !== -1, 'no changed list in the gaps sheet');
+  assert.ok(indexSrc.indexOf('id="gaps-next"') !== -1, 'no next line in the gaps sheet');
+  assert.ok(indexSrc.indexOf('js/gaps.js') !== -1, 'the gaps script is not in the page');
+  assert.ok(stylesSrc.indexOf('.gap-list') !== -1, 'no gap-list styling');
+  assert.ok(stylesSrc.indexOf('#gaps-next-step') !== -1, 'no next-step button styling');
+});
+
+test('gaps-11: the gap module is clean — no scene word, no rising-sun word, no cut-option word in it', function () {
+  var code = gapsSrc.replace(/\/\*[\s\S]*?\*\//g, '');
+  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
+   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
+   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
+   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
+   'kite', 'snap', 'job', '32'
+  ].forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, 'scene content in js/gaps.js: ' + w);
+  });
+  assert.ok(gapsSrc.indexOf('sun') === -1, 'the word "sun" appears in js/gaps.js');
+  assert.ok(gapsSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/gaps.js');
 });
 
 /* ================= summary ================= */

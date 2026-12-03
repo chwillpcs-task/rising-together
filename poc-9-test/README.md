@@ -9,7 +9,7 @@ The POC-5 clean shell (five generic painted test shapes A–E in a full-viewport
 
 ## What changed vs POC-5
 
-- `img/` (new): 16 WebP images (see list below).
+- `img/` (new): 18 WebP images (see list below).
 - `js/engine.js`: poster constants (`POSTER_ALLEY`, `SCENE_POSTER`, `POSTER_SCRIM_ALPHA`, `TEST_FIGURES`), a pure cover-scale helper (`posterScaleFor`), and a TestScene `preload` + background draw: the main-on-street art is drawn behind the shapes under a 0.35 translucent scrim, guarded by `textures.exists` so a failed load still boots the shapes on LINE green. No POC-5 logic changed.
 - `index.html`: poster text now says "over anime TEST art"; a test-figures strip (7 figures, unnamed, tone labels only) added inside the How-to sheet. All POC-5 element IDs kept.
 - `styles.css`: poster background is the alley art (cover, centred, dark inset overlay for legible text, LINE green fallback); figures-strip styles (horizontal scroll row, full width, no centred column).
@@ -41,8 +41,10 @@ Live LIFF endpoint files, frozen `v2/app/`, POC-4, the first scene, the POC-5 cl
 | `poc9-test-figure-mst10.webp` (1120×2240) | New 2026-12-03, REGENERATED 2026-12-03: young person of African heritage, deep dark skin, MST-10 | Figures strip |
 | `poc9-test-path2-character.webp` (1120×2240) | New 2026-12-03, Phase 2: Path 2 character, young Japanese man, light skin, MST-03 approx., waving in a narrow street at night, signs らーめん / 居酒屋 | Figures strip |
 | `poc9-test-path2-emotion-strip.webp` (2480×992) | New 2026-12-03, Phase 2: Path 2 emotion strip, five faces of the same Path 2 figure — happy, curious, determined, welcoming, listening | Figures strip |
+| `poc9-test-mascot-01.webp` (1600×1600) | New 2026-12-03: original TASK test mascot MASCOT-01, small round paper-lantern companion, warm cedar-brown wooden frame, warm cream paper belly, sage-green leaf sprout on top, waving arm | Figures strip |
+| `poc9-test-mascot-02.webp` (1600×1600) | New 2026-12-03: original TASK test mascot MASCOT-02, small round plum companion, deep warm mahogany-plum body, warm cream belly, slate-blue scarf, one arm raised in a happy wave | Figures strip |
 
-All 16 are anime / modern-gaming style: cel-shaded, thick outlines, hard shadows, Shinkai light, Persona 5 energy. No photographs, no likeness, no real people. No figure is a named character.
+All 18 are anime / modern-gaming style: cel-shaded, thick outlines, hard shadows, Shinkai light, Persona 5 energy. No photographs, no likeness, no real people. No figure is a named character.
 
 ## MST-10 regeneration (2026-12-03)
 
@@ -96,6 +98,58 @@ Built, in `poc-9-test/` only, one component, slowly, tools only, no scenes, no n
 - New pure-logic file `js/gaps.js` (gap days/words, new-since-last-visit, next step, gap summary), following the `js/feed.js` pattern, wired in `js/app.js`, HTML in `index.html`, styles in `styles.css`. Shenmue warmth, never a neon — the one decided palette, no switcher, no new art.
 - Tests: **106 passed, 0 failed, 106 total** (95 kept, + 11 new section-32 gap-fill tests; 1 save-shape assertion extended with the new `lastVisit`/`visits` fields, as Stage 3 extended it with `lastMoment` — extension, not a weakening). No test weakened. `node --check` passes on all JS (10 files incl. both vendors).
 - No rising sun, no sun/disc/rays/beams/fan/glow in code or page (sweep 2026-12-03); TASK logo text-only only, not in this build. Code pass only — no LINE pass claimed; Carl's phone run in LINE is the proof that matters, and he has not been asked to test.
+
+## Original mascots — TEST (2026-12-03)
+
+Carl, 2026-12-03 15:28 CST, his words: "What about familiar LINE characters or mascots, and ones we create"
+
+### What Carl himself said — and did not say
+
+Stated plainly: **Carl himself NEVER named LINE Friends, Brown, Cony, Sally, Moon, James, Choco, Cat Mayor, or yuru-chara in his own words** — in the main chat (9f67c94e-2b5a-4dbe-ac11-fb819a2aadac) or in this side chat (56848202-00cf-42a2-9b40-b70cd3347b04). Counts are 0 in the verbatim quote files `~/workspace/rising-together-carl-quotes-2026-11-24-to-2026-12-03.md` and `~/workspace/carl-main-chat-extraction/carl-main-chat-user-words-2026-11-24-to-2026-12-03.txt`. **The familiar names are NOT his words.**
+
+Where they DO appear: the Gemini export "Rising Together TASK" (87 pages) — Gemini Response text, not Carl. Carl's own Gemini prompts that touch this:
+
+- p.18: "Traditional LINE materials will occasionally pop up with unrelated stickers or emojis"
+- p.38: "Toyota HQ in the DFW area, wooden horse in Hachinohe, Japanese Kimonos, city festivals, town mascots."
+- p.50: "Also, if speed and computing power are an issue then we create immediate placeholders while waiting or revert to LINE entertainment until ready."
+
+Gemini invented: Cat Mayor (stray tabby in tiny sukajan jacket, pp. 2, 7, 8, 18, 19, 30, 31, 46, 48; p.19 sticker "Hello!" / "ねえ、一緒に行こう！"); Town Mascot (Yuru-chara) Stage Showdown, Act IV ep. 34, Hope Lion 希望ライオン and Hapiman-ko (pp. 41, 47); "Every Japanese city and town has its own beloved mascot character" (Gemini, p.40, not Carl); pure-chat-story format "2–3 native LINE chat bubbles, off-beat mascot sticker, 1-tap postback" (p.48).
+
+Carl's own words that DO govern this:
+
+- Side chat 2026-11-28: "no GTA or Sega art, characters, music, or trademarks"
+- Side chat 2026-11-29, critique of POC-6 figures (his words, pasted critique): "In the highly competitive, visually polished ecosystem of LINE (which thrives on expressive, high-quality character IP and stickers), this flat, unshaded, blocky style will likely read to users as 'unfinished' or 'low-budget'... For a chat-based platform, users need to feel a connection to the avatars. Even without animation, the posture needs to imply personality... On LINE, expression is everything."
+- Side chat 2026-11-29: "No stickers or emoji built yet" (in the "what it cannot do, honestly" list)
+- Gemini p.76, Carl: "The work we did so far is all clearly Ai. LINE should inviting and creative, not Ai generated"
+- 2026-12-03 13:46: "Neon signals little personality or human efforts. Users stop at the first signs that a machine's voice is leading"
+- Balance rule 2026-12-03 00:03: "you will find a balance between Japanese and other people, mixed and otherwise"
+- 2026-12-03 14:02: "There is so much more that I've just let go to see where it leads. I don't mind you being creative and I want that. Where there are conflicting ideas then take the best approach"
+- 2026-12-03 14:05: "We can follow recent trends but have a shot at being the trend setter"
+
+### What we will NOT use — and why
+
+This is the one place in the build where the familiar names appear, in this not-used list only — code, page, and tests must not contain them (asserted by test, section 33). The page note says only "not any existing character", without naming them, for exactly that reason.
+
+- **LINE Friends — Brown, Cony, Sally, Moon, James, Choco — will NOT be used.** They are proprietary LINE characters (trail look-back finding, already filed): they cannot be reused as assets. Only the sticker-expression model is borrowable — expressive faces, posture implying personality, expression first — and even that needs original characters. LINE default stickers are proprietary, not open licence.
+- **Cat Mayor will NOT be used.** A Gemini invention (see above), not Carl's, not used.
+- **Hope Lion and Hapiman-ko will NOT be used.** Gemini inventions (Town Mascot Stage Showdown, Act IV ep. 34), not Carl's, not used.
+- **No yuru-chara will be used.** The town-mascot idea as Gemini framed it ("Every Japanese city and town has its own beloved mascot character", p.40) is Gemini's, not Carl's. Carl's own p.38 words are "town mascots" in a list of festival imagery — a passing mention, not a direction to use one.
+
+### What was built instead — two original TASK mascots
+
+Two original mascots, generated and visually verified 2026-12-03 (not regenerated for this task), wired into the figures strip only. The strip now holds 17 figures: the 15 people figures plus the 2 mascots. The images table above lists both.
+
+- **MASCOT-01** — `img/poc9-test-mascot-01.webp`, 1600×1600 WebP, 314,144 bytes, sha256 `afde78e1ec55746c827945ac2018cac25e02cefb78c195659c28542603407b55`. Working label only: small round paper-lantern companion, warm cedar-brown wooden frame, warm cream paper belly glowing softly with warm tungsten light, single small sage-green leaf sprout on top, big expressive friendly eyes, small waving arm. Plain flat warm cream background, no text, no signs, no sun, no disc, no rays, no beams, no radial fan, no glow behind the figure, no neon. Anime cel-shaded, thick warm dark-brown outlines, hand-painted texture.
+- **MASCOT-02** — `img/poc9-test-mascot-02.webp`, 1600×1600 WebP, 252,462 bytes, sha256 `0decddcccbf60f7b6f18b32bae57fb661611d57cf2333136ce2a09e669ddbb96`. Working label only: small round plum companion, deep warm mahogany-plum body, warm cream belly, slate-blue scarf, one arm raised in a happy wave, big expressive friendly eyes, open cheerful smile. Different silhouette from MASCOT-01. Plain flat warm cream background, no text, no signs, no sun, no disc, no rays, no beams, no radial fan, no glow behind the figure, no neon. Same anime style.
+
+### Standing rules
+
+- **Naming is Carl's call.** MASCOT-01 and MASCOT-02 are working labels only. They are given no names, no dialogue, no voices, no stories, and no places. They are test mascots in the figures strip, nothing more.
+- **Mascots are not people.** They carry no skin-tone band and no MST tone — tone is 'mascot — no tone', never an MST tone. They are not counted in the MST-01 to MST-10 range, and the one-figure-per-tone assertion still holds exactly.
+- **Shenmue warmth, never a neon.** The one decided palette, no switcher, no new art re-rendered.
+- **Community review M-09 is BLANK** — blocking gap for public use. **Gate F-0 still NOT passed** (F-0.4 open, F-0.6 not issued). No publication, outreach, spend, or claim. Flex send BLOCKED, NOT SENT.
+- **Code pass only, no LINE pass.** Carl has not been asked to test.
+- Tests: **111 passed, 0 failed, 111 total** (106 kept, + 5 new section-33 mascot tests). No test weakened — 6 existing assertions updated to the new 17-figure strip (section-25 count and tone list; the strip-count test; tone-range-1 filter now excludes mascot tones too, and its strip count; tone-range-2 strip-note wording; path2-1 strip count; palette-3 strip count, noting the mascots as the only addition since the palette decision). `node --check` passes on all JS. No "sun" in the new code/page; no neon word in the new code/page; no scene words in the mascot list or figures.
 
 ## Phase 2 — POC-8 missing images, actual build — 2026-12-03
 

@@ -422,3 +422,20 @@ body {
 .welcome-panel h3 { margin: 0 0 6px; font-size: 16px; color: #111; }
 .welcome-panel p { margin: 0 0 10px; font-size: 14px; color: #111; }
 .welcome-next { display: block; width: 100%; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }
+/* Half-card screen (Spinoff Agenda item 1, 2026-12-03): a
+ * half-height sheet over chat, in two sizes — Tall about 75%,
+ * Compact about 50%. No new colour — LINE green for the actions,
+ * grey for Close, as elsewhere in this shell. Shenmue warmth,
+ * the one decided palette. */
+.halfcard-tall { height: 75dvh; }
+.halfcard-compact { height: 50dvh; }
+.halfcard-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.halfcard-steps button { flex: 1 1 28%; padding: 12px; font: inherit; font-size: 16px; color: #111; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 12px; cursor: pointer; }
+.halfcard-steps button:disabled { color: #9ca3af; cursor: default; }
+#halfcard-sheet [data-halfcard-mode] { padding: 10px 12px; margin: 0 8px 8px 0; font: inherit; font-size: 15px; color: #111; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 20px; cursor: pointer; }
+#halfcard-sheet [data-halfcard-mode][aria-pressed="true"] { color: #fff; background: #06C755; border-color: #06C755; }
+#halfcard-share, #halfcard-talk, #halfcard-return { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; border: 0; border-radius: 20px; cursor: pointer; }
+#halfcard-share { color: #fff; background: #06C755; }
+#halfcard-talk, #halfcard-return { color: #111; background: #f3f4f6; }
+#halfcard-share:disabled, #halfcard-talk:disabled, #halfcard-return:disabled { background: #9ca3af; color: #fff; }
+#halfcard-restart { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }

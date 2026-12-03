@@ -415,7 +415,7 @@
     return UNIFIED_KEY;
   }
   function defaultSave() {
-    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null };
+    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null, lastSticker: null };
   }
   function defaultDoc() {
     return { version: 1, poc5: defaultSave(), follows: [], poc2: null };
@@ -514,6 +514,15 @@
     if (typeof parsed.lastMood === 'string' &&
         /^mood:[a-z-]+:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(parsed.lastMood)) {
       out.lastMood = parsed.lastMood;
+    }
+    /* Last sticker, as one string
+     * 'sticker:<sticker id>:<result>:<date>' (Spinoff Agenda
+     * item 4, return/resume). A plain string keeps this file free
+     * of the record's field names; the sticker module builds and
+     * reads the string. Bad values become null. */
+    if (typeof parsed.lastSticker === 'string' &&
+        /^sticker:[a-z0-9-]+:(previewed|attached|left):\d{4}-\d{2}-\d{2}$/.test(parsed.lastSticker)) {
+      out.lastSticker = parsed.lastSticker;
     }
     if (typeof parsed.lastVisit === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastVisit)) { out.lastVisit = parsed.lastVisit; }
     if (typeof parsed.visits === 'number' && parsed.visits >= 0) { out.visits = Math.floor(parsed.visits); }
@@ -617,6 +626,24 @@
     current = s;
     writeSave(s);
     return s.lastMood;
+  }
+  // Remember the last sticker on this device (Spinoff Agenda
+  // item 4, return/resume): one string
+  // 'sticker:<sticker id>:<result>:<date>', result 'previewed',
+  // 'attached', or 'left'. The string is stored in the same
+  // unified save, so it survives the engine's own writes; a bad
+  // value clears it to null. Never throws.
+  function setLastSticker(record) {
+    var s = getCurrentSave();
+    if (typeof record === 'string' &&
+        /^sticker:[a-z0-9-]+:(previewed|attached|left):\d{4}-\d{2}-\d{2}$/.test(record)) {
+      s.lastSticker = record;
+    } else {
+      s.lastSticker = null;
+    }
+    current = s;
+    writeSave(s);
+    return s.lastSticker;
   }
   function getSaveOwner() { return getCurrentSave().owner || 'device-shared'; }
   // Stamp a visit for the gap-fill screen (Between visits): the
@@ -967,6 +994,7 @@
     setLastMoment: setLastMoment,
     setLastHalfcard: setLastHalfcard,
     setLastMood: setLastMood,
+    setLastSticker: setLastSticker,
     recordVisit: recordVisit,
     resumeLine: resumeLine,
     setArrivalHotspot: setArrivalHotspot,

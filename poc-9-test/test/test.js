@@ -891,13 +891,13 @@ test('goback-sweep: no shipped "Sent to the team", no "Shared", no "Returning to
 });
 
 /* ================= 25. POC-9: poster layer + test-figures strip ================= */
-test('poc9: poster constants, figures list (7, unnamed, tones MST-02 to MST-10), cover scale', function () {
+test('poc9: poster constants, figures list (13, unnamed, tones MST-01 to MST-10), cover scale', function () {
   assert.strictEqual(RT.POSTER_ALLEY, 'img/poc9-test-poster-alley.webp');
   assert.strictEqual(RT.SCENE_POSTER, 'img/poc9-test-main-on-street.webp');
   assert.strictEqual(RT.POSTER_SCRIM_ALPHA, 0.35);
-  assert.strictEqual(RT.TEST_FIGURES.length, 7, 'expected seven test figures in the strip');
+  assert.strictEqual(RT.TEST_FIGURES.length, 13, 'expected thirteen test figures in the strip');
   assert.deepStrictEqual(RT.TEST_FIGURES.map(function (f) { return f.tone; }),
-    ['MST-08 approx.', 'MST-08 approx.', 'MST-08 approx.', 'MST-02', 'MST-04', 'MST-07', 'MST-10']);
+    ['MST-08 approx.', 'MST-08 approx.', 'MST-08 approx.', 'MST-01', 'MST-02', 'MST-03', 'MST-04', 'MST-05', 'MST-06', 'MST-07', 'MST-08', 'MST-09', 'MST-10']);
   RT.TEST_FIGURES.forEach(function (f) {
     assert.ok(f.file.indexOf('img/') === 0, 'figure file is not under img/: ' + f.file);
     assert.ok(fs.existsSync(path.join(APP, f.file)), 'figure file missing: ' + f.file);
@@ -914,9 +914,15 @@ test('poc9: poster constants, figures list (7, unnamed, tones MST-02 to MST-10),
 test('poc9: every image file is a real WebP (RIFF/WEBP header), non-empty, no zero-byte art', function () {
   var files = ['img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
     'img/poc9-test-character-streetwear.webp', 'img/poc9-test-emotion-strip.webp',
+    'img/poc9-test-figure-mst01.webp',
     'img/poc9-test-figure-mst02-jp-young-man.webp',
+    'img/poc9-test-figure-mst03.webp',
     'img/poc9-test-figure-mst04-jp-young-woman.webp',
+    'img/poc9-test-figure-mst05.webp',
+    'img/poc9-test-figure-mst06.webp',
     'img/poc9-test-figure-mst07-mixed.webp',
+    'img/poc9-test-figure-mst08.webp',
+    'img/poc9-test-figure-mst09.webp',
     'img/poc9-test-figure-mst10.webp'];
   files.forEach(function (p) {
     var buf = fs.readFileSync(path.join(APP, p));
@@ -946,7 +952,7 @@ test('poc9: scene loads the poster art behind the shapes, under a scrim, and nev
   assert.strictEqual(RT.TEST_SHAPES.length, 5, 'POC-9 must keep exactly five tappable shapes');
 });
 
-test('poc9: HTML poster uses the alley art; figures strip lists the same 7 figures as the engine', function () {
+test('poc9: HTML poster uses the alley art; figures strip lists the same 13 figures as the engine', function () {
   assert.ok(stylesSrc.indexOf('url("img/poc9-test-poster-alley.webp")') !== -1, 'poster CSS does not use the alley art');
   assert.ok(stylesSrc.indexOf('.figures-strip') !== -1, 'no figures-strip styling');
   assert.ok(stylesSrc.indexOf('overflow-x: auto') !== -1, 'figures strip does not scroll horizontally');
@@ -958,10 +964,12 @@ test('poc9: HTML poster uses the alley art; figures strip lists the same 7 figur
   var re = /<img src="([^"]+)"[^>]*>/g;
   var m;
   while ((m = re.exec(strip[0])) !== null) { srcs.push(m[1]); }
-  assert.strictEqual(srcs.length, 7, 'figures strip must show 7 figures, found ' + srcs.length);
+  assert.strictEqual(srcs.length, 13, 'figures strip must show 13 figures, found ' + srcs.length);
   assert.deepStrictEqual(srcs.sort(), RT.TEST_FIGURES.map(function (f) { return f.file; }).sort(),
     'figures strip and engine TEST_FIGURES disagree on the figure list');
+  assert.ok(strip[0].indexOf('<figcaption>Test figure — MST-01</figcaption>') !== -1, 'MST-01 figure caption missing');
   assert.ok(strip[0].indexOf('<figcaption>Test figure — MST-02</figcaption>') !== -1, 'MST-02 figure caption missing');
+  assert.ok(strip[0].indexOf('<figcaption>Test figure — MST-08</figcaption>') !== -1, 'MST-08 figure caption missing');
   assert.ok(strip[0].indexOf('<figcaption>Test figure — MST-10</figcaption>') !== -1, 'MST-10 figure caption missing');
 });
 
@@ -1469,6 +1477,48 @@ test('stage4-16: no rising-sun text in the new surfaces code or page, and no sen
   assert.ok(surfacesSrc.indexOf('NOT deployed') !== -1, 'surfaces.js does not state the webhook is not deployed');
   assert.ok(surfacesSrc.indexOf('Menu NOT created, NOT set') !== -1, 'surfaces.js does not state the menu is not created or set');
   assert.ok(surfacesSrc.indexOf('Not sent') !== -1, 'surfaces.js does not state the card was not sent');
+});
+
+/* ================= 29. Phase 1 (actual build): full MST-01–MST-10 tone range ================= */
+test('tone-range-1: one figure per tone, MST-01 to MST-10, each exactly once, none missing', function () {
+  var tones = RT.TEST_FIGURES.map(function (f) { return f.tone; })
+    .filter(function (t) { return t !== 'MST-08 approx.'; });
+  assert.strictEqual(tones.length, 10, 'expected ten tone figures, found ' + tones.length);
+  assert.deepStrictEqual(tones.sort(), ['MST-01', 'MST-02', 'MST-03', 'MST-04', 'MST-05',
+    'MST-06', 'MST-07', 'MST-08', 'MST-09', 'MST-10']);
+  var seen = {};
+  tones.forEach(function (t) {
+    assert.ok(!seen[t], 'tone used twice — a tone figure is repeated: ' + t);
+    seen[t] = true;
+  });
+  assert.strictEqual(RT.TEST_FIGURES.length, 13, 'strip must hold the 3 originals plus the 10 tone figures');
+});
+
+test('tone-range-2: the six new tone figures are real WebP files, 1600x1600, unnamed, in the strip', function () {
+  var fresh = ['img/poc9-test-figure-mst01.webp', 'img/poc9-test-figure-mst03.webp',
+    'img/poc9-test-figure-mst05.webp', 'img/poc9-test-figure-mst06.webp',
+    'img/poc9-test-figure-mst08.webp', 'img/poc9-test-figure-mst09.webp'];
+  fresh.forEach(function (p) {
+    assert.ok(fs.existsSync(path.join(APP, p)), 'new tone figure missing: ' + p);
+    var buf = fs.readFileSync(path.join(APP, p));
+    assert.ok(buf.length > 100000, p + ' is implausibly small: ' + buf.length);
+    assert.strictEqual(buf.slice(0, 4).toString(), 'RIFF', p + ' is not a RIFF file');
+    assert.strictEqual(buf.slice(8, 12).toString(), 'WEBP', p + ' is not a WebP file');
+    assert.strictEqual(buf.slice(12, 16).toString(), 'VP8X', p + ' is not an extended WebP file');
+    assert.strictEqual(buf.readUIntLE(24, 3) + 1, 1600, p + ' width is not 1600');
+    assert.strictEqual(buf.readUIntLE(27, 3) + 1, 1600, p + ' height is not 1600');
+    assert.ok(indexSrc.indexOf('src="' + p + '"') !== -1, p + ' is not in the figures strip');
+  });
+  assert.ok(indexSrc.indexOf('Thirteen test figures in this build') !== -1, 'strip note does not say thirteen figures');
+  assert.ok(indexSrc.indexOf('full MST-01 to MST-10 range') !== -1, 'strip note does not state the full tone range');
+});
+
+test('tone-range-3: no rising-sun text in the tone-range code or page', function () {
+  [engineSrc, indexSrc].forEach(function (src) {
+    assert.ok(src.indexOf('sun') === -1, 'the word "sun" appears in the tone-range code or page');
+  });
+  assert.ok(indexSrc.indexOf('TEST build') !== -1, 'page lost its TEST label');
+  assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
 });
 
 /* ================= summary ================= */

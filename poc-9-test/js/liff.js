@@ -282,11 +282,16 @@
   // momentId (optional, Stage 3): when sharing from a Today moment,
   // the link carries &moment=<id> after the hotspot link, so the
   // receiver lands on that moment, not at the start.
-  function share(episode, hotspot, line, momentId) {
+  // extraQuery (optional, half-card, Spinoff Agenda item 1): when
+  // sharing from the half-card consequence card, the link also
+  // carries the half-card query, so the receiver lands on the
+  // half-card, not at the start. A plain share passes neither.
+  function share(episode, hotspot, line, momentId, extraQuery) {
     var ep = episode || 1;
     var hs = hotspot || '';
     var url = buildDeepLink(ep, hs, false);
     if (momentId && typeof momentId === 'string') { url += '&moment=' + momentId; }
+    if (extraQuery && typeof extraQuery === 'string') { url += '&' + extraQuery; }
     var prose = 'Rising Together — TEST shell. Five painted test shapes in a LINE shell: poster first, tap to play, tap a shape. Tools only, internal test. Anyone, anywhere is welcome to try it.';
     if (line) { prose += ' ' + line; }
     var clamped = { text: prose + ' ' + url, truncated: false };

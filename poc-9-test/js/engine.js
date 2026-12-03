@@ -16,9 +16,10 @@
  * What this file tests, in code:
  * - Phaser 3.80.1 vendored locally boots inside the full-viewport
  *   shell under Phaser.Scale.RESIZE (no FIT, no autoCenter, no fixed
- *   canvas width) and re-sizes on window resize. The camera zooms so
- *   the 390-wide painted world fills the viewport width (see
- *   layoutScene); there is no double canvas sizing in CSS.
+ *   canvas width) and re-sizes on window resize. The camera
+ *   fit-zooms so the WHOLE 390 x 640 world fits inside the live
+ *   viewport, width and height (see layoutScene, 2026-12-03 fix);
+ *   there is no double canvas sizing in CSS.
  * - Poster first: the shapes sit behind a poster until the visitor
  *   taps. Muted autoplay: no sound starts until that tap. Tap-to-play
  *   sound: one short tone, created only inside the tap handler.
@@ -32,11 +33,11 @@
  *   one localStorage namespace ('rising-together:v2', with per-user
  *   suffix), migration from the three legacy namespaces, save-key
  *   migration when the LINE identity arrives, save in every scene
- *   (here: the one TestScene, plus save-on-leave), camera zoom so the
- *   world fills the width, layout from the live viewport height
- *   (no stale 844), reduced-motion honouring, and a muted-autoplay
- *   probe that only passes with a real src (never on a src-less
- *   video).
+ *   (here: the one TestScene, plus save-on-leave), camera fit-zoom
+ *   so the whole world fits (2026-12-03 fix), layout from the live
+ *   viewport height (no stale 844), reduced-motion honouring, and a
+ *   muted-autoplay probe that only passes with a real src (never on
+ *   a src-less video).
  *
  * Pure logic is exported for Node testing: in Node,
  * require('./engine.js') gives the helpers below. In the browser it
@@ -71,6 +72,22 @@
   // The camera zooms the 390-wide world to fill the viewport width.
   var WORLD_W = 390;
   var WORLD_H = 640;
+  // 2026-12-03 fix, Stage 2 screenshots 12:29 (Carl's phone, LINE):
+  // the bottom shapes D (bar, y 480) and E (ring, y 480, outer
+  // radius 52) were cut off at the bottom of the screen, and the
+  // green "TEST — tap a shape (A–E)" label sat on top of the ring.
+  // Root cause: the camera zoomed to fill the WIDTH only, so when
+  // the game area was shorter than the 640-tall world (top bar +
+  // Today strip + bottom actions leave ~560 px on a 390-wide phone)
+  // the camera centred on the top half and the bottom of the world
+  // was never shown; the label, placed 30 px above the live
+  // viewport bottom, landed at world y ~470 — inside the shape row.
+  // Fix: fit the WHOLE world (fitZoomFor), centre on the whole
+  // world, and never let the label sit above the bottom shape plus
+  // clearance (LABEL_MIN_Y). Shapes, poster and label are all fully
+  // visible at 390x560 and at every taller viewport.
+  var SHAPE_BOTTOM = 480 + 44 + 8; // ring E: centre y 480, radius 44, outer ring + 8
+  var LABEL_MIN_Y = 560; // SHAPE_BOTTOM + 28 px clearance (label half-height + gap)
   var TEST_SHAPES = [
     { id: 'shape-a', kind: 'circle', label: 'A', x: 80, y: 140, r: 44, color: 0xffffff },
     { id: 'shape-b', kind: 'square', label: 'B', x: 240, y: 140, r: 44, color: 0xffffff },
@@ -165,16 +182,32 @@
     }
     return viewportWidth / WORLD_W;
   }
+  // Fit-zoom: the largest zoom that shows the WHOLE 390 x 640 world
+  // inside the live viewport, width AND height. With height given
+  // this is min(width zoom, height zoom); without a usable height it
+  // falls back to the width-only zoomFor, so old callers keep their
+  // behaviour. At 390 x 560 this is 0.875 — the whole world, all five
+  // shapes and the label, fits with nothing clipped.
+  function fitZoomFor(viewportWidth, viewportHeight) {
+    var wz = zoomFor(viewportWidth);
+    if (typeof viewportHeight !== 'number' || !isFinite(viewportHeight) || viewportHeight <= 0) {
+      return wz;
+    }
+    return Math.min(wz, viewportHeight / WORLD_H);
+  }
   // Y for the bottom label, in world coords, from the LIVE viewport
   // height and the current zoom (GO BACK §7: no fixed-844 layout).
   // The label is scroll-factor 0 (screen-fixed), so its screen Y is
   // y * zoom: y = (viewportHeight - 30) / zoom puts it 30 px above the
-  // bottom of the live viewport.
+  // bottom of the live viewport. Floor: never above LABEL_MIN_Y —
+  // the old value at a short viewport / high zoom (e.g. 407 at
+  // 844 x zoom 2) sat inside the bottom shape row and on top of the
+  // ring. The label is always below the bottom shape plus clearance.
   function labelYFor(viewportHeight, zoom) {
     var z = (typeof zoom === 'number' && isFinite(zoom) && zoom > 0) ? zoom : 1;
     var h = (typeof viewportHeight === 'number' && isFinite(viewportHeight) && viewportHeight > 0)
       ? viewportHeight : 844;
-    return Math.round((h - 30) / z);
+    return Math.max(Math.round((h - 30) / z), LABEL_MIN_Y);
   }
 
   // Talk-back guard: text only, at most 500 characters.
@@ -526,18 +559,22 @@
     });
   }
 
-  // Layout the scene from the LIVE viewport size: camera zoom fills
-  // the width, camera bounds cover the 390-wide world, and the bottom
-  // label sits from the live height (GO BACK §7). No 844 anywhere.
+  // Layout the scene from the LIVE viewport size: camera fit-zoom
+  // shows the WHOLE world (width and height), camera bounds cover
+  // the 390 x 640 world, the camera centres on the whole world, and
+  // the bottom label sits from the live height with its floor (see
+  // labelYFor). No 844 anywhere. The old centreOn clamped the
+  // centre to the top half when the viewport was shorter than the
+  // world — that is what cut off shapes D and E on Carl's phone.
   function layoutScene(scene) {
     if (!scene || !scene.cameras || !scene.scale) { return null; }
     var w = scene.scale.width;
     var h = scene.scale.height;
-    var zoom = zoomFor(w);
+    var zoom = fitZoomFor(w, h);
     var cam = scene.cameras.main;
     cam.setZoom(zoom);
     cam.setBounds(0, 0, WORLD_W, WORLD_H);
-    cam.centerOn(WORLD_W / 2, Math.min(WORLD_H / 2, (h / zoom) / 2));
+    cam.centerOn(WORLD_W / 2, WORLD_H / 2);
     if (activeLabel) { activeLabel.setY(labelYFor(h, zoom)); }
     return { zoom: zoom, labelY: activeLabel ? activeLabel.y : null };
   }
@@ -680,6 +717,8 @@
     MAX_MESSAGE: MAX_MESSAGE,
     WORLD_W: WORLD_W,
     WORLD_H: WORLD_H,
+    SHAPE_BOTTOM: SHAPE_BOTTOM,
+    LABEL_MIN_Y: LABEL_MIN_Y,
     TEST_SHAPES: TEST_SHAPES,
     POSTER_ALLEY: POSTER_ALLEY,
     SCENE_POSTER: SCENE_POSTER,
@@ -689,6 +728,7 @@
     currentShape: null,
     gameSizeFor: gameSizeFor,
     zoomFor: zoomFor,
+    fitZoomFor: fitZoomFor,
     labelYFor: labelYFor,
     layoutScene: layoutScene,
     clampMessage: clampMessage,

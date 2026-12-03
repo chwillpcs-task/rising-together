@@ -15,6 +15,7 @@
 <script defer src="js/liff.js"></script>
 <script defer src="js/feed.js"></script>
 <script defer src="js/webhook-stub.js"></script>
+<script defer src="js/surfaces.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -40,6 +41,7 @@
     <button type="button" data-moment="moment-b">Shape B</button>
     <button type="button" data-moment="moment-c">Shape C</button>
     <button id="today-open" type="button">Today feed</button>
+    <button id="surfaces-open" type="button">Surfaces</button>
     <p id="feed-status" class="feed-status" role="status"></p>
   </div>
 
@@ -138,6 +140,73 @@
     <p id="today-detail-status" class="status" role="status"></p>
   </div>
   <button id="today-close" class="sheet-close" type="button">Close</button>
+</div>
+
+<!-- Surfaces screen (Stage 4, filed steps 20–27): Flex card and
+     Rich Menu PREVIEWS plus a local webhook test, inside the shell.
+     Preview only — nothing here is sent, set, or deployed. No
+     Simulator render was run, no card was sent, no menu was created
+     or set, no webhook was deployed. Generic test only: no place,
+     no person, no scene, no story. -->
+<div id="surfaces-sheet" class="sheet" hidden>
+  <h2>Surfaces — TEST</h2>
+  <p class="line-explainer">Flex card and Rich Menu previews, plus a local webhook test. Nothing here is sent, set, or deployed.</p>
+
+  <h3>Step 20 — Flex card (preview only)</h3>
+  <p id="surfaces-flex-status" class="status" role="status">Preview only — this card has NOT been sent. Simulator render NOT run (desktop, held).</p>
+  <div id="surfaces-flex-preview" class="flex-preview">
+    <div class="flex-hero">
+      <p class="flex-hero-title">Platform test</p>
+      <p class="flex-hero-sub">A placeholder card — format only.</p>
+    </div>
+    <div class="flex-body">
+      <p>This card tests the Flex Message format with the tools themselves. It names no place, no person, and no scene.</p>
+      <p>Draft only. Never send this card to a visitor. Delete it before any real card is built.</p>
+    </div>
+    <div class="flex-footer">
+      <button id="surfaces-flex-open" type="button">Open the test app</button>
+      <button id="surfaces-flex-talk" type="button">Talk back</button>
+      <button id="surfaces-flex-ping" type="button">Send a test ping</button>
+      <p class="flex-not-sent">NOT sent in this build — preview only.</p>
+    </div>
+  </div>
+
+  <h3>Step 21 — Flex test send</h3>
+  <p id="surfaces-flex-send-status" class="status" role="status">Not sent — needs Step 20 to pass first, and Carl’s separate go for that send.</p>
+
+  <h3>Step 22 — Rich Menu (preview only)</h3>
+  <p id="surfaces-rich-status" class="status" role="status">Menu NOT created, NOT set — preview of the image only. Current TASK chat menu unchanged.</p>
+  <div class="rich-preview">
+    <img src="rich-menu-poc5-test.png" alt="Rich Menu preview — three test tiles (menu not set)">
+    <button id="surfaces-rich-a" class="rich-tile" type="button" style="left: 0; width: 33.33%;">Test shape A</button>
+    <button id="surfaces-rich-b" class="rich-tile" type="button" style="left: 33.33%; width: 33.33%;">Test shape B</button>
+    <button id="surfaces-rich-talk" class="rich-tile" type="button" style="left: 66.66%; width: 33.34%;">Talk back</button>
+  </div>
+  <p class="sheet-note">Tapping a tile opens that deep link in this shell only — nothing is sent, and the TASK chat menu is unchanged.</p>
+
+  <h3>Step 23 — Webhook round trip (local test only)</h3>
+  <p id="surfaces-ping-status" class="status" role="status">Design + stub only — NOT deployed. No network. The live webhook was not touched.</p>
+  <button id="surfaces-ping-test" type="button">Test ping (local only)</button>
+  <p class="sheet-note">Same event id on every tap in this visit — the second tap proves dedup: no second reply, no second record.</p>
+  <p id="surfaces-ping-result" class="status" role="status"></p>
+  <p id="surfaces-ping-record" class="status" role="status"></p>
+
+  <h3>Step 24 — Talk back scope</h3>
+  <p id="surfaces-scope" class="status" role="status">Talk back scope (chat_message.write): ticked ON for this test app 2012800911-VpZqOIqB — verified in the LINE Developers console 2026-12-03 00:16–00:19 CST (scopes openid, profile, chat_message.write; email not ticked). The LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way.</p>
+
+  <h3>Step 25 — Talk back round trip</h3>
+  <button id="surfaces-talkback" type="button">Talk back (Step 25)</button>
+  <p class="sheet-note">The send and the arrival in the TASK chat are the phone run, not this build’s.</p>
+
+  <h3>Step 26 — Keep Memo trap</h3>
+  <p class="sheet-note">Your message goes to the chat you opened this from — only when you tick the box and tap Send. If you opened this from Keep Memo or a forwarded link, the team did not receive it: open it from your TASK chat and send it again. Nothing is sent silently, and nothing is sent from outside LINE.</p>
+  <p class="sheet-note">No code can detect Keep Memo — design only.</p>
+
+  <h3>Step 27 — Return, come back tomorrow</h3>
+  <p id="surfaces-return" class="status" role="status">Clean start — nothing opened yet on this device. Come back tomorrow and this line will say what you opened last.</p>
+  <p class="sheet-note">The day-two run is the phone run, not this build’s.</p>
+
+  <button id="surfaces-close" class="sheet-close" type="button">Close</button>
 </div>
 
 <!-- How-to sheet: first-tap guidance, opened from the "?" button. -->

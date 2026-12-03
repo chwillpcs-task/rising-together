@@ -39,6 +39,7 @@
     <button type="button" data-moment="moment-a">Shape A</button>
     <button type="button" data-moment="moment-b">Shape B</button>
     <button type="button" data-moment="moment-c">Shape C</button>
+    <button id="today-open" type="button">Today feed</button>
     <p id="feed-status" class="feed-status" role="status"></p>
   </div>
 
@@ -86,6 +87,57 @@
   <button id="talk-send" type="button">Send to the team</button>
   <p id="talk-status" class="status" role="status"></p>
   <button id="talkback-close" class="sheet-close" type="button">Close</button>
+</div>
+
+<!-- Today screen (Stage 3, filed steps 17–19): the feed as a
+     screen inside the shell. Chat-bubble cards, newest first,
+     TEST moments only — the same generic shapes A–E logic, no
+     place, no person, no scene, no story. A moment opens the shape
+     it names in this shell. Follows stay on this device only. -->
+<div id="today-sheet" class="sheet" hidden>
+  <h2>Today — TEST</h2>
+  <p class="line-explainer">A feed inside the app, not a tab in LINE</p>
+  <p class="sheet-note">TEST moments only — three test shapes, newest first. No place, no person, no scene, no story. Tap a moment to open its shape in this shell.</p>
+  <p id="today-resume" class="status" role="status"></p>
+  <p id="today-status" class="status" role="status"></p>
+  <div id="today-list">
+    <div class="moment-card" data-card="moment-c">
+      <p class="moment-test">TEST</p>
+      <h3>Shape C — a triangle</h3>
+      <p class="moment-date">Test date 2026-12-01</p>
+      <p class="moment-note">Opens shape C in this shell.</p>
+      <button type="button" data-feed-moment="moment-c">Open</button>
+      <button type="button" data-follow="moment-c">Follow</button>
+    </div>
+    <div class="moment-card" data-card="moment-b">
+      <p class="moment-test">TEST</p>
+      <h3>Shape B — a square</h3>
+      <p class="moment-date">Test date 2026-11-30</p>
+      <p class="moment-note">Opens shape B in this shell.</p>
+      <button type="button" data-feed-moment="moment-b">Open</button>
+      <button type="button" data-follow="moment-b">Follow</button>
+    </div>
+    <div class="moment-card" data-card="moment-a">
+      <p class="moment-test">TEST</p>
+      <h3>Shape A — a circle</h3>
+      <p class="moment-date">Test date 2026-11-29</p>
+      <p class="moment-note">Opens shape A in this shell.</p>
+      <button type="button" data-feed-moment="moment-a">Open</button>
+      <button type="button" data-follow="moment-a">Follow</button>
+    </div>
+  </div>
+  <div id="today-detail" hidden>
+    <p class="moment-test">TEST</p>
+    <h3 id="today-detail-title"></h3>
+    <p id="today-detail-text" class="sheet-note"></p>
+    <p class="sheet-note">No scene is built behind this moment — it opens its shape in this shell, and nothing else.</p>
+    <button id="today-detail-open" type="button">Open in shell</button>
+    <button id="today-detail-share" type="button">Share this moment</button>
+    <button id="today-detail-talk" type="button">Talk back about this moment</button>
+    <button id="today-detail-back" type="button">Back to the feed</button>
+    <p id="today-detail-status" class="status" role="status"></p>
+  </div>
+  <button id="today-close" class="sheet-close" type="button">Close</button>
 </div>
 
 <!-- How-to sheet: first-tap guidance, opened from the "?" button. -->

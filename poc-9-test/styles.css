@@ -200,6 +200,39 @@ body {
   background: #fff;
 }
 .line-action-status:empty { display: none; }
+/* Today screen (Stage 3): the feed as a screen inside the shell.
+ * Chat-bubble cards, newest first, TEST moments only. */
+.moment-card {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  background: #eafff0;
+  border-radius: 18px 18px 18px 4px;
+}
+.moment-card h3 { margin: 0 0 4px; font-size: 16px; color: #111; }
+.moment-test { margin: 0 0 4px; font-size: 12px; font-weight: bold; color: #06C755; }
+.moment-date { margin: 0 0 4px; font-size: 13px; color: #374151; }
+.moment-note { margin: 0 0 8px; font-size: 14px; color: #374151; }
+.moment-card button,
+#today-detail button {
+  padding: 10px 16px;
+  min-height: 44px;
+  margin: 0 6px 6px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  color: #06C755;
+  background: #fff;
+  border: 1px solid #06C755;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.moment-card button[aria-pressed="true"] {
+  color: #fff;
+  background: #06C755;
+}
+#today-detail h3 { margin: 0 0 8px; font-size: 18px; color: #111; }
+#today-detail .moment-test { margin: 0 0 4px; }
+#today-detail-status { min-height: 1.4em; }
 /* Bottom sheets: rounded top corners, slide up over the game. */
 .sheet {
   position: fixed;

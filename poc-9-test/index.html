@@ -20,6 +20,7 @@
 <script defer src="js/welcome.js"></script>
 <script defer src="js/halfcard.js"></script>
 <script defer src="js/mood.js"></script>
+<script defer src="js/sticker.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -50,6 +51,7 @@
     <button id="welcome-open" type="button">Welcome</button>
     <button id="halfcard-open" type="button">Half-card</button>
     <button id="mood-open" type="button">Mood</button>
+    <button id="sticker-open" type="button">Stickers</button>
     <p id="feed-status" class="feed-status" role="status"></p>
   </div>
 
@@ -367,6 +369,50 @@
     <button id="mood-restart" type="button">Try again</button>
   </div>
   <button id="mood-close" class="sheet-close" type="button">Close</button>
+</div>
+
+<!-- Stickers / emoji screen (Spinoff Agenda item 4,
+     2026-12-03): eight test stickers, zero-cost built-in first.
+     Two original mascots reused as sticker expressions, five
+     generic test shapes reused as emoji-like reactions, one
+     built-in emoji character. No new art, no new colour: Shenmue
+     warmth only. No names for the mascots, no dialogue. Tap a
+     sticker to preview it, tap Attach to attach it to the
+     generic test moment — preview only, NOT sent. Nothing is
+     sent from this sheet. -->
+<div id="sticker-sheet" class="sheet" hidden>
+  <h2>Stickers — TEST</h2>
+  <p class="line-explainer">Eight test stickers, zero-cost only. Pick one to preview it, then attach it to the test moment.</p>
+  <p class="sheet-note">Zero-cost only — built-in or reused, nothing new was made for this sheet. The two mascot stickers reuse the original mascots from the figures strip; the five shape stickers reuse the test shapes; the emoji sticker is a built-in character. No existing character was copied. The 17-figure strip and the Shenmue warmth palette are unchanged here.</p>
+  <p class="status" role="status">Nothing is sent from this sheet — no push, no broadcast, no notification, no message. The preview above is a preview only, NOT sent.</p>
+  <p id="sticker-resume" class="status" role="status"></p>
+  <h3>Pick a sticker</h3>
+  <div class="sticker-picker">
+    <button type="button" data-sticker-id="sticker-01" aria-pressed="false">Paper-lantern companion — waving (mascot, warm)</button>
+    <button type="button" data-sticker-id="sticker-02" aria-pressed="false">Plum companion — waving (mascot, cheerful)</button>
+    <button type="button" data-sticker-id="sticker-03" aria-pressed="false">Shape A — reaction (shape, warm)</button>
+    <button type="button" data-sticker-id="sticker-04" aria-pressed="false">Shape B — reaction (shape, playful)</button>
+    <button type="button" data-sticker-id="sticker-05" aria-pressed="false">Shape C — reaction (shape, calm)</button>
+    <button type="button" data-sticker-id="sticker-06" aria-pressed="false">Shape D — reaction (shape, bright)</button>
+    <button type="button" data-sticker-id="sticker-07" aria-pressed="false">Shape E — reaction (shape, cheerful)</button>
+    <button type="button" data-sticker-id="sticker-08" aria-pressed="false">Built-in emoji — thumbs up (emoji, cheerful)</button>
+  </div>
+  <div id="sticker-preview" class="sticker-preview" hidden>
+    <img id="sticker-preview-img" src="img/poc9-test-mascot-01.webp" alt="Previewed sticker" hidden>
+    <span id="sticker-preview-mark" aria-hidden="true"></span>
+    <p id="sticker-preview-label" class="status" role="status"></p>
+  </div>
+  <button id="sticker-attach" type="button" disabled>Attach to test moment</button>
+  <div id="sticker-attached" hidden>
+    <p class="status" role="status">Test moment — tap shapes A to E in order.</p>
+    <p id="sticker-attached-line" class="status" role="status"></p>
+    <p class="status" role="status">NOT sent in this build — preview only.</p>
+    <button id="sticker-share" type="button">Share</button>
+    <button id="sticker-talk" type="button">Talk back</button>
+    <button id="sticker-return" type="button">Return to chat</button>
+    <p id="sticker-action-status" class="status" role="status"></p>
+  </div>
+  <button id="sticker-close" class="sheet-close" type="button">Close</button>
 </div>
 
 <!-- How-to sheet: first-tap guidance, opened from the "?" button. -->

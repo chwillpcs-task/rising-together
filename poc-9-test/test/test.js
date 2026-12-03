@@ -60,12 +60,14 @@ var RTwebhook = require(path.join(APP, 'js', 'webhook-stub.js'));
 var RTsurfaces = require(path.join(APP, 'js', 'surfaces.js'));
 var RTgaps = require(path.join(APP, 'js', 'gaps.js'));
 var RTwelcome = require(path.join(APP, 'js', 'welcome.js'));
+var RThalfcard = require(path.join(APP, 'js', 'halfcard.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
 var surfacesSrc = read('js/surfaces.js');
 var gapsSrc = read('js/gaps.js');
 var welcomeSrc = read('js/welcome.js');
+var halfcardSrc = read('js/halfcard.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -74,7 +76,7 @@ var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
   'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js',
-  'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
+  'js/halfcard.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
 /* ================= 1. files present ================= */
@@ -83,7 +85,7 @@ test('files: all POC-5 files exist, and there is no data/ folder (no scene data)
    'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
    'rich-menu-poc5-test-image-spec.md',
    'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'test/test.js',
    'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
    'poc-5-go-back-fixes-2026-11-29.md',
    'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
@@ -116,7 +118,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -316,7 +318,7 @@ test('resume: save round-trips through the ONE namespace, keyed per visitor when
   assert.strictEqual(RT.saveKeyFor(null), 'rising-together:v2');
   assert.strictEqual(RT.saveKeyFor('U123'), 'rising-together:v2:U123');
   var save = RT.defaultSave();
-  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0 });
+  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null });
   save.lastShape = 'shape-c';
   save.taps = 2;
   RT.writeSave(save);
@@ -2189,6 +2191,267 @@ test('welcome-8: self-contained — app.js untouched, wiring is DOMContentLoaded
   });
   assert.ok(welcomeSrc.indexOf('window.open') === -1, 'welcome.js opens a new window');
   assert.ok(welcomeSrc.indexOf('location.href') === -1, 'welcome.js navigates away');
+});
+
+/* ================= 35. Half-card Tall/Compact LIFF + Flex chat loop (Spinoff Agenda item 1, 2026-12-03) =================
+ * Take (agenda item 1): a Flex card in chat opens a half-height
+ * LIFF sheet (Tall about 75%, Compact about 50%), the chat stays
+ * visible above it, a 30-60 second job runs inside, then it
+ * collapses back to chat with a consequence card. Spinoff: play
+ * the loop, tools only, no scene — Flex card -> Tall sheet ->
+ * Compact sheet -> job tap -> close -> consequence card lands in
+ * chat -> share -> return/resume. POC proof: tools only, all
+ * together, conflicts checked: share vs return, talk-back vs
+ * share, deep links vs return/resume, Flex vs Rich Menu. */
+test('halfcard-1: one generic test job, 45 seconds inside the 30-60 span, five steps A-E, two sizes Tall 75 / Compact 50', function () {
+  assert.strictEqual(RThalfcard.JOB_ID, 'shapes');
+  assert.strictEqual(RThalfcard.JOB_DURATION_SEC, 45);
+  assert.ok(RThalfcard.JOB_DURATION_SEC >= RThalfcard.JOB_MIN_SEC, 'job is shorter than the agenda span');
+  assert.ok(RThalfcard.JOB_DURATION_SEC <= RThalfcard.JOB_MAX_SEC, 'job is longer than the agenda span');
+  assert.strictEqual(RThalfcard.JOB_MIN_SEC, 30);
+  assert.strictEqual(RThalfcard.JOB_MAX_SEC, 60);
+  assert.deepStrictEqual(RThalfcard.JOB_STEPS, ['A', 'B', 'C', 'D', 'E']);
+  assert.strictEqual(RThalfcard.MODES.length, 2, 'expected exactly two sheet sizes');
+  assert.deepStrictEqual(RThalfcard.MODES.map(function (m) { return m.id; }), ['tall', 'compact']);
+  assert.strictEqual(RThalfcard.modeFor('tall').pct, 75, 'Tall is not about 75%');
+  assert.strictEqual(RThalfcard.modeFor('compact').pct, 50, 'Compact is not about 50%');
+  assert.strictEqual(RThalfcard.modeFor('tall').className, 'halfcard-tall');
+  assert.strictEqual(RThalfcard.modeFor('compact').className, 'halfcard-compact');
+  assert.strictEqual(RThalfcard.modeFor('full'), null, 'an unknown size must resolve to nothing');
+  assert.strictEqual(RThalfcard.DEFAULT_MODE, 'tall');
+  assert.strictEqual(RThalfcard.modeLineFor('tall'), 'Sheet size: Tall — about 75% of the screen.');
+  assert.strictEqual(RThalfcard.modeLineFor('compact'), 'Sheet size: Compact — about 50% of the screen.');
+});
+
+test('halfcard-2: tapStep — in order only, wrong order and repeats refused, done after E', function () {
+  assert.strictEqual(RThalfcard.nextExpected([]), 'A');
+  assert.strictEqual(RThalfcard.nextExpected(['A', 'B']), 'C');
+  assert.strictEqual(RThalfcard.nextExpected(['A', 'B', 'C', 'D', 'E']), null);
+  var first = RThalfcard.tapStep([], 'A');
+  assert.deepStrictEqual(first, { ok: true, taps: ['A'], done: false, reason: 'tapped' });
+  var wrong = RThalfcard.tapStep(['A'], 'C');
+  assert.strictEqual(wrong.ok, false, 'a tap out of order must be refused');
+  assert.strictEqual(wrong.reason, 'wrong-order');
+  assert.deepStrictEqual(wrong.taps, ['A'], 'a refused tap must not change the taps');
+  var repeat = RThalfcard.tapStep(['A', 'B'], 'A');
+  assert.strictEqual(repeat.ok, false, 'a repeat tap must be refused');
+  assert.strictEqual(repeat.reason, 'already-tapped');
+  var last = RThalfcard.tapStep(['A', 'B', 'C', 'D'], 'E');
+  assert.strictEqual(last.ok, true, 'the fifth tap in order must land');
+  assert.strictEqual(last.done, true, 'five taps in order must finish the job');
+  var after = RThalfcard.tapStep(['A', 'B', 'C', 'D', 'E'], 'A');
+  assert.strictEqual(after.ok, false, 'no tap is accepted after the job is done');
+  assert.strictEqual(after.reason, 'already-done');
+  assert.doesNotThrow(function () { RThalfcard.tapStep(null, 'A'); RThalfcard.tapStep([], null); });
+});
+
+test('halfcard-3: timer and job state — 45 seconds, done beats the clock, zero means timed-out', function () {
+  assert.strictEqual(RThalfcard.remainingSec(1000000, 1000000), 45, 'the timer starts at 45');
+  assert.strictEqual(RThalfcard.remainingSec(1000000, 1044000), 1, '44 seconds in leaves 1');
+  assert.strictEqual(RThalfcard.remainingSec(1000000, 1045000), 0, '45 seconds in leaves 0');
+  assert.strictEqual(RThalfcard.remainingSec(1000000, 1100000), 0, 'the timer never goes below 0');
+  assert.strictEqual(RThalfcard.remainingSec(1000000, 999000), 45, 'a clock before the start never adds time');
+  assert.strictEqual(RThalfcard.jobState([], 45), 'in-progress');
+  assert.strictEqual(RThalfcard.jobState(['A', 'B'], 10), 'in-progress');
+  assert.strictEqual(RThalfcard.jobState(['A', 'B', 'C', 'D', 'E'], 10), 'done', 'five taps finish even with time left');
+  assert.strictEqual(RThalfcard.jobState(['A', 'B'], 0), 'timed-out', 'zero seconds with taps left means timed-out');
+  assert.strictEqual(RThalfcard.jobState([], 0), 'timed-out');
+  assert.strictEqual(RThalfcard.timerLine(45), '45 seconds left.');
+  assert.strictEqual(RThalfcard.timerLine(0), '0 seconds left.');
+  assert.ok(RThalfcard.progressLine([]).indexOf('none yet') !== -1, 'no taps yet is not said plainly');
+  assert.ok(RThalfcard.progressLine(['A', 'B']).indexOf('next: C') !== -1, 'progress does not name the next shape');
+});
+
+test('halfcard-4: deep link — page query wins wholly, else liff.state, bad job opens nothing', function () {
+  assert.deepStrictEqual(RThalfcard.parseHalfcardParam('?halfcard=1&job=shapes', null), { open: true, job: 'shapes' });
+  assert.deepStrictEqual(RThalfcard.parseHalfcardParam('', '?halfcard=1&job=shapes'), { open: true, job: 'shapes' });
+  assert.strictEqual(RThalfcard.parseHalfcardParam('', null), null, 'no param must open nothing');
+  assert.strictEqual(RThalfcard.parseHalfcardParam('?halfcard=1&job=other', null), null, 'an unknown job must open nothing');
+  assert.strictEqual(RThalfcard.parseHalfcardParam('?halfcard=0&job=shapes', null), null, 'halfcard=0 must open nothing');
+  assert.strictEqual(RThalfcard.parseHalfcardParam('?episode=1&hotspot=shape-a', null), null, 'a plain shape link is not a half-card link');
+  var both = RThalfcard.parseHalfcardParam('?halfcard=1&job=shapes', '?halfcard=1&job=other');
+  assert.deepStrictEqual(both, { open: true, job: 'shapes' }, 'page query must win wholly over liff.state, never a merge');
+  assert.doesNotThrow(function () { RThalfcard.parseHalfcardParam(null, null); RThalfcard.parseHalfcardParam('not a query', 'also not'); });
+  assert.strictEqual(RThalfcard.halfcardLink('https://liff.line.me/2012800911-VpZqOIqB'), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&halfcard=1&job=shapes');
+  assert.strictEqual(RThalfcard.halfcardLink(RTtalk.LIFF_URL), RTtalk.LIFF_URL + '?episode=1&halfcard=1&job=shapes');
+  assert.strictEqual(RThalfcard.SHARE_EXTRA_QUERY, 'halfcard=1&job=shapes');
+});
+
+test('halfcard-5: consequence card — Flex-format preview only, hero/body/footer, links match, postback names the test', function () {
+  var card = RThalfcard.consequenceFlex('https://liff.line.me/2012800911-VpZqOIqB', 'done');
+  assert.strictEqual(card.type, 'flex');
+  assert.strictEqual(card.contents.type, 'bubble');
+  assert.strictEqual(card.contents.hero.contents[0].text, 'Test job done');
+  assert.ok(card.contents.body.contents[0].text.indexOf('shapes A to E tapped in order') !== -1, 'done body does not say what happened');
+  assert.ok(card.contents.body.contents[1].text.indexOf('Never send this card') !== -1, 'consequence card does not say never send it');
+  assert.strictEqual(card.contents.footer.contents.length, 3, 'consequence card must have three footer actions');
+  assert.strictEqual(card.contents.footer.contents[0].action.uri, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&halfcard=1&job=shapes', 'open action is not the half-card deep link');
+  assert.strictEqual(card.contents.footer.contents[1].action.uri, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&talkback=1', 'talk-back action is not the talk-back deep link');
+  assert.strictEqual(card.contents.footer.contents[2].action.data, 'halfcard-test=done');
+  var timedOut = RThalfcard.consequenceFlex('https://liff.line.me/2012800911-VpZqOIqB', 'timed-out');
+  assert.strictEqual(timedOut.contents.hero.contents[0].text, 'Time ran out');
+  assert.ok(timedOut.contents.body.contents[0].text.indexOf('did not finish') !== -1, 'timed-out body does not say the run ended');
+  assert.strictEqual(RThalfcard.consequenceBody('done'), 'Test job done — shapes A to E tapped in order, inside 45 seconds.');
+  assert.strictEqual(RThalfcard.consequenceBody('left'), 'Left unfinished — the sheet was closed before the test job was done.');
+  assert.deepStrictEqual(RThalfcard.CONSEQUENCE_ACTIONS.map(function (a) { return a.label; }), ['Share', 'Talk back', 'Return to chat']);
+});
+
+test('halfcard-6: return/resume — last half-card run persists in the one save, resume line names it, bad values clear', function () {
+  assert.strictEqual(RThalfcard.recordFor('shapes', 'done', '2026-12-03'), 'shapes:done:2026-12-03');
+  assert.strictEqual(RThalfcard.recordFor('shapes', 'timed-out', '2026-12-03'), 'shapes:timed-out:2026-12-03');
+  assert.strictEqual(RThalfcard.recordFor('shapes', 'left', '2026-12-03'), 'shapes:left:2026-12-03');
+  assert.strictEqual(RThalfcard.recordFor('shapes', 'done', 'not-a-date'), null, 'a bad date must not make a record');
+  assert.strictEqual(RThalfcard.recordFor('other', 'done', '2026-12-03'), null, 'an unknown run must not make a record');
+  assert.deepStrictEqual(RThalfcard.parseLastHalfcard('shapes:done:2026-12-03'), { job: 'shapes', result: 'done', at: '2026-12-03' });
+  assert.strictEqual(RThalfcard.parseLastHalfcard('shapes:done:not-a-date'), null);
+  assert.strictEqual(RThalfcard.parseLastHalfcard('other:done:2026-12-03'), null);
+  assert.strictEqual(RThalfcard.parseLastHalfcard(null), null);
+  assert.strictEqual(RThalfcard.resumeHalfcardLine(null), null, 'a clean save must not claim a welcome back');
+  assert.strictEqual(RThalfcard.resumeHalfcardLine('shapes:done:2026-12-03'), 'Welcome back — last half-card job: shapes, done on 2026-12-03.');
+  assert.strictEqual(RThalfcard.resumeHalfcardLine('shapes:timed-out:2026-12-03'), 'Welcome back — last half-card job: shapes, time ran out on 2026-12-03.');
+  assert.strictEqual(RThalfcard.resumeHalfcardLine('shapes:left:2026-12-03'), 'Welcome back — last half-card job: shapes, left unfinished on 2026-12-03.');
+  assert.strictEqual(RT.setLastHalfcard('shapes:done:2026-12-03'), 'shapes:done:2026-12-03');
+  assert.strictEqual(RT.loadSave().lastHalfcard, 'shapes:done:2026-12-03', 'last half-card run did not survive the save round-trip');
+  assert.strictEqual(RT.setLastHalfcard('bad-value'), null, 'a bad record must clear, not persist');
+  assert.strictEqual(RT.loadSave().lastHalfcard, null, 'clearing the last half-card run did not persist');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'shapes:timed-out:2026-12-02' });
+  assert.strictEqual(RT.loadSave().lastHalfcard, 'shapes:timed-out:2026-12-02', 'normaliseSave dropped a valid half-card record');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'not-a-record' });
+  assert.strictEqual(RT.loadSave().lastHalfcard, null, 'normaliseSave kept a bad half-card record');
+});
+
+test('halfcard-7: share vs return — one lock, a second action cannot start while one is in flight', function () {
+  var lock = RThalfcard.createActionLock();
+  assert.strictEqual(lock.canAct(), true, 'a fresh lock must allow an action');
+  assert.strictEqual(lock.begin(), true, 'the first action must start');
+  assert.strictEqual(lock.canAct(), false, 'a second action must wait while one is in flight');
+  assert.strictEqual(lock.begin(), false, 'a second begin while in flight must be refused');
+  lock.end();
+  assert.strictEqual(lock.canAct(), true, 'the lock must free after the action ends');
+  assert.strictEqual(lock.begin(), true, 'a new action must start after the lock frees');
+  lock.end();
+  assert.ok(halfcardSrc.indexOf('createActionLock()') !== -1, 'the sheet does not use the action lock');
+  assert.ok(halfcardSrc.indexOf('lock.begin()') !== -1, 'the consequence actions do not take the lock');
+  assert.ok(halfcardSrc.indexOf('lock.end()') !== -1, 'the consequence actions do not free the lock');
+  assert.ok(halfcardSrc.indexOf('setActionButtons(true)') !== -1, 'the consequence buttons are not disabled while an action is in flight');
+});
+
+test('halfcard-8: page — Half-card button in the Today strip, sheet with two sizes, five step buttons, consequence actions, script tag, styles', function () {
+  assert.ok(indexSrc.indexOf('id="halfcard-open"') !== -1, 'no Half-card button in the page');
+  assert.ok(indexSrc.indexOf('>Half-card</button>') !== -1, 'Half-card button does not say Half-card');
+  var strip = indexSrc.match(/<div class="today-strip">[\s\S]*?<\/div>/);
+  assert.ok(strip, 'Today strip not found');
+  assert.ok(strip[0].indexOf('id="halfcard-open"') !== -1, 'Half-card button is not in the Today strip');
+  assert.ok(strip[0].indexOf('id="welcome-open"') < strip[0].indexOf('id="halfcard-open"'), 'Half-card button is not after Welcome in the strip');
+  assert.ok(indexSrc.indexOf('id="halfcard-sheet"') !== -1, 'no half-card sheet in the page');
+  assert.ok(indexSrc.indexOf('<h2>Half-card — TEST</h2>') !== -1, 'half-card sheet is not titled Half-card — TEST');
+  assert.ok(indexSrc.indexOf('class="sheet halfcard-tall"') !== -1, 'half-card sheet does not start in the Tall size');
+  assert.ok(indexSrc.indexOf('id="halfcard-mode-line"') !== -1, 'no mode line naming the sheet size');
+  assert.ok(indexSrc.indexOf('Sheet size: Tall — about 75% of the screen.') !== -1, 'the mode line does not name Tall at about 75%');
+  ['tall', 'compact'].forEach(function (m) {
+    assert.ok(indexSrc.indexOf('data-halfcard-mode="' + m + '"') !== -1, 'no size button for ' + m);
+  });
+  assert.ok(indexSrc.indexOf('Compact — about 50%') !== -1, 'no Compact button naming about 50%');
+  ['A', 'B', 'C', 'D', 'E'].forEach(function (s) {
+    assert.ok(indexSrc.indexOf('data-halfcard-step="' + s + '"') !== -1, 'no step button for shape ' + s);
+  });
+  assert.ok(indexSrc.indexOf('id="halfcard-timer"') !== -1, 'no timer line in the sheet');
+  assert.ok(indexSrc.indexOf('id="halfcard-progress"') !== -1, 'no progress line in the sheet');
+  assert.ok(indexSrc.indexOf('id="halfcard-done"') !== -1, 'no consequence block in the sheet');
+  assert.ok(indexSrc.indexOf('id="halfcard-flex-preview"') !== -1, 'no Flex preview container in the sheet');
+  assert.ok(indexSrc.indexOf('id="halfcard-share"') !== -1, 'no consequence Share button');
+  assert.ok(indexSrc.indexOf('id="halfcard-talk"') !== -1, 'no consequence Talk back button');
+  assert.ok(indexSrc.indexOf('id="halfcard-return"') !== -1, 'no consequence Return to chat button');
+  assert.ok(indexSrc.indexOf('id="halfcard-timeout"') !== -1, 'no time-out block in the sheet');
+  assert.ok(indexSrc.indexOf('id="halfcard-restart"') !== -1, 'no try-again button');
+  assert.ok(indexSrc.indexOf('id="halfcard-close"') !== -1, 'no half-card close button');
+  // The page carries the module lines verbatim — one source only.
+  assert.ok(indexSrc.indexOf(RThalfcard.HONEST_CHAT_NOTE) !== -1, 'the page does not carry the honest chat note verbatim — one source only');
+  assert.ok(indexSrc.indexOf(RThalfcard.NO_SEND_NOTE) !== -1, 'the page does not carry the no-send note verbatim — one source only');
+  assert.ok(indexSrc.indexOf('js/halfcard.js') !== -1, 'the half-card script is not in the page');
+  assert.ok(stylesSrc.indexOf('.halfcard-tall') !== -1, 'no Tall sheet styling');
+  assert.ok(stylesSrc.indexOf('.halfcard-compact') !== -1, 'no Compact sheet styling');
+  assert.ok(stylesSrc.indexOf('height: 75dvh') !== -1, 'Tall is not 75dvh in styles');
+  assert.ok(stylesSrc.indexOf('height: 50dvh') !== -1, 'Compact is not 50dvh in styles');
+  assert.ok(stylesSrc.indexOf('.halfcard-steps') !== -1, 'no step-button styling');
+  // The static page must stay clean: the banned words live in the
+  // module only, never in the page — the clean test sweeps the page.
+  var sheet = indexSrc.match(/<div id="halfcard-sheet"[\s\S]*?<\/div>\n\n<!-- How-to sheet/);
+  assert.ok(sheet, 'half-card sheet block not found');
+  ['job', '32', 'sun', 'neon', 'Chofu', 'Tokyo', 'locker', 'tunnel', 'mission', 'field', 'district'].forEach(function (w) {
+    assert.ok(sheet[0].indexOf(w) === -1, 'banned word in the half-card sheet HTML: ' + w);
+  });
+});
+
+test('halfcard-9: no send mechanism — the preview sends nothing; share/return go through the existing RTtalk actions only', function () {
+  ['sendLinePush', 'api.line.me/v2/bot/message/push', 'fetch(', 'XMLHttpRequest',
+   'pushMessage', 'sendBroadcast', 'multicast', 'sendMessages', 'https://'].forEach(function (w) {
+    assert.ok(halfcardSrc.indexOf(w) === -1, 'send/push/network mechanism in js/halfcard.js: ' + w);
+  });
+  assert.ok(halfcardSrc.indexOf('RTtalk.share') !== -1, 'consequence Share does not use the existing share action');
+  assert.ok(halfcardSrc.indexOf('RTtalk.close') !== -1, 'consequence Return does not use the existing return action');
+  assert.ok(halfcardSrc.indexOf('SHARE_EXTRA_QUERY') !== -1, 'consequence Share does not carry the half-card deep link');
+  assert.ok(halfcardSrc.indexOf('NOT sent in this build') !== -1, 'the consequence preview does not say NOT sent');
+  assert.strictEqual(typeof RThalfcard.send, 'undefined', 'the half-card module must not export a send');
+  assert.ok(halfcardSrc.indexOf('NO_SEND_NOTE') !== -1, 'the no-send note is not in the half-card module');
+  assert.ok(indexSrc.indexOf(RThalfcard.NO_SEND_NOTE) !== -1, 'the page does not carry the no-send note verbatim — one source only');
+  assert.ok(liffSrc.indexOf("url += '&' + extraQuery") !== -1, 'share() does not append the extra query for the half-card link');
+});
+
+test('halfcard-10: timer — a display countdown only, started on the first tap, stopped on done / time-out / close', function () {
+  assert.ok(halfcardSrc.indexOf('setInterval') !== -1, 'no countdown timer in the half-card module');
+  assert.ok(halfcardSrc.indexOf('clearInterval') !== -1, 'the countdown is never stopped');
+  assert.ok(halfcardSrc.indexOf("state === 'idle'") !== -1, 'the timer does not start from the idle state');
+  assert.ok(halfcardSrc.indexOf('1000') !== -1, 'the countdown does not tick once a second');
+  assert.ok(halfcardSrc.indexOf('remainingSec(startedMs, Date.now())') !== -1, 'the countdown does not read the remaining seconds');
+  assert.ok(halfcardSrc.indexOf('showConsequence(\'timed-out\')') !== -1, 'the countdown does not end the run at zero');
+  assert.ok(halfcardSrc.indexOf('stopTimer()') !== -1, 'the timer is not stopped on done / time-out / close');
+  assert.ok(halfcardSrc.indexOf('JOB_START_HINT') !== -1, 'the sheet does not say the timer starts on the first tap');
+  assert.strictEqual(RThalfcard.JOB_START_HINT, 'Tap Shape A to start the 45-second timer.');
+});
+
+test('halfcard-11: Stages 2-4, Welcome, and Between visits intact — poster, strip, shapes, Today, Surfaces, scope note, welcome back', function () {
+  assert.ok(indexSrc.indexOf('id="poster"') !== -1, 'poster is gone');
+  assert.ok(indexSrc.indexOf('id="poster-play"') !== -1, 'Tap to play is gone');
+  assert.strictEqual(RT.TEST_SHAPES.length, 5, 'shape count changed');
+  assert.ok(indexSrc.indexOf('id="today-sheet"') !== -1, 'Today sheet is gone');
+  assert.ok(indexSrc.indexOf('id="surfaces-sheet"') !== -1, 'Surfaces sheet is gone');
+  assert.ok(indexSrc.indexOf('id="welcome-sheet"') !== -1, 'Welcome sheet is gone');
+  assert.ok(indexSrc.indexOf('id="gaps-sheet"') !== -1, 'Between-visits sheet is gone');
+  assert.strictEqual(RTtalk.SCOPE_STATUS, 'ticked on — test app only (console-verified 2026-12-03)');
+  assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
+  assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
+  assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
+});
+
+test('halfcard-12: the half-card module is clean — no scene word except the agenda\'s own generic test job, no rising-sun word, no cut word, no banned substring', function () {
+  var code = halfcardSrc.replace(/\/\*[\s\S]*?\*\//g, '');
+  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
+   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
+   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
+   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
+   'kite', 'snap'
+  ].forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, 'scene content in js/halfcard.js: ' + w);
+  });
+  // The word "job" is the agenda's own wording for this item
+  // ("a 30-60 second job runs inside") — the generic test job,
+  // nothing else. It lives in this module only, never in the page,
+  // the styles, or the engine (halfcard-8 asserts the page).
+  assert.ok(halfcardSrc.indexOf('job') !== -1, 'the generic test job is not named in its own module');
+  assert.ok(halfcardSrc.indexOf('sun') === -1, 'the word "sun" appears in js/halfcard.js');
+  assert.ok(halfcardSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/halfcard.js');
+  assert.ok(halfcardSrc.indexOf('32') === -1, 'the banned substring "32" appears in js/halfcard.js');
+  assert.ok(halfcardSrc.indexOf('DOMContentLoaded') !== -1, 'halfcard.js does not self-initialise on DOMContentLoaded');
+  assert.ok(halfcardSrc.indexOf("getElementById('halfcard-open')") !== -1, 'halfcard.js does not wire its open button');
+  assert.ok(halfcardSrc.indexOf("getElementById('halfcard-close')") !== -1, 'halfcard.js does not wire its close button');
+  assert.ok(appSrc.indexOf('halfcard') === -1, 'app.js was edited to wire the half-card — the module must be self-contained');
+  assert.ok(appSrc.indexOf('RThalfcard') === -1, 'app.js references the half-card module');
+  assert.ok(halfcardSrc.indexOf('window.open') === -1, 'halfcard.js opens a new window');
+  assert.ok(halfcardSrc.indexOf('location.href') === -1, 'halfcard.js navigates away');
+  assert.ok(halfcardSrc.indexOf('Rich Menu') === -1 || halfcardSrc.indexOf('No Rich Menu is created') !== -1, 'halfcard.js touches the Rich Menu beyond saying it does not');
 });
 
 /* ================= summary ================= */

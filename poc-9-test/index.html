@@ -17,6 +17,7 @@
 <script defer src="js/webhook-stub.js"></script>
 <script defer src="js/surfaces.js"></script>
 <script defer src="js/gaps.js"></script>
+<script defer src="js/welcome.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -44,6 +45,7 @@
     <button id="today-open" type="button">Today feed</button>
     <button id="surfaces-open" type="button">Surfaces</button>
     <button id="gaps-open" type="button">Between visits</button>
+    <button id="welcome-open" type="button">Welcome</button>
     <p id="feed-status" class="feed-status" role="status"></p>
   </div>
 
@@ -231,6 +233,40 @@
   <button id="gaps-close" class="sheet-close" type="button">Close</button>
 </div>
 
+<!-- Welcome screen (fresh, friendly Platform view, 2026-12-03):
+     what this test is, who it is for, and what comes next — in
+     plain words. Four panels: visitor, shop or merchant, vendor,
+     investor or sponsor. Generic test only: no real names, no real
+     shops, no amounts, no claims. Nothing is sent from this
+     screen — every next step stays inside this test app. -->
+<div id="welcome-sheet" class="sheet" hidden>
+  <h2>Welcome — TEST</h2>
+  <p class="line-explainer">What this test is, who it is for, and what comes next — in plain words.</p>
+  <div class="welcome-panel" data-panel="visitor">
+    <h3>For a visitor</h3>
+    <p>This is a test of a small app inside LINE. You tap shapes, look at test moments, and tell us what you think.</p>
+    <button type="button" class="welcome-next" data-welcome-next="play">Tap to play</button>
+  </div>
+  <div class="welcome-panel" data-panel="merchant">
+    <h3>For a shop or merchant</h3>
+    <p>A shop here would share one test photo, with credit, and only with the shop’s say-so. If the shop asks, the photo comes down right away. No ask is made here, and no shop is named.</p>
+    <button type="button" class="welcome-next" data-welcome-next="shell">Open the shell</button>
+  </div>
+  <div class="welcome-panel" data-panel="vendor">
+    <h3>For a vendor</h3>
+    <p>A vendor gets a different first step than a shop — smaller, or none at all until we know each other. The shop’s small ask does not carry over to a vendor. No ask is made here.</p>
+    <button type="button" class="welcome-next" data-welcome-next="today">Open Today</button>
+  </div>
+  <div class="welcome-panel" data-panel="investor">
+    <h3>For an investor or sponsor</h3>
+    <p>We don’t write grant proposals; we write the deal. A gift here is an investment, and the return is public good. Being an L3C opens the door — it never qualifies a gift on its own. The first step, if there ever is one, is a diligence package and a review by counsel. No name is named, no amount is shown, and no commitment is claimed.</p>
+    <button type="button" class="welcome-next" data-welcome-next="talk">Talk back</button>
+  </div>
+  <p id="welcome-commitment" class="sheet-note">Nothing here is a commitment, a partnership, or an offer — this is a test view only.</p>
+  <p id="welcome-no-send" class="sheet-note">Nothing is sent from this screen — no push, no broadcast, no notification, no message. Everything here stays inside this test app.</p>
+  <button id="welcome-close" class="sheet-close" type="button">Close</button>
+</div>
+
 <!-- How-to sheet: first-tap guidance, opened from the "?" button. -->
 <div id="howto-sheet" class="sheet" hidden>
   <h2>How it works</h2>
@@ -245,7 +281,7 @@
   </ol>
   <p>Your progress stays on this device, under your LINE name when you're in LINE.</p>
   <h3>Test figures — anime TEST art, unnamed</h3>
-  <p class="figures-note">Fifteen test figures in this build, shown for internal review only. No names, no story. Skin tones span the full MST-01 to MST-10 range, one figure per tone (the three originals are one tone, MST-08 approx.; the two Path 2 figures are one figure, MST-03 approx.). Community review M-09 is blank — that is the blocking gap for any public use.</p>
+  <p class="figures-note">Seventeen test figures in this build, shown for internal review only. No names, no story. Skin tones span the full MST-01 to MST-10 range, one figure per tone (the three originals are one tone, MST-08 approx.; the two Path 2 figures are one figure, MST-03 approx.; the two original mascots carry no tone — mascots are not people, and naming is Carl's call). Community review M-09 is blank — that is the blocking gap for any public use.</p>
   <div id="figures-strip" class="figures-strip">
     <figure><img src="img/poc9-test-character-streetwear.webp" alt="Test figure, streetwear, MST-08 approx."><figcaption>Test figure — MST-08 approx.</figcaption></figure>
     <figure><img src="img/poc9-test-emotion-strip.webp" alt="Test figure, five faces, MST-08 approx."><figcaption>Test figure — MST-08 approx.</figcaption></figure>
@@ -262,9 +298,12 @@
     <figure><img src="img/poc9-test-figure-mst08.webp" alt="Test figure, MST-08"><figcaption>Test figure — MST-08</figcaption></figure>
     <figure><img src="img/poc9-test-figure-mst09.webp" alt="Test figure, MST-09"><figcaption>Test figure — MST-09</figcaption></figure>
     <figure><img src="img/poc9-test-figure-mst10.webp" alt="Test figure, MST-10"><figcaption>Test figure — MST-10</figcaption></figure>
+    <figure><img src="img/poc9-test-mascot-01.webp" alt="Original test mascot MASCOT-01, paper-lantern companion"><figcaption>Original mascot — MASCOT-01, no tone</figcaption></figure>
+    <figure><img src="img/poc9-test-mascot-02.webp" alt="Original test mascot MASCOT-02, plum companion"><figcaption>Original mascot — MASCOT-02, no tone</figcaption></figure>
   </div>
+  <p class="figures-note">Original mascots — TEST: two original TASK mascots in the strip above (MASCOT-01, MASCOT-02), not any existing character. They carry no tone and no name — naming is Carl's call. Community review M-09 is blank.</p>
   <h3>Palette — Shenmue warmth, decided</h3>
-  <p class="figures-note">One palette only: Shenmue warmth — weathered cedar, muted sage, slate-blue twilight, warm tungsten lantern light, golden-hour light. Source: Spinoff Agenda item 3, 2026-12-03. Full hex values are in js/engine.js (PALETTES) and README.md. Skin tones MST-01 to MST-10 are unchanged. The 15 figures above are the same art — no art was re-rendered.</p>
+  <p class="figures-note">One palette only: Shenmue warmth — weathered cedar, muted sage, slate-blue twilight, warm tungsten lantern light, golden-hour light. Source: Spinoff Agenda item 3, 2026-12-03. Full hex values are in js/engine.js (PALETTES) and README.md. Skin tones MST-01 to MST-10 are unchanged. The 17 figures above are the same art except the two original mascots added 2026-12-03 — no art was re-rendered.</p>
   <p id="palette-status" class="status" role="status">Palette: Shenmue warmth. Decided by Carl 2026-12-03 13:44 CST.</p>
   <p class="register">TEST build — tools only, internal review only, not publication.</p>
   <button id="howto-close" class="sheet-close" type="button">Close</button>

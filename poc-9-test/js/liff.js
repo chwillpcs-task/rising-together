@@ -279,10 +279,14 @@
   // with the URL kept whole. It invites anyone, anywhere — never one
   // group only. Picker resolve is NOT proof of a sent share: LINE
   // does not say whether the visitor sent or dismissed it.
-  function share(episode, hotspot, line) {
+  // momentId (optional, Stage 3): when sharing from a Today moment,
+  // the link carries &moment=<id> after the hotspot link, so the
+  // receiver lands on that moment, not at the start.
+  function share(episode, hotspot, line, momentId) {
     var ep = episode || 1;
     var hs = hotspot || '';
     var url = buildDeepLink(ep, hs, false);
+    if (momentId && typeof momentId === 'string') { url += '&moment=' + momentId; }
     var prose = 'Rising Together — TEST shell. Five painted test shapes in a LINE shell: poster first, tap to play, tap a shape. Tools only, internal test. Anyone, anywhere is welcome to try it.';
     if (line) { prose += ' ' + line; }
     var clamped = { text: prose + ' ' + url, truncated: false };

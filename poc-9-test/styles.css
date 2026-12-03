@@ -393,6 +393,14 @@ body {
 /* Palette status line (inside the How-to sheet): one decided
  * palette, stated as text. No switcher, no choice. */
 #palette-status { min-height: 1.4em; }
+/* Between-visits screen (gap-fill, 2026-12-03): plain list of what
+ * changed since the last visit; one next-step button, one Talk back
+ * button. No new art, no new colour — LINE green for the next step,
+ * grey for Talk back, as elsewhere in this shell. */
+.gap-list { list-style: none; margin: 6px 0; padding: 0; }
+.gap-list li { padding: 8px 10px; margin-bottom: 6px; font-size: 14px; color: #111; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; }
+#gaps-next-step { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }
+#gaps-talk { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #111; background: #f3f4f6; border: 0; border-radius: 20px; cursor: pointer; }
 .sheet-close {
   display: block;
   width: 100%;

@@ -310,7 +310,7 @@
     return UNIFIED_KEY;
   }
   function defaultSave() {
-    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared' };
+    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null };
   }
   function defaultDoc() {
     return { version: 1, poc5: defaultSave(), follows: [], poc2: null };
@@ -393,6 +393,7 @@
     if (parsed.poster === 'playing') { out.poster = 'playing'; }
     if (parsed.sound === 'on') { out.sound = 'on'; }
     if (parsed.owner === 'line-user' || parsed.owner === 'device-shared') { out.owner = parsed.owner; }
+    if (typeof parsed.lastMoment === 'string') { out.lastMoment = parsed.lastMoment; }
     return out;
   }
   function loadDoc(key) {
@@ -447,6 +448,17 @@
     s.owner = 'line-user';
     writeSave(s);
     return s;
+  }
+  // Remember the last Today moment opened on this device (Stage 3
+  // return/resume): the feed welcomes the visitor back to it. The
+  // id is stored in the same unified save, so it survives the
+  // engine's own writes; null clears it. Never throws.
+  function setLastMoment(momentId) {
+    var s = getCurrentSave();
+    s.lastMoment = (typeof momentId === 'string' && momentId) ? momentId : null;
+    current = s;
+    writeSave(s);
+    return s.lastMoment;
   }
   function getSaveOwner() { return getCurrentSave().owner || 'device-shared'; }
   // Switch the save key to the LINE identity, MIGRATING any progress
@@ -758,6 +770,7 @@
     getSaveOwner: getSaveOwner,
     loadFollows: loadFollows,
     saveFollows: saveFollows,
+    setLastMoment: setLastMoment,
     resumeLine: resumeLine,
     setArrivalHotspot: setArrivalHotspot,
     getCurrentHotspot: getCurrentHotspot,

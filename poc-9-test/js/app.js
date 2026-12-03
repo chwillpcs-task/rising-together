@@ -464,6 +464,34 @@
     }
   }
 
+  /* Phase 3 palettes: two test options, decision open. The switcher
+   * lives in the How-to sheet. A tap sets the palette in the engine,
+   * marks the page (data-palette), and rewrites the status line from
+   * the engine's own paletteStatus — one source only. The pick is a
+   * view for this visit, not a decision, and it is not saved. */
+  function wirePalette() {
+    var switchEl = document.getElementById('palette-switch');
+    var statusEl = document.getElementById('palette-status');
+    if (!switchEl || !window.RT || !window.RT.setPalette) { return; }
+    function render() {
+      var id = window.RT.getPaletteId();
+      document.documentElement.setAttribute('data-palette', id);
+      var btns = switchEl.querySelectorAll('[data-palette]');
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute('data-palette') === id;
+        btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      if (statusEl) { statusEl.textContent = window.RT.paletteStatus(id); }
+    }
+    switchEl.addEventListener('click', function (ev) {
+      var t = (ev.target && ev.target.closest) ? ev.target.closest('[data-palette]') : null;
+      if (!t) { return; }
+      window.RT.setPalette(t.getAttribute('data-palette'));
+      render();
+    });
+    render();
+  }
+
   // Poster first, tap to play. The poster hides only on the tap, and
   // sound starts only inside that same tap (RT.playTapTone). Muted
   // until then; nothing sounds on load or on boot.
@@ -516,6 +544,7 @@
     wireLineActions();
     var todayFeed = wireTodayFeed();
     wireSurfaces();
+    wirePalette();
     wirePoster();
     wireSaveOnLeave();
     wireMediaProbe();

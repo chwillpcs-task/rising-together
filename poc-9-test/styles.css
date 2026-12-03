@@ -6,11 +6,11 @@
  * between a slim green top bar and a bottom action bar.
  * Poster-first overlay covers the test shapes until the visitor taps. */
 * { box-sizing: border-box; }
-/* Phase 3 palettes (actual build, 2026-12-03): two named test options,
- * decision open. The accent and poster tint follow the picked palette;
- * the LINE green shell and the white test shapes never change. */
-:root { --palette-accent: #FF2E88; --palette-scrim: rgba(16, 16, 20, 0.45); }
-html[data-palette="poc7-neon"] { --palette-accent: #FF2E88; --palette-scrim: rgba(16, 16, 20, 0.45); }
+/* Palette, decided (actual build, 2026-12-03): ONE palette only —
+ * Shenmue warmth, decided by Carl 2026-12-03 13:44 CST. The accent
+ * and poster tint are fixed to it; the LINE green shell and the
+ * white test shapes never change. */
+:root { --palette-accent: #FFB85C; --palette-scrim: rgba(60, 40, 20, 0.45); }
 html[data-palette="shenmue-warm"] { --palette-accent: #FFB85C; --palette-scrim: rgba(60, 40, 20, 0.45); }
 html, body { height: 100%; overflow: hidden; }
 body {
@@ -390,35 +390,8 @@ body {
   border: 1px solid #e5e7eb;
 }
 .figures-strip figcaption { margin-top: 4px; font-size: 12px; color: #374151; text-align: center; }
-/* Phase 3 palette switcher (inside the How-to sheet): two test
- * options, decision open. The picked option is marked with the
- * palette accent; the choice is a view for this visit only. */
-.palette-switch { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
-.palette-switch button {
-  display: block;
-  width: 100%;
-  padding: 12px;
-  min-height: 44px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: bold;
-  color: #111;
-  background: #fff;
-  border: 2px solid #d1d5db;
-  border-radius: 20px;
-  cursor: pointer;
-  text-align: left;
-}
-.palette-switch button[aria-pressed="true"] { border-color: var(--palette-accent); background: #f9fafb; }
-.palette-switch .swatch {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  margin-left: 6px;
-  vertical-align: -2px;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.25);
-}
+/* Palette status line (inside the How-to sheet): one decided
+ * palette, stated as text. No switcher, no choice. */
 #palette-status { min-height: 1.4em; }
 .sheet-close {
   display: block;

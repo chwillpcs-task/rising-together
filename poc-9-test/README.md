@@ -9,7 +9,7 @@ The POC-5 clean shell (five generic painted test shapes A–E in a full-viewport
 
 ## What changed vs POC-5
 
-- `img/` (new): 8 WebP images (see list below).
+- `img/` (new): 14 WebP images (see list below).
 - `js/engine.js`: poster constants (`POSTER_ALLEY`, `SCENE_POSTER`, `POSTER_SCRIM_ALPHA`, `TEST_FIGURES`), a pure cover-scale helper (`posterScaleFor`), and a TestScene `preload` + background draw: the main-on-street art is drawn behind the shapes under a 0.35 translucent scrim, guarded by `textures.exists` so a failed load still boots the shapes on LINE green. No POC-5 logic changed.
 - `index.html`: poster text now says "over anime TEST art"; a test-figures strip (7 figures, unnamed, tone labels only) added inside the How-to sheet. All POC-5 element IDs kept.
 - `styles.css`: poster background is the alley art (cover, centred, dark inset overlay for legible text, LINE green fallback); figures-strip styles (horizontal scroll row, full width, no centred column).
@@ -29,12 +29,18 @@ Live LIFF endpoint files, frozen `v2/app/`, POC-4, the first scene, the POC-5 cl
 | `poc9-test-main-on-street.webp` (1920×1280) | POC-9 original: test figure mid-jump wave on the street, same signs | TestScene background, behind the shapes; also in the figures strip |
 | `poc9-test-character-streetwear.webp` (1120×2240) | POC-9 original: test figure, streetwear, cap シブヤ | Figures strip |
 | `poc9-test-emotion-strip.webp` (2736×912) | POC-9 original: five faces of the same test figure | Figures strip |
+| `poc9-test-figure-mst01.webp` (1600×1600) | New 2026-12-03: young Japanese woman, very fair skin, MST-01 | Figures strip |
 | `poc9-test-figure-mst02-jp-young-man.webp` (1600×1600) | New 2026-12-03: young Japanese man, very fair skin, MST-02 | Figures strip |
+| `poc9-test-figure-mst03.webp` (1600×1600) | New 2026-12-03: young Japanese man, light skin, MST-03 | Figures strip |
 | `poc9-test-figure-mst04-jp-young-woman.webp` (1600×1600) | New 2026-12-03: young Japanese woman, light-medium skin, MST-04 | Figures strip |
+| `poc9-test-figure-mst05.webp` (1600×1600) | New 2026-12-03: young person of mixed Japanese and other heritage, medium skin, MST-05 | Figures strip |
+| `poc9-test-figure-mst06.webp` (1600×1600) | New 2026-12-03: young person of other heritage, medium-deep skin, MST-06 | Figures strip |
 | `poc9-test-figure-mst07-mixed.webp` (1600×1600) | New 2026-12-03: young person of mixed Japanese and other heritage, medium-tan skin, MST-07 | Figures strip |
-| `poc9-test-figure-mst10.webp` (1600×1600) | New 2026-12-03, REGENERATED 2026-12-03: young person of African heritage, deep dark skin, MST-10 | Figures strip |
+| `poc9-test-figure-mst08.webp` (1600×1600) | New 2026-12-03: young person of mixed Japanese and other heritage, deep skin, MST-08 | Figures strip |
+| `poc9-test-figure-mst09.webp` (1600×1600) | New 2026-12-03: young person of African heritage, very deep skin, MST-09 | Figures strip |
+| `poc9-test-figure-mst10.webp` (1120×2240) | New 2026-12-03, REGENERATED 2026-12-03: young person of African heritage, deep dark skin, MST-10 | Figures strip |
 
-All 8 are anime / modern-gaming style: cel-shaded, thick outlines, hard shadows, Shinkai light, Persona 5 energy. No photographs, no likeness, no real people. No figure is a named character.
+All 14 are anime / modern-gaming style: cel-shaded, thick outlines, hard shadows, Shinkai light, Persona 5 energy. No photographs, no likeness, no real people. No figure is a named character.
 
 ## MST-10 regeneration (2026-12-03)
 
@@ -43,12 +49,19 @@ The first MST-10 figure was REJECTED before any deploy: it had prominent diagona
 ## Visual check (every image, read 2026-12-03)
 
 - Main signs correct in the three street images: らーめん, カラオケ, 居酒屋, あかりマート. Cap reads シブヤ.
-- New figures: no text at all in any of the four, so no garbled kanji is possible there. No overlapping text anywhere. No POC-4 defect strings rendered.
-- Honest defects, stated plainly: small background posters and shop signs in the alley images are blurred or unreadable — not claimed as correct Japanese; do not crop or use those small signs as text. Emotion strip: cap orientation and hair vary slightly between the five portraits; faces are distinct and readable, but the strip is not yet a single rigged character. The four new portraits are single busts on plain warm backgrounds, not a matched set with the originals.
+- New figures: no text at all in any of the ten tone figures, so no garbled kanji is possible there. No overlapping text anywhere. No POC-4 defect strings rendered.
+- Honest defects, stated plainly: small background posters and shop signs in the alley images are blurred or unreadable — not claimed as correct Japanese; do not crop or use those small signs as text. Emotion strip: cap orientation and hair vary slightly between the five portraits; faces are distinct and readable, but the strip is not yet a single rigged character. The ten tone figures are single busts on plain warm backgrounds, not a matched set with the originals.
+- Visual check of the six new figures (2026-12-03, read one by one): flat uniform backgrounds, no sun, no disc, no rays, no beams, no radial fan, no glow behind any figure, no text, no kanji. MST-08 background is a flat uniform terracotta orange, not a radial glow. All six are 1600×1600 WebP. (Correction: the MST-10 file is 1120×2240, not 1600×1600 as this file previously said — the size above is now the measured one.)
 
 ## Balance note (Carl's standing rule, 2026-12-03)
 
-Find a balance between Japanese and other people, mixed and otherwise. The four POC-9 originals showed one tone only (warm deep-brown skin, MST-08 approx., not measured). The four new figures widen the strip to MST-02, MST-04, MST-07 and MST-10: mixed Japanese and other people, mixed heritage, same anime style. This is a test strip, not a casting claim — tones MST-01, MST-03, MST-05, MST-06, MST-08 (measured) and MST-09 are still not shown in this anime style.
+Find a balance between Japanese and other people, mixed and otherwise. The four POC-9 originals showed one tone only (warm deep-brown skin, MST-08 approx., not measured). The ten tone figures now cover the full range MST-01 to MST-10, one per tone: Japanese MST-01 to MST-04, mixed Japanese and other heritage MST-05, MST-07, MST-08, other heritage MST-06, MST-09, MST-10. This is a test strip, not a casting claim — no tone is missing in this anime style any more.
+
+## Phase 1 — full tone range, actual build — 2026-12-03
+
+Carl, 2026-12-03 12:59 CST, his words: "I also thing we are beyond PoC and doing actual builds" — he is right. From here forward this is actual build work, not a POC. Folder and LIFF names are unchanged, past PASS records are not re-labelled, the TEST label stays in the app until he says to remove it, and the same rules, tests, redeploy, and Drive filing apply. Stages 1–4 passed in LINE, on his phone — platform proof, not a POC any more. Live LIFF and live root Chofu still untouched.
+
+Phase 1 built the full MST-01–MST-10 tone range in this anime style: the six missing tones (MST-01, MST-03, MST-05, MST-06, MST-08, MST-09) generated new, same style, same rules — mixed Japanese and other people, mixed heritage, balance held, correct Japanese signs only (no text at all in the tone figures), no garbled kanji, no rising sun, no sun/disc/rays/beams/fan/glow, TASK logo text-only only, no photographs, no likeness of real people, no place/person/scene/story, generic test figures only. The strip now holds 13 figures: the 3 originals plus the 10 tone figures. `js/engine.js` TEST_FIGURES, `index.html` strip, and `test/test.js` section 25 updated to 13; section 29 (3 new tests) asserts one figure per tone, each exactly once, the six new files as real 1600×1600 WebP, and the no-sun sweep on the tone-range code and page.
 
 ## Community review M-09: BLANK
 
@@ -118,6 +131,10 @@ Stage 4, filed steps 20–27, built in `poc-9-test/` only, slowly, one component
 - New pure-logic file `js/surfaces.js` (Flex/Rich Menu preview data, step status lines, local ping, Step 27 line), following the `js/feed.js` pattern, wired in `js/app.js`, HTML in `index.html`, styles in `styles.css`.
 - Tests: **86 passed, 0 failed, 86 total** (70 kept, + 16 new section-28 Stage 4 tests). No test weakened. `node --check` passes on all JS.
 - No rising sun, no sun/disc/rays/beams/fan/glow in code or page (sweep 2026-12-03); TASK logo text-only only, not in this build. Stage 4 test is NOT started — the LIFF URL goes to Carl only after this build is done.
+
+## Phase 1 — full MST-01–MST-10 tone range, actual build — 2026-12-03
+
+See the Phase 1 section above. Six new tone figures (MST-01, MST-03, MST-05, MST-06, MST-08, MST-09); strip now 13 figures; section 25 updated to 13; + 3 new section-29 tests. Tests: **89 passed, 0 failed, 89 total** (86 kept, none weakened — 2 assertions updated to the new 13-figure strip — + 3 new section-29 tests). No test weakened. `node --check` passes on all JS. No rising sun, no sun/disc/rays/beams/fan/glow in code or page (sweep 2026-12-03); TASK logo text-only only, not in this build. Code pass only — no LINE pass claimed; Carl's phone run in LINE is the proof that matters, and he has not been asked to test.
 
 ## Folder
 

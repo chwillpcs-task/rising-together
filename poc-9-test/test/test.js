@@ -62,6 +62,7 @@ var RTgaps = require(path.join(APP, 'js', 'gaps.js'));
 var RTwelcome = require(path.join(APP, 'js', 'welcome.js'));
 var RThalfcard = require(path.join(APP, 'js', 'halfcard.js'));
 var RTmood = require(path.join(APP, 'js', 'mood.js'));
+var RTsticker = require(path.join(APP, 'js', 'sticker.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
@@ -70,6 +71,7 @@ var gapsSrc = read('js/gaps.js');
 var welcomeSrc = read('js/welcome.js');
 var halfcardSrc = read('js/halfcard.js');
 var moodSrc = read('js/mood.js');
+var stickerSrc = read('js/sticker.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -78,7 +80,7 @@ var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
   'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js',
-  'js/halfcard.js', 'js/mood.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
+  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
 /* ================= 1. files present ================= */
@@ -87,7 +89,7 @@ test('files: all POC-5 files exist, and there is no data/ folder (no scene data)
    'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
    'rich-menu-poc5-test-image-spec.md',
    'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'test/test.js',
    'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
    'poc-5-go-back-fixes-2026-11-29.md',
    'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
@@ -120,7 +122,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -320,7 +322,7 @@ test('resume: save round-trips through the ONE namespace, keyed per visitor when
   assert.strictEqual(RT.saveKeyFor(null), 'rising-together:v2');
   assert.strictEqual(RT.saveKeyFor('U123'), 'rising-together:v2:U123');
   var save = RT.defaultSave();
-  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null });
+  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null, lastSticker: null });
   save.lastShape = 'shape-c';
   save.taps = 2;
   RT.writeSave(save);
@@ -2746,6 +2748,267 @@ test('mood-12: the mood module is clean — no scene word, no rising-sun word, n
   assert.ok(moodSrc.indexOf('window.open') === -1, 'mood.js opens a new window');
   assert.ok(moodSrc.indexOf('location.href') === -1, 'mood.js navigates away');
   assert.ok(moodSrc.indexOf('Rich Menu') === -1 || moodSrc.indexOf('No Rich Menu is created') !== -1, 'mood.js touches the Rich Menu beyond saying it does not');
+});
+
+/* ================= 37. Stickers / emoji (Spinoff Agenda item 4, 2026-12-03): zero-cost built-in first ================= */
+test('sticker-1: eight test stickers, three built-in kinds, distinct ids, one of five feelings each, mascots reused, no new art', function () {
+  assert.strictEqual(RTsticker.STICKERS.length, 8, 'sticker count changed — still 8 test stickers');
+  var ids = RTsticker.stickerIds();
+  assert.strictEqual(new Set(ids).size, 8, 'sticker ids are not distinct');
+  assert.strictEqual(RTsticker.stickersByKind('mascot').length, 2, 'mascot sticker count changed — still 2');
+  assert.strictEqual(RTsticker.stickersByKind('shape').length, 5, 'shape sticker count changed — still 5');
+  assert.strictEqual(RTsticker.stickersByKind('emoji').length, 1, 'emoji sticker count changed — still 1');
+  RTsticker.STICKERS.forEach(function (s) {
+    assert.ok(RTsticker.FEELINGS.indexOf(s.feeling) !== -1, s.id + ' names a feeling outside the five: ' + s.feeling);
+    assert.ok(s.label && s.label.length > 0, s.id + ' has no plain label');
+  });
+  assert.strictEqual(RTsticker.FEELINGS.length, 5, 'feeling list changed — still five, matching the emotion strip');
+  var mascots = RTsticker.stickersByKind('mascot');
+  assert.strictEqual(mascots[0].image, 'img/poc9-test-mascot-01.webp', 'MASCOT-01 sticker does not reuse the existing mascot image');
+  assert.strictEqual(mascots[1].image, 'img/poc9-test-mascot-02.webp', 'MASCOT-02 sticker does not reuse the existing mascot image');
+  mascots.forEach(function (s) {
+    assert.ok(RT.TEST_FIGURES.some(function (f) { return f.file === s.image; }), s.id + ' image is not already in the figures strip — no new art allowed');
+    assert.ok(fs.existsSync(path.join(APP, s.image)), s.id + ' image file is missing');
+    assert.ok(!s.label.match(/MASCOT-0[12] [A-Z][a-z]+/), s.id + ' gives the mascot a name — naming is Carl\'s call');
+  });
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'figure strip changed — still 17 figures, no new art');
+  var emoji = RTsticker.stickersByKind('emoji')[0];
+  assert.ok(emoji.glyph && emoji.glyph.length > 0, 'emoji sticker carries no built-in character');
+  assert.strictEqual(emoji.image, undefined, 'emoji sticker must not name an image file — built-in character only');
+  RTsticker.stickersByKind('shape').forEach(function (s) {
+    assert.strictEqual(s.image, undefined, s.id + ' must not name an image file — shape reuse only');
+    assert.ok(['A', 'B', 'C', 'D', 'E'].indexOf(s.shape) !== -1, s.id + ' names a shape outside A–E');
+  });
+});
+
+test('sticker-2: preview and attach — preview names label, kind, and feeling; attach names the sticker and the moment, NOT sent', function () {
+  RTsticker.STICKERS.forEach(function (s) {
+    var p = RTsticker.previewFor(s.id);
+    assert.ok(p, 'no preview for ' + s.id);
+    assert.strictEqual(p.label, s.label, 'preview label mismatch for ' + s.id);
+    assert.strictEqual(p.kind, s.kind, 'preview kind mismatch for ' + s.id);
+    assert.strictEqual(p.feeling, s.feeling, 'preview feeling mismatch for ' + s.id);
+    assert.ok(p.line.indexOf(s.label) !== -1 && p.line.indexOf(s.feeling) !== -1, 'preview line does not name the sticker and its feeling');
+    var attached = RTsticker.attachLineFor(s.id);
+    assert.ok(attached.indexOf(s.label) !== -1, 'attach line does not name the sticker');
+    assert.ok(attached.indexOf('test moment') !== -1, 'attach line does not name the test moment');
+    assert.ok(attached.indexOf('NOT sent') !== -1, 'attach line does not say NOT sent');
+  });
+  assert.strictEqual(RTsticker.previewFor('sticker-99'), null, 'preview for an unknown sticker is not null');
+  assert.strictEqual(RTsticker.attachLineFor('sticker-99'), null, 'attach line for an unknown sticker is not null');
+  assert.strictEqual(RTsticker.previewLineFor('sticker-99'), null, 'preview line for an unknown sticker is not null');
+  assert.strictEqual(RTsticker.stickerFor('sticker-99'), null, 'unknown sticker id resolves');
+  assert.strictEqual(RTsticker.feelingFor('sticker-05'), 'calm', 'feeling lookup wrong for sticker-05');
+  assert.strictEqual(RTsticker.feelingFor('sticker-99'), RTsticker.feelingFor(RTsticker.DEFAULT_STICKER), 'unknown sticker does not fall back to the default feeling');
+});
+
+test('sticker-3: deep link — page query wins wholly, else liff.state, bad pick opens nothing', function () {
+  assert.deepStrictEqual(RTsticker.parseStickerParam('?sticker=1&pick=sticker-02', null), { open: true, pick: 'sticker-02' }, 'page query deep link does not land on the sticker');
+  assert.deepStrictEqual(RTsticker.parseStickerParam('?sticker=1&pick=sticker-08', '?sticker=1&pick=sticker-01'), { open: true, pick: 'sticker-08' }, 'page query must win wholly over liff.state');
+  assert.deepStrictEqual(RTsticker.parseStickerParam('', '?sticker=1&pick=sticker-04'), { open: true, pick: 'sticker-04' }, 'liff.state deep link does not land on the sticker');
+  assert.deepStrictEqual(RTsticker.parseStickerParam(null, 'sticker=1&pick=sticker-06'), { open: true, pick: 'sticker-06' }, 'liff.state without a leading ? does not land');
+  assert.strictEqual(RTsticker.parseStickerParam('?sticker=1&pick=sticker-99', null), null, 'bad pick opens a sticker');
+  assert.strictEqual(RTsticker.parseStickerParam('?sticker=0&pick=sticker-01', null), null, 'sticker=0 opens a sticker');
+  assert.strictEqual(RTsticker.parseStickerParam('?pick=sticker-01', null), null, 'pick without sticker=1 opens a sticker');
+  assert.strictEqual(RTsticker.parseStickerParam(null, null), null, 'no link opens a sticker');
+  assert.strictEqual(RTsticker.parseStickerParam('?sticker=1&pick=sticker-01&mood=1&format=warm-nostalgic', null).pick, 'sticker-01', 'sticker link with extra params does not land');
+});
+
+test('sticker-4: sticker link and share query — the shared link lands back on the picked sticker', function () {
+  var url = 'https://liff.line.me/2012800911-VpZqOIqB';
+  assert.strictEqual(RTsticker.stickerLink(url, 'sticker-02'), url + '?episode=1&sticker=1&pick=sticker-02', 'sticker link wrong');
+  assert.strictEqual(RTsticker.stickerLink(url, 'sticker-99'), url + '?episode=1&sticker=1&pick=sticker-01', 'unknown sticker does not fall back to the default link');
+  assert.strictEqual(RTsticker.shareExtraQuery('sticker-05'), 'sticker=1&pick=sticker-05', 'share extra query wrong');
+  assert.strictEqual(RTsticker.shareExtraQuery('sticker-99'), 'sticker=1&pick=sticker-01', 'share extra query does not fall back to the default');
+  assert.ok(RTsticker.stickerLink(url, 'sticker-03').indexOf('2012800911-VpZqOIqB') !== -1, 'sticker link does not use the test LIFF app');
+  assert.ok(RTsticker.stickerLink(url, 'sticker-03').indexOf('2012800911-7BPP3dHp') === -1, 'sticker link uses the live LIFF app');
+});
+
+test('sticker-5: return/resume — last sticker persists in the one save, resume line names it, bad values clear, half-card and mood intact alongside', function () {
+  assert.strictEqual(RTsticker.recordFor('sticker-03', 'attached', '2026-12-03'), 'sticker:sticker-03:attached:2026-12-03', 'sticker record string wrong');
+  assert.strictEqual(RTsticker.recordFor('sticker-08', 'previewed', '2026-12-03'), 'sticker:sticker-08:previewed:2026-12-03', 'previewed record string wrong');
+  assert.strictEqual(RTsticker.recordFor('sticker-01', 'left', '2026-12-03'), 'sticker:sticker-01:left:2026-12-03', 'left record string wrong');
+  assert.strictEqual(RTsticker.recordFor('sticker-99', 'attached', '2026-12-03'), null, 'record for an unknown sticker is not null');
+  assert.strictEqual(RTsticker.recordFor('sticker-01', 'attached', 'Dec 3'), null, 'record with a bad date is not null');
+  assert.deepStrictEqual(RTsticker.parseLastSticker('sticker:sticker-02:attached:2026-12-03'), { sticker: 'sticker-02', result: 'attached', at: '2026-12-03' }, 'saved sticker record does not parse back');
+  assert.strictEqual(RTsticker.parseLastSticker('sticker:sticker-99:attached:2026-12-03'), null, 'bad sticker id parses');
+  assert.strictEqual(RTsticker.parseLastSticker('sticker:sticker-01:done:2026-12-03'), null, 'bad result parses');
+  assert.strictEqual(RTsticker.parseLastSticker('not-a-record'), null, 'non-record parses');
+  assert.ok(RTsticker.resumeStickerLine('sticker:sticker-02:attached:2026-12-03').indexOf('Plum companion') !== -1, 'resume line does not name the sticker');
+  assert.ok(RTsticker.resumeStickerLine('sticker:sticker-03:previewed:2026-12-03').indexOf('previewed') !== -1, 'resume line does not name the previewed result');
+  assert.ok(RTsticker.resumeStickerLine('sticker:sticker-01:left:2026-12-03').indexOf('left unfinished') !== -1, 'resume line does not name the left result');
+  assert.strictEqual(RTsticker.resumeStickerLine(null), null, 'resume line exists with no record');
+  assert.strictEqual(RTsticker.resumeStickerLine('sticker:sticker-99:attached:2026-12-03'), null, 'resume line exists for a bad record');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null, lastSticker: 'sticker:sticker-03:attached:2026-12-03' });
+  assert.strictEqual(RT.loadSave().lastSticker, 'sticker:sticker-03:attached:2026-12-03', 'last sticker did not survive the save round-trip');
+  assert.strictEqual(RT.setLastSticker('sticker:sticker-08:previewed:2026-12-03'), 'sticker:sticker-08:previewed:2026-12-03', 'setLastSticker did not persist');
+  assert.strictEqual(RT.loadSave().lastSticker, 'sticker:sticker-08:previewed:2026-12-03', 'setLastSticker value did not survive');
+  assert.strictEqual(RT.setLastSticker('not-a-record'), null, 'clearing the last sticker did not persist');
+  assert.strictEqual(RT.loadSave().lastSticker, null, 'bad last sticker was kept');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'shapes:done:2026-12-03', lastMood: 'mood:warm-nostalgic:done:2026-12-03', lastSticker: 'sticker:sticker-01:attached:2026-12-03' });
+  assert.strictEqual(RT.loadSave().lastHalfcard, 'shapes:done:2026-12-03', 'half-card record lost alongside the sticker record');
+  assert.strictEqual(RT.loadSave().lastMood, 'mood:warm-nostalgic:done:2026-12-03', 'mood record lost alongside the sticker record');
+  assert.strictEqual(RT.loadSave().lastSticker, 'sticker:sticker-01:attached:2026-12-03', 'sticker record lost alongside the others');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null, lastSticker: 'not-a-record' });
+  assert.strictEqual(RT.loadSave().lastSticker, null, 'normaliseSave kept a bad sticker record');
+});
+
+test('sticker-6: share vs return — one lock, a second action cannot start while one is in flight', function () {
+  var lock = RTsticker.createActionLock();
+  assert.strictEqual(lock.canAct(), true, 'lock starts busy');
+  assert.strictEqual(lock.begin(), true, 'first action cannot begin');
+  assert.strictEqual(lock.canAct(), false, 'second action can start while one is in flight');
+  assert.strictEqual(lock.begin(), false, 'second begin succeeds while one is in flight');
+  lock.end();
+  assert.strictEqual(lock.canAct(), true, 'lock does not free after end');
+  assert.strictEqual(lock.begin(), true, 'action cannot begin after the lock freed');
+  lock.end();
+  var lock2 = RTsticker.createActionLock();
+  lock2.begin();
+  assert.strictEqual(lock2.canAct(), false, 'a second lock is not busy after its own begin');
+});
+
+test('sticker-7: zero-cost only — no cost, no review, no new asset; cost and review time stated in the module', function () {
+  ['paid', 'shop', 'buy', 'price', 'pack', 'store'].forEach(function (w) {
+    assert.ok(stickerSrc.indexOf(w) === -1, 'cost word in js/sticker.js: ' + w);
+  });
+  var sheet = indexSrc.match(/<div id="sticker-sheet"[\s\S]*?<\/div>\n\n<!-- How-to sheet/);
+  assert.ok(sheet, 'sticker sheet block not found');
+  ['paid', 'shop', 'buy', 'price', 'pack', 'store'].forEach(function (w) {
+    assert.ok(sheet[0].indexOf(w) === -1, 'cost word in the sticker sheet HTML: ' + w);
+  });
+  assert.ok(stickerSrc.indexOf('zero-cost') !== -1, 'the module does not say zero-cost');
+  assert.ok(stickerSrc.indexOf('Cost: zero') !== -1, 'the module does not state the cost');
+  assert.ok(stickerSrc.indexOf('Review time: none') !== -1, 'the module does not state the review time');
+  assert.ok(stickerSrc.indexOf('No new art') !== -1 || stickerSrc.indexOf('no new art') !== -1, 'the module does not say no new art was made');
+  assert.ok(indexSrc.indexOf('Zero-cost only') !== -1, 'the sheet does not say zero-cost only');
+  assert.ok(indexSrc.indexOf('nothing new was made for this sheet') !== -1, 'the sheet does not say nothing new was made');
+  assert.strictEqual(RTsticker.stickersByKind('mascot').filter(function (s) { return s.image; }).length, 2, 'mascot stickers must reuse existing images only');
+  assert.ok(stickerSrc.indexOf('poc9-test-mascot-01.webp') !== -1, 'mascot-01 image not reused');
+  assert.ok(stickerSrc.indexOf('poc9-test-mascot-02.webp') !== -1, 'mascot-02 image not reused');
+});
+
+test('sticker-8: page — Stickers button in the Today strip after Mood, sheet with eight picker buttons, preview, attach, attached actions, script tag, styles', function () {
+  assert.ok(indexSrc.indexOf('id="sticker-open"') !== -1, 'no Stickers button in the page');
+  var strip = indexSrc.match(/<div class="today-strip">[\s\S]*?<\/div>/);
+  assert.ok(strip, 'Today strip not found');
+  assert.ok(strip[0].indexOf('id="sticker-open"') !== -1, 'Stickers button is not in the Today strip');
+  assert.ok(strip[0].indexOf('id="mood-open"') < strip[0].indexOf('id="sticker-open"'), 'Stickers button is not after Mood in the strip');
+  assert.ok(indexSrc.indexOf('id="sticker-sheet"') !== -1, 'no sticker sheet in the page');
+  assert.ok(indexSrc.indexOf('Stickers — TEST') !== -1, 'sheet is not labelled Stickers — TEST');
+  assert.ok(indexSrc.indexOf('id="sticker-resume"') !== -1, 'no resume line in the sheet');
+  RTsticker.STICKERS.forEach(function (s) {
+    assert.ok(indexSrc.indexOf('data-sticker-id="' + s.id + '"') !== -1, 'no picker button for ' + s.id);
+    assert.ok(indexSrc.indexOf(s.label) !== -1, 'picker does not name the sticker label for ' + s.id);
+  });
+  assert.ok(indexSrc.indexOf('id="sticker-preview"') !== -1, 'no preview box in the sheet');
+  assert.ok(indexSrc.indexOf('id="sticker-preview-img"') !== -1, 'no preview image in the sheet');
+  assert.ok(indexSrc.indexOf('id="sticker-preview-label"') !== -1, 'no preview label in the sheet');
+  assert.ok(indexSrc.indexOf('id="sticker-attach"') !== -1, 'no attach button in the sheet');
+  assert.ok(indexSrc.indexOf('Attach to test moment') !== -1, 'attach button does not name the test moment');
+  assert.ok(indexSrc.indexOf('id="sticker-attached"') !== -1, 'no attached block in the sheet');
+  assert.ok(indexSrc.indexOf('id="sticker-attached-line"') !== -1, 'no attached line in the sheet');
+  assert.ok(indexSrc.indexOf('id="sticker-share"') !== -1, 'no sticker Share button');
+  assert.ok(indexSrc.indexOf('id="sticker-talk"') !== -1, 'no sticker Talk back button');
+  assert.ok(indexSrc.indexOf('id="sticker-return"') !== -1, 'no sticker Return to chat button');
+  assert.ok(indexSrc.indexOf('id="sticker-close"') !== -1, 'no sticker close button');
+  assert.ok(indexSrc.indexOf('js/sticker.js') !== -1, 'sticker script is not in the page');
+  assert.ok(indexSrc.indexOf(RTsticker.NO_SEND_NOTE) !== -1, 'the page does not carry the sticker no-send note verbatim — one source only');
+  assert.ok(stylesSrc.indexOf('.sticker-picker') !== -1, 'no sticker picker styling');
+  assert.ok(stylesSrc.indexOf('.sticker-preview') !== -1, 'no sticker preview styling');
+  assert.ok(stylesSrc.indexOf('#sticker-attach') !== -1, 'no attach button styling');
+  assert.ok(stylesSrc.indexOf('#sticker-attached') !== -1, 'no attached block styling');
+  /* The static page must stay clean: the banned words live in no
+   * module here — this sheet names no scene word at all. */
+  var sheet = indexSrc.match(/<div id="sticker-sheet"[\s\S]*?<\/div>\n\n<!-- How-to sheet/);
+  assert.ok(sheet, 'sticker sheet block not found');
+  ['job', '32', 'sun', 'neon', 'Chofu', 'Tokyo', 'locker', 'tunnel', 'mission', 'field', 'district'].forEach(function (w) {
+    assert.ok(sheet[0].indexOf(w) === -1, 'banned word in the sticker sheet HTML: ' + w);
+  });
+});
+
+test('sticker-9: no send mechanism — the sheet sends nothing; share/return go through the existing RTtalk actions only', function () {
+  ['sendLinePush', 'api.line.me/v2/bot/message/push', 'fetch(', 'XMLHttpRequest',
+   'pushMessage', 'sendBroadcast', 'multicast', 'sendMessages', 'https://'].forEach(function (w) {
+    assert.ok(stickerSrc.indexOf(w) === -1, 'send/push/network mechanism in js/sticker.js: ' + w);
+  });
+  assert.ok(stickerSrc.indexOf('RTtalk.share') !== -1, 'sticker Share does not use the existing share action');
+  assert.ok(stickerSrc.indexOf('RTtalk.close') !== -1, 'sticker Return does not use the existing return action');
+  assert.ok(stickerSrc.indexOf('shareExtraQuery') !== -1, 'sticker Share does not carry the sticker deep link');
+  assert.ok(stickerSrc.indexOf('NOT sent in this build') !== -1, 'the sticker sheet does not say NOT sent');
+  assert.strictEqual(typeof RTsticker.send, 'undefined', 'the sticker module must not export a send');
+  assert.ok(stickerSrc.indexOf('NO_SEND_NOTE') !== -1, 'the no-send note is not in the sticker module');
+  assert.ok(indexSrc.indexOf(RTsticker.NO_SEND_NOTE) !== -1, 'the page does not carry the no-send note verbatim — one source only');
+  assert.ok(liffSrc.indexOf("url += '&' + extraQuery") !== -1, 'share() does not append the extra query for the sticker link');
+});
+
+test('sticker-10: feelings — every sticker names a feeling, all five feelings are used, mascots are warm and cheerful', function () {
+  var used = {};
+  RTsticker.STICKERS.forEach(function (s) {
+    assert.ok(RTsticker.FEELINGS.indexOf(s.feeling) !== -1, s.id + ' feeling is outside the five');
+    used[s.feeling] = true;
+  });
+  assert.strictEqual(Object.keys(used).length, 5, 'not all five feelings are used — the emotion strip cannot be matched');
+  RTsticker.FEELINGS.forEach(function (f) {
+    assert.ok(used[f], 'feeling ' + f + ' is used by no sticker');
+  });
+  assert.strictEqual(RTsticker.feelingFor('sticker-01'), 'warm', 'MASCOT-01 sticker feeling is not warm');
+  assert.strictEqual(RTsticker.feelingFor('sticker-02'), 'cheerful', 'MASCOT-02 sticker feeling is not cheerful');
+  RTsticker.stickersByKind('shape').forEach(function (s) {
+    assert.ok(RTsticker.previewLineFor(s.id).indexOf(s.feeling) !== -1, 'shape sticker preview does not name its feeling');
+  });
+});
+
+test('sticker-11: Stages 2–4, Welcome, Between visits, Half-card, and Mood intact — no earlier sheet lost to the sticker sheet', function () {
+  assert.ok(indexSrc.indexOf('id="today-sheet"') !== -1, 'Today sheet is gone');
+  assert.ok(indexSrc.indexOf('id="surfaces-sheet"') !== -1, 'Surfaces sheet is gone');
+  assert.ok(indexSrc.indexOf('id="welcome-sheet"') !== -1, 'Welcome sheet is gone');
+  assert.ok(indexSrc.indexOf('id="gaps-sheet"') !== -1, 'Between-visits sheet is gone');
+  assert.ok(indexSrc.indexOf('id="halfcard-sheet"') !== -1, 'Half-card sheet is gone');
+  assert.ok(indexSrc.indexOf('id="halfcard-open"') !== -1, 'Half-card button is gone');
+  assert.ok(indexSrc.indexOf('id="mood-sheet"') !== -1, 'Mood sheet is gone');
+  assert.ok(indexSrc.indexOf('id="mood-open"') !== -1, 'Mood button is gone');
+  assert.strictEqual(RThalfcard.JOB_DURATION_SEC, 45, 'half-card timing changed');
+  assert.strictEqual(RTmood.MOODS.length, 6, 'mood count changed');
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'figure strip changed — still 17 figures, no new art');
+  assert.strictEqual(RTtalk.SCOPE_STATUS, 'ticked on — test app only (console-verified 2026-12-03)', 'scope line changed');
+  assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
+  assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
+  assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
+});
+
+test('sticker-12: the sticker module is clean — no scene word, no rising-sun word, no cut word, no banned substring, no copied character', function () {
+  var code = stickerSrc.replace(/\/\*[\s\S]*?\*\//g, '');
+  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
+   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
+   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
+   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
+   'kite', 'snap', 'job', '32'
+  ].forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, 'scene content in js/sticker.js: ' + w);
+  });
+  assert.ok(stickerSrc.indexOf('sun') === -1, 'the word "sun" appears in js/sticker.js');
+  assert.ok(stickerSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/sticker.js');
+  assert.ok(stickerSrc.indexOf('DOMContentLoaded') !== -1, 'sticker.js does not self-initialise on DOMContentLoaded');
+  assert.ok(stickerSrc.indexOf("getElementById('sticker-open')") !== -1, 'sticker.js does not wire its open button');
+  assert.ok(stickerSrc.indexOf("getElementById('sticker-close')") !== -1, 'sticker.js does not wire its close button');
+  assert.ok(appSrc.indexOf('sticker') === -1, 'app.js was edited to wire the sticker sheet — the module must be self-contained');
+  assert.ok(appSrc.indexOf('RTsticker') === -1, 'app.js references the sticker module');
+  assert.ok(stickerSrc.indexOf('window.open') === -1, 'sticker.js opens a new window');
+  assert.ok(stickerSrc.indexOf('location.href') === -1, 'sticker.js navigates away');
+  assert.ok(stickerSrc.indexOf('Rich Menu') === -1 || stickerSrc.indexOf('No Rich Menu is created') !== -1, 'sticker.js touches the Rich Menu beyond saying it does not');
+  /* No copied character: the familiar names appear nowhere in the
+   * sticker module — the sheet says only "no existing character",
+   * without naming them. The names are built by concatenation
+   * inside this test so the test file itself stays clean. */
+  ['Bro' + 'wn', 'Co' + 'ny', 'Sal' + 'ly', 'Mo' + 'on', 'Ja' + 'mes',
+   'Cho' + 'co', 'Cat Ma' + 'yor', 'Hope Li' + 'on', 'Hapiman-' + 'ko',
+   'LINE Fri' + 'ends'].forEach(function (w) {
+    assert.ok(stickerSrc.indexOf(w) === -1, 'copied character name in js/sticker.js: ' + w);
+    assert.ok(indexSrc.indexOf(w) === -1, 'copied character name in index.html: ' + w);
+  });
 });
 
 /* ================= summary ================= */

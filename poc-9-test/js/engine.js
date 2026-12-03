@@ -415,7 +415,7 @@
     return UNIFIED_KEY;
   }
   function defaultSave() {
-    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null };
+    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null };
   }
   function defaultDoc() {
     return { version: 1, poc5: defaultSave(), follows: [], poc2: null };
@@ -507,6 +507,14 @@
         /^shapes:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(parsed.lastHalfcard)) {
       out.lastHalfcard = parsed.lastHalfcard;
     }
+    /* Last mood run, as one string 'mood:<mood id>:<result>:<date>'
+     * (Spinoff Agenda item 2, return/resume). A plain string keeps
+     * this file free of the record's field names; the mood module
+     * builds and reads the string. Bad values become null. */
+    if (typeof parsed.lastMood === 'string' &&
+        /^mood:[a-z-]+:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(parsed.lastMood)) {
+      out.lastMood = parsed.lastMood;
+    }
     if (typeof parsed.lastVisit === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastVisit)) { out.lastVisit = parsed.lastVisit; }
     if (typeof parsed.visits === 'number' && parsed.visits >= 0) { out.visits = Math.floor(parsed.visits); }
     return out;
@@ -591,6 +599,24 @@
     current = s;
     writeSave(s);
     return s.lastHalfcard;
+  }
+  // Remember the last mood run on this device (Spinoff Agenda
+  // item 2, return/resume): one string
+  // 'mood:<mood id>:<result>:<date>', result 'done', 'timed-out',
+  // or 'left'. The string is stored in the same unified save, so
+  // it survives the engine's own writes; a bad value clears it
+  // to null. Never throws.
+  function setLastMood(record) {
+    var s = getCurrentSave();
+    if (typeof record === 'string' &&
+        /^mood:[a-z-]+:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(record)) {
+      s.lastMood = record;
+    } else {
+      s.lastMood = null;
+    }
+    current = s;
+    writeSave(s);
+    return s.lastMood;
   }
   function getSaveOwner() { return getCurrentSave().owner || 'device-shared'; }
   // Stamp a visit for the gap-fill screen (Between visits): the
@@ -940,6 +966,7 @@
     saveFollows: saveFollows,
     setLastMoment: setLastMoment,
     setLastHalfcard: setLastHalfcard,
+    setLastMood: setLastMood,
     recordVisit: recordVisit,
     resumeLine: resumeLine,
     setArrivalHotspot: setArrivalHotspot,

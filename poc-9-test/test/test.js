@@ -59,11 +59,13 @@ var RTfeed = require(path.join(APP, 'js', 'feed.js'));
 var RTwebhook = require(path.join(APP, 'js', 'webhook-stub.js'));
 var RTsurfaces = require(path.join(APP, 'js', 'surfaces.js'));
 var RTgaps = require(path.join(APP, 'js', 'gaps.js'));
+var RTwelcome = require(path.join(APP, 'js', 'welcome.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
 var surfacesSrc = read('js/surfaces.js');
 var gapsSrc = read('js/gaps.js');
+var welcomeSrc = read('js/welcome.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -71,7 +73,7 @@ var toolsSrc = read('TOOLS.md');
 var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
-  'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js',
+  'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js',
   'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
@@ -81,7 +83,7 @@ test('files: all POC-5 files exist, and there is no data/ folder (no scene data)
    'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
    'rich-menu-poc5-test-image-spec.md',
    'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'test/test.js',
    'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
    'poc-5-go-back-fixes-2026-11-29.md',
    'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
@@ -114,7 +116,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -894,13 +896,13 @@ test('goback-sweep: no shipped "Sent to the team", no "Shared", no "Returning to
 });
 
 /* ================= 25. POC-9: poster layer + test-figures strip ================= */
-test('poc9: poster constants, figures list (15, unnamed, tones MST-01 to MST-10), cover scale', function () {
+test('poc9: poster constants, figures list (17, unnamed, tones MST-01 to MST-10 plus 2 mascots with no tone), cover scale', function () {
   assert.strictEqual(RT.POSTER_ALLEY, 'img/poc9-test-poster-alley.webp');
   assert.strictEqual(RT.SCENE_POSTER, 'img/poc9-test-main-on-street.webp');
   assert.strictEqual(RT.POSTER_SCRIM_ALPHA, 0.35);
-  assert.strictEqual(RT.TEST_FIGURES.length, 15, 'expected fifteen test figures in the strip');
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'expected seventeen test figures in the strip');
   assert.deepStrictEqual(RT.TEST_FIGURES.map(function (f) { return f.tone; }),
-    ['MST-08 approx.', 'MST-08 approx.', 'MST-08 approx.', 'MST-03 approx.', 'MST-03 approx.', 'MST-01', 'MST-02', 'MST-03', 'MST-04', 'MST-05', 'MST-06', 'MST-07', 'MST-08', 'MST-09', 'MST-10']);
+    ['MST-08 approx.', 'MST-08 approx.', 'MST-08 approx.', 'MST-03 approx.', 'MST-03 approx.', 'MST-01', 'MST-02', 'MST-03', 'MST-04', 'MST-05', 'MST-06', 'MST-07', 'MST-08', 'MST-09', 'MST-10', 'mascot — no tone', 'mascot — no tone']);
   RT.TEST_FIGURES.forEach(function (f) {
     assert.ok(f.file.indexOf('img/') === 0, 'figure file is not under img/: ' + f.file);
     assert.ok(fs.existsSync(path.join(APP, f.file)), 'figure file missing: ' + f.file);
@@ -956,7 +958,7 @@ test('poc9: scene loads the poster art behind the shapes, under a scrim, and nev
   assert.strictEqual(RT.TEST_SHAPES.length, 5, 'POC-9 must keep exactly five tappable shapes');
 });
 
-test('poc9: HTML poster uses the alley art; figures strip lists the same 15 figures as the engine', function () {
+test('poc9: HTML poster uses the alley art; figures strip lists the same 17 figures as the engine', function () {
   assert.ok(stylesSrc.indexOf('url("img/poc9-test-poster-alley.webp")') !== -1, 'poster CSS does not use the alley art');
   assert.ok(stylesSrc.indexOf('.figures-strip') !== -1, 'no figures-strip styling');
   assert.ok(stylesSrc.indexOf('overflow-x: auto') !== -1, 'figures strip does not scroll horizontally');
@@ -968,7 +970,7 @@ test('poc9: HTML poster uses the alley art; figures strip lists the same 15 figu
   var re = /<img src="([^"]+)"[^>]*>/g;
   var m;
   while ((m = re.exec(strip[0])) !== null) { srcs.push(m[1]); }
-  assert.strictEqual(srcs.length, 15, 'figures strip must show 15 figures, found ' + srcs.length);
+  assert.strictEqual(srcs.length, 17, 'figures strip must show 17 figures, found ' + srcs.length);
   assert.deepStrictEqual(srcs.sort(), RT.TEST_FIGURES.map(function (f) { return f.file; }).sort(),
     'figures strip and engine TEST_FIGURES disagree on the figure list');
   assert.ok(strip[0].indexOf('<figcaption>Test figure — MST-01</figcaption>') !== -1, 'MST-01 figure caption missing');
@@ -1486,9 +1488,10 @@ test('stage4-16: no rising-sun text in the new surfaces code or page, and no sen
 /* ================= 29. Phase 1 (actual build): full MST-01–MST-10 tone range ================= */
 test('tone-range-1: one figure per tone, MST-01 to MST-10, each exactly once, none missing', function () {
   // 'approx.' tones are the originals and the Path 2 pair, not tone-range
-  // figures: the filter excludes every approx. tone, not just MST-08.
+  // figures, and 'mascot — no tone' is not a tone at all: the filter
+  // excludes every approx. tone and every mascot tone, not just MST-08.
   var tones = RT.TEST_FIGURES.map(function (f) { return f.tone; })
-    .filter(function (t) { return t.indexOf('approx.') === -1; });
+    .filter(function (t) { return t.indexOf('approx.') === -1 && t.indexOf('mascot') === -1; });
   assert.strictEqual(tones.length, 10, 'expected ten tone figures, found ' + tones.length);
   assert.deepStrictEqual(tones.sort(), ['MST-01', 'MST-02', 'MST-03', 'MST-04', 'MST-05',
     'MST-06', 'MST-07', 'MST-08', 'MST-09', 'MST-10']);
@@ -1497,7 +1500,7 @@ test('tone-range-1: one figure per tone, MST-01 to MST-10, each exactly once, no
     assert.ok(!seen[t], 'tone used twice — a tone figure is repeated: ' + t);
     seen[t] = true;
   });
-  assert.strictEqual(RT.TEST_FIGURES.length, 15, 'strip must hold the 3 originals, the 2 Path 2 figures, plus the 10 tone figures');
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'strip must hold the 3 originals, the 2 Path 2 figures, plus the 10 tone figures, plus the 2 mascots');
 });
 
 test('tone-range-2: the six new tone figures are real WebP files, 1600x1600, unnamed, in the strip', function () {
@@ -1515,7 +1518,7 @@ test('tone-range-2: the six new tone figures are real WebP files, 1600x1600, unn
     assert.strictEqual(buf.readUIntLE(27, 3) + 1, 1600, p + ' height is not 1600');
     assert.ok(indexSrc.indexOf('src="' + p + '"') !== -1, p + ' is not in the figures strip');
   });
-  assert.ok(indexSrc.indexOf('Fifteen test figures in this build') !== -1, 'strip note does not say fifteen figures');
+  assert.ok(indexSrc.indexOf('Seventeen test figures in this build') !== -1, 'strip note does not say seventeen figures');
   assert.ok(indexSrc.indexOf('full MST-01 to MST-10 range') !== -1, 'strip note does not state the full tone range');
 });
 
@@ -1541,7 +1544,7 @@ test('path2-1: the two Phase 2 figures are the POC-8 missing images, one figure,
   // The Path 2 pair is a second character + strip, not a repeat of the Path 1 pair.
   assert.ok(RT.TEST_FIGURES.some(function (f) { return f.file === 'img/poc9-test-character-streetwear.webp'; }), 'Path 1 character is gone');
   assert.ok(RT.TEST_FIGURES.some(function (f) { return f.file === 'img/poc9-test-emotion-strip.webp'; }), 'Path 1 emotion strip is gone');
-  assert.strictEqual(RT.TEST_FIGURES.length, 15, 'strip must hold 15 figures after Phase 2');
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'strip must hold 17 figures after Phase 2 and the mascots');
 });
 
 test('path2-2: the two Phase 2 files are real WebP files at their measured sizes', function () {
@@ -1647,8 +1650,10 @@ test('palette-2: no switcher left — the page states the one decided palette, a
   assert.ok(stylesSrc.indexOf('html[data-palette="shenmue-warm"]') !== -1, 'no Shenmue warmth rule in styles');
   assert.ok(stylesSrc.indexOf('var(--palette-scrim)') !== -1, 'poster tint does not follow the palette');
   assert.ok(stylesSrc.indexOf('--palette-accent: #FFB85C') !== -1, 'warm accent is not in styles');
-  // No new art: the strip is still the same 15 figures.
-  assert.strictEqual(RT.TEST_FIGURES.length, 15, 'strip changed — no new art was to be added');
+  // No new art from the palette decision itself: the strip is now 17
+  // figures because the two mascots were added 2026-12-03, after the
+  // palette decision — and no art was re-rendered for either change.
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'strip changed — no new art was to be added by the palette decision, and the mascots are the only addition since');
 });
 
 test('palette-3: the cut option is absent from code and page, its markers absent from README too, no rising-sun text, clean-test substring still banned', function () {
@@ -1901,6 +1906,289 @@ test('gaps-11: the gap module is clean — no scene word, no rising-sun word, no
   });
   assert.ok(gapsSrc.indexOf('sun') === -1, 'the word "sun" appears in js/gaps.js');
   assert.ok(gapsSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/gaps.js');
+});
+
+/* ================= 33. Original mascots (actual build, 2026-12-03) ================= */
+test('mascots-1: strip holds 17 figures — the 15 people figures plus the 2 original mascots', function () {
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'expected seventeen test figures in the strip');
+  assert.ok(Array.isArray(RT.MASCOTS), 'no MASCOTS list exported from the engine');
+  assert.strictEqual(RT.MASCOTS.length, 2, 'expected exactly two mascots');
+  assert.deepStrictEqual(RT.MASCOTS.map(function (m) { return m.file; }),
+    ['img/poc9-test-mascot-01.webp', 'img/poc9-test-mascot-02.webp']);
+  // The 15 people figures are unchanged, in the same order as before.
+  assert.deepStrictEqual(RT.TEST_FIGURES.slice(0, 15).map(function (f) { return f.tone; }),
+    ['MST-08 approx.', 'MST-08 approx.', 'MST-08 approx.', 'MST-03 approx.', 'MST-03 approx.', 'MST-01', 'MST-02', 'MST-03', 'MST-04', 'MST-05', 'MST-06', 'MST-07', 'MST-08', 'MST-09', 'MST-10']);
+  // The mascots are the last two entries of the strip list.
+  assert.deepStrictEqual(RT.TEST_FIGURES.slice(15), RT.MASCOTS, 'the mascots are not the last two strip entries');
+  RT.MASCOTS.forEach(function (m) {
+    assert.strictEqual(m.tone, 'mascot — no tone', 'mascot tone is not "mascot — no tone": ' + m.file);
+    assert.strictEqual(m.origin, 'actual build, mascots 2026-12-03', 'mascot origin is wrong: ' + m.file);
+    assert.ok(!m.name, 'a mascot has a name — naming is Carl\'s call: ' + m.file);
+    assert.ok(fs.existsSync(path.join(APP, m.file)), 'mascot file missing: ' + m.file);
+    assert.ok(indexSrc.indexOf('src="' + m.file + '"') !== -1, m.file + ' is not in the figures strip');
+  });
+  assert.ok(indexSrc.indexOf('Seventeen test figures in this build') !== -1, 'strip note does not say seventeen figures');
+});
+
+test('mascots-2: both mascot files are real 1600x1600 WebP, at their measured sizes and hashes', function () {
+  var expected = [
+    { file: 'img/poc9-test-mascot-01.webp', bytes: 314144, sha: 'afde78e1ec55746c827945ac2018cac25e02cefb78c195659c28542603407b55' },
+    { file: 'img/poc9-test-mascot-02.webp', bytes: 252462, sha: '0decddcccbf60f7b6f18b32bae57fb661611d57cf2333136ce2a09e669ddbb96' }
+  ];
+  expected.forEach(function (e) {
+    assert.ok(fs.existsSync(path.join(APP, e.file)), 'mascot file missing: ' + e.file);
+    var buf = fs.readFileSync(path.join(APP, e.file));
+    assert.strictEqual(buf.length, e.bytes, e.file + ' size changed: ' + buf.length);
+    assert.strictEqual(buf.slice(0, 4).toString(), 'RIFF', e.file + ' is not a RIFF file');
+    assert.strictEqual(buf.slice(8, 12).toString(), 'WEBP', e.file + ' is not a WebP file');
+    assert.strictEqual(buf.slice(12, 16).toString(), 'VP8X', e.file + ' is not an extended WebP file');
+    assert.strictEqual(buf.readUIntLE(24, 3) + 1, 1600, e.file + ' width is not 1600');
+    assert.strictEqual(buf.readUIntLE(27, 3) + 1, 1600, e.file + ' height is not 1600');
+    assert.strictEqual(crypto.createHash('sha256').update(buf).digest('hex'), e.sha, e.file + ' sha256 mismatch — the file was regenerated or replaced');
+  });
+});
+
+test('mascots-3: mascots carry no MST tone and no name — naming is Carl\'s call, in code and page', function () {
+  RT.MASCOTS.forEach(function (m) {
+    assert.ok(m.tone.indexOf('MST-') === -1, 'a mascot carries an MST tone: ' + m.file);
+    assert.ok(!('name' in m), 'a mascot entry has a name property: ' + m.file);
+  });
+  // The page says so too: captions carry the working labels and 'no
+  // tone', and the note names Carl's call.
+  assert.ok(indexSrc.indexOf('Original mascot — MASCOT-01, no tone') !== -1, 'MASCOT-01 caption is not in the page');
+  assert.ok(indexSrc.indexOf('Original mascot — MASCOT-02, no tone') !== -1, 'MASCOT-02 caption is not in the page');
+  assert.ok(indexSrc.indexOf('Original mascots — TEST') !== -1, 'mascots note is not in the page');
+  assert.ok(indexSrc.indexOf('not any existing character') !== -1, 'page does not say the mascots are not any existing character');
+  assert.ok(indexSrc.indexOf('naming is Carl\'s call') !== -1, 'page does not say naming is Carl\'s call');
+  assert.ok(engineSrc.indexOf('Naming is Carl\'s call') !== -1, 'engine does not say naming is Carl\'s call');
+  assert.ok(readmeSrc.indexOf('Naming is Carl\'s call') !== -1, 'README does not say naming is Carl\'s call');
+});
+
+test('mascots-4: familiar-character names appear nowhere in code, page, or tests — README not-used list only', function () {
+  // The names are built by concatenation so this test file itself
+  // stays clean: no full familiar name may appear in test/test.js.
+  var banned = ['Br' + 'own', 'Co' + 'ny', 'Sa' + 'lly', 'Mo' + 'on',
+    'Ja' + 'mes', 'Ch' + 'oco', 'Cat Ma' + 'yor', 'Hope Li' + 'on',
+    'Hapiman-' + 'ko', 'LINE Fri' + 'ends'];
+  var codeFiles = ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
+    'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js'];
+  var testSrc = fs.readFileSync(path.join(APP, 'test/test.js'), 'utf8');
+  banned.forEach(function (name) {
+    codeFiles.forEach(function (p) {
+      assert.ok(read(p).indexOf(name) === -1, name + ' appears in ' + p);
+    });
+    assert.ok(indexSrc.indexOf(name) === -1, name + ' appears in index.html');
+    assert.ok(stylesSrc.indexOf(name) === -1, name + ' appears in styles.css');
+    assert.ok(testSrc.indexOf(name) === -1, name + ' appears in test/test.js');
+    assert.ok(readmeSrc.indexOf(name) !== -1, name + ' is not named in the README not-used list');
+  });
+  // In README the names occur only inside the mascots section — the
+  // one place they may appear — never anywhere else in the file.
+  var start = readmeSrc.indexOf('## Original mascots — TEST');
+  assert.ok(start !== -1, 'no mascots section in README');
+  var rest = readmeSrc.slice(start);
+  var next = rest.indexOf('\n## ', 1);
+  var section = next === -1 ? rest : rest.slice(0, next);
+  var outside = readmeSrc.slice(0, start) + (next === -1 ? '' : rest.slice(next));
+  banned.forEach(function (name) {
+    assert.ok(section.indexOf(name) !== -1, name + ' is not in the README mascots section');
+    assert.ok(outside.indexOf(name) === -1, name + ' appears in README outside the mascots section');
+  });
+});
+
+test('mascots-5: mascot code and page are clean — no rising-sun word, no cut word, no scene word', function () {
+  [engineSrc, indexSrc, stylesSrc].forEach(function (src) {
+    assert.ok(src.indexOf('sun') === -1, 'the word "sun" appears in the mascot code or page');
+  });
+  [engineSrc, indexSrc, stylesSrc].forEach(function (src) {
+    assert.ok(src.toLowerCase().indexOf('neon') === -1, 'the cut word appears in the mascot code or page');
+  });
+  // The MASCOTS list itself carries no scene word.
+  var mascotBlock = engineSrc.match(/var MASCOTS = \[[\s\S]*?\];/);
+  assert.ok(mascotBlock, 'MASCOTS list not found in engine.js');
+  ['Chofu', 'locker', 'tunnel', 'mission', 'district', 'field',
+   'Soma', 'Tokyo', 'job'
+  ].forEach(function (w) {
+    assert.ok(mascotBlock[0].indexOf(w) === -1, 'scene word in the MASCOTS list: ' + w);
+  });
+  // The two mascot figures in the page carry no scene word either.
+  ['img/poc9-test-mascot-01.webp', 'img/poc9-test-mascot-02.webp'].forEach(function (f) {
+    var at = indexSrc.indexOf('src="' + f + '"');
+    assert.ok(at !== -1, f + ' is not in the page');
+    var fig = indexSrc.slice(at, indexSrc.indexOf('</figure>', at));
+    ['Chofu', 'locker', 'tunnel', 'mission', 'district', 'field',
+     'Soma', 'Tokyo', 'job'
+    ].forEach(function (w) {
+      assert.ok(fig.indexOf(w) === -1, 'scene word in the mascot figure: ' + w);
+    });
+  });
+  assert.ok(indexSrc.indexOf('TEST build') !== -1, 'page lost its TEST label');
+  assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
+});
+
+/* ================= 33. Welcome: the fresh, friendly Platform view (2026-12-03) =================
+ * Carl's words, quoted in the record (see js/welcome.js header and
+ * the filed record): the 2026-11-24 directive ("Japan Centered LINE
+ * Experience, Commercial Opportunity, and Public Benefit"), "We
+ * don't write grant proposals; we write the deal", "the return is
+ * public good", L3C opens the door, never auto-qualifies, first
+ * step a diligence package + counsel review. The vendor lesson
+ * (2026-09-30): a vendor needs a different, smaller first ask than
+ * a merchant's, or none until a relationship exists. Four panels,
+ * plain language, generic test only — no real names, no real shops,
+ * no amounts, no claims. Nothing is sent from this screen. */
+test('welcome-1: four panels, exact titles, one in-app next step each', function () {
+  assert.strictEqual(RTwelcome.PANELS.length, 4, 'expected exactly four welcome panels');
+  assert.deepStrictEqual(RTwelcome.PANELS.map(function (p) { return p.id; }),
+    ['visitor', 'merchant', 'vendor', 'investor']);
+  assert.deepStrictEqual(RTwelcome.PANELS.map(function (p) { return p.title; }),
+    ['For a visitor', 'For a shop or merchant', 'For a vendor', 'For an investor or sponsor']);
+  assert.deepStrictEqual(RTwelcome.PANELS.map(function (p) { return p.nextTarget; }),
+    ['play', 'shell', 'today', 'talk']);
+  RTwelcome.PANELS.forEach(function (p) {
+    assert.ok(p.body && p.body.length > 20, 'panel body is missing or too short: ' + p.id);
+    assert.ok(p.nextLabel && p.nextLabel.length > 0, 'panel has no next-step label: ' + p.id);
+    assert.ok(RTwelcome.NEXT_TARGETS.indexOf(p.nextTarget) !== -1, 'panel next step is not an in-app target: ' + p.id);
+  });
+  assert.deepStrictEqual(RTwelcome.NEXT_TARGETS, ['play', 'shell', 'today', 'talk']);
+  assert.strictEqual(RTwelcome.panelById('visitor').title, 'For a visitor');
+  assert.strictEqual(RTwelcome.panelById('investor').title, 'For an investor or sponsor');
+  assert.strictEqual(RTwelcome.panelById('nobody'), null);
+});
+
+test('welcome-2: investor panel — Carl’s deal line verbatim, return is public good, L3C opens the door, diligence first; no name, no amount, no claim', function () {
+  var p = RTwelcome.panelById('investor');
+  assert.ok(p.body.indexOf('We don\u2019t write grant proposals; we write the deal.') !== -1, 'investor panel does not carry Carl’s deal line verbatim');
+  assert.ok(p.body.indexOf('A gift here is an investment, and the return is public good.') !== -1, 'investor panel does not say the return is public good');
+  assert.ok(p.body.indexOf('Being an L3C opens the door — it never qualifies a gift on its own.') !== -1, 'investor panel does not say the L3C opens the door and never qualifies');
+  assert.ok(p.body.indexOf('diligence package and a review by counsel') !== -1, 'investor panel does not name diligence + counsel review as the first step');
+  assert.ok(p.body.indexOf('No name is named, no amount is shown, and no commitment is claimed.') !== -1, 'investor panel does not state its own limits');
+  // No foundation named, no amount shown, no commitment claimed.
+  ['Gates', 'Kresge', 'Packard', 'Kellogg', 'Heron', 'NBA', 'pledge',
+   '$', '¥', '£', '€', 'million', 'billion', 'committed', 'will invest'].forEach(function (w) {
+    assert.ok(p.body.indexOf(w) === -1, 'investor panel names or claims what it must not: ' + w);
+  });
+  assert.strictEqual(p.nextLabel, 'Talk back');
+  assert.strictEqual(p.nextTarget, 'talk');
+  assert.strictEqual(RTwelcome.COMMITMENT_LINE, 'Nothing here is a commitment, a partnership, or an offer — this is a test view only.');
+  assert.ok(indexSrc.indexOf(RTwelcome.COMMITMENT_LINE) !== -1, 'the page does not carry the commitment line verbatim — one source only');
+});
+
+test('welcome-3: merchant panel — one test photo, with credit, with say-so, down right away if asked; vendor panel — a different, smaller first ask, or none', function () {
+  var m = RTwelcome.panelById('merchant');
+  assert.ok(m.body.indexOf('one test photo, with credit, and only with the shop\u2019s say-so') !== -1, 'merchant panel does not say test photo, credit, say-so');
+  assert.ok(m.body.indexOf('If the shop asks, the photo comes down right away.') !== -1, 'merchant panel does not say the photo comes down right away');
+  assert.ok(m.body.indexOf('No ask is made here, and no shop is named.') !== -1, 'merchant panel does not say no ask is made and no shop is named');
+  assert.strictEqual(m.nextLabel, 'Open the shell');
+  var v = RTwelcome.panelById('vendor');
+  assert.ok(v.body.indexOf('A vendor gets a different first step than a shop — smaller, or none at all until we know each other.') !== -1, 'vendor panel does not state the different, smaller first ask');
+  assert.ok(v.body.indexOf('The shop\u2019s small ask does not carry over to a vendor.') !== -1, 'vendor panel does not say the shop ask does not carry over');
+  assert.ok(v.body.indexOf('No ask is made here.') !== -1, 'vendor panel makes an ask');
+  assert.strictEqual(v.nextLabel, 'Open Today');
+});
+
+test('welcome-4: visitor panel — one line, one next step; every panel ends with exactly one plain next step', function () {
+  var p = RTwelcome.panelById('visitor');
+  assert.strictEqual(p.body, 'This is a test of a small app inside LINE. You tap shapes, look at test moments, and tell us what you think.');
+  assert.strictEqual(p.nextLabel, 'Tap to play');
+  assert.strictEqual(p.nextTarget, 'play');
+  RTwelcome.PANELS.forEach(function (panel) {
+    assert.ok(panel.body.indexOf(panel.nextLabel) === -1, 'panel body repeats its next-step label: ' + panel.id);
+  });
+  assert.strictEqual(RTwelcome.NO_SEND_NOTE, 'Nothing is sent from this screen — no push, no broadcast, no notification, no message. Everything here stays inside this test app.');
+});
+
+test('welcome-5: page — Welcome button in the Today strip, sheet with four panels, commitment + no-send lines, script tag, styles', function () {
+  assert.ok(indexSrc.indexOf('id="welcome-open"') !== -1, 'no Welcome button in the page');
+  assert.ok(indexSrc.indexOf('>Welcome</button>') !== -1, 'Welcome button does not say Welcome');
+  // The button sits in the Today strip, next to Today feed /
+  // Surfaces / Between visits — in that strip, in that order.
+  var strip = indexSrc.match(/<div class="today-strip">[\s\S]*?<\/div>/);
+  assert.ok(strip, 'Today strip not found');
+  assert.ok(strip[0].indexOf('id="welcome-open"') !== -1, 'Welcome button is not in the Today strip');
+  assert.ok(strip[0].indexOf('id="today-open"') < strip[0].indexOf('id="welcome-open"'), 'Welcome button is not after Today feed in the strip');
+  assert.ok(strip[0].indexOf('id="gaps-open"') < strip[0].indexOf('id="welcome-open"'), 'Welcome button is not after Between visits in the strip');
+  assert.ok(indexSrc.indexOf('id="welcome-sheet"') !== -1, 'no welcome sheet in the page');
+  assert.ok(indexSrc.indexOf('<h2>Welcome — TEST</h2>') !== -1, 'welcome sheet is not titled Welcome — TEST');
+  ['visitor', 'merchant', 'vendor', 'investor'].forEach(function (id) {
+    assert.ok(indexSrc.indexOf('data-panel="' + id + '"') !== -1, 'welcome panel missing from the page: ' + id);
+  });
+  // The page carries the module lines verbatim — one source only.
+  RTwelcome.PANELS.forEach(function (panel) {
+    assert.ok(indexSrc.indexOf(panel.body) !== -1, 'panel body in the module is not in the page verbatim: ' + panel.id);
+    assert.ok(indexSrc.indexOf(panel.nextLabel) !== -1, 'panel next-step label is not in the page: ' + panel.id);
+  });
+  assert.ok(indexSrc.indexOf('id="welcome-commitment"') !== -1, 'no commitment line element in the welcome sheet');
+  assert.ok(indexSrc.indexOf('id="welcome-no-send"') !== -1, 'no no-send line element in the welcome sheet');
+  assert.ok(indexSrc.indexOf(RTwelcome.NO_SEND_NOTE) !== -1, 'the page does not carry the no-send note verbatim — one source only');
+  assert.ok(indexSrc.indexOf('id="welcome-close"') !== -1, 'no welcome close button in the page');
+  assert.ok(indexSrc.indexOf('js/welcome.js') !== -1, 'the welcome script is not in the page');
+  assert.ok(stylesSrc.indexOf('.welcome-panel') !== -1, 'no welcome-panel styling');
+  assert.ok(stylesSrc.indexOf('.welcome-next') !== -1, 'no welcome next-step button styling');
+});
+
+test('welcome-6: no send mechanism — no push, no broadcast, no network, no LINE send/share in the welcome module', function () {
+  assert.strictEqual(typeof RTwelcome.send, 'undefined', 'the welcome module must not export a send');
+  assert.strictEqual(typeof RTwelcome.sendLinePush, 'undefined', 'the welcome module must not have a push sender');
+  ['sendLinePush', 'api.line.me/v2/bot/message/push', 'setTimeout', 'setInterval',
+   'fetch(', 'XMLHttpRequest', 'pushMessage', 'sendBroadcast', 'multicast',
+   'sendMessages', 'RTtalk.send', 'RTtalk.share', 'https://'].forEach(function (w) {
+    assert.ok(welcomeSrc.indexOf(w) === -1, 'send/push/network mechanism in js/welcome.js: ' + w);
+  });
+  // The words "push" and "broadcast" appear only inside the no-send
+  // note, which says they are NOT sent — never as a call or a send.
+  assert.ok(welcomeSrc.indexOf('no push, no broadcast') !== -1, 'the no-send note does not name what is not sent');
+  assert.ok(welcomeSrc.indexOf('NO_SEND_NOTE') !== -1, 'the no-send note is not in the welcome module');
+  assert.ok(indexSrc.indexOf(RTwelcome.NO_SEND_NOTE) !== -1, 'the page does not carry the no-send note verbatim — one source only');
+});
+
+test('welcome-7: the welcome view is clean — no scene word, no rising-sun word, no cut-option word, no real name or amount in it', function () {
+  var code = welcomeSrc.replace(/\/\*[\s\S]*?\*\//g, '');
+  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
+   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
+   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
+   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
+   'kite', 'snap', 'job', '32'
+  ].forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, 'scene content in js/welcome.js: ' + w);
+  });
+  [welcomeSrc, indexSrc, stylesSrc].forEach(function (src) {
+    assert.ok(src.indexOf('sun') === -1, 'the word "sun" appears in the welcome code or page');
+  });
+  [welcomeSrc, indexSrc, stylesSrc].forEach(function (src) {
+    assert.ok(src.toLowerCase().indexOf('neon') === -1, 'the cut word appears in the welcome code or page');
+  });
+  // No real name, no amount, no claim anywhere in the view itself
+  // (the module lines + the sheet). The record quotes in the module
+  // header name no foundation and no amount; the panel lines name
+  // none either.
+  var view = RTwelcome.PANELS.map(function (p) { return p.body; }).join(' ') + ' ' + RTwelcome.COMMITMENT_LINE;
+  ['Gates', 'Kresge', 'Packard', 'Kellogg', 'Heron', 'NBA', 'pledge',
+   '$', '¥', '£', '€'].forEach(function (w) {
+    assert.ok(view.indexOf(w) === -1, 'real name, amount, or pledge wording in the welcome view: ' + w);
+  });
+  ['Gates', 'Kresge', 'Packard', 'Kellogg', 'Heron', 'NBA'].forEach(function (w) {
+    assert.ok(indexSrc.indexOf(w) === -1, 'real name in the page: ' + w);
+  });
+  assert.ok(indexSrc.indexOf('id="welcome-sheet"') !== -1, 'welcome sheet is gone');
+});
+
+test('welcome-8: self-contained — app.js untouched, wiring is DOMContentLoaded only, next steps stay in the app', function () {
+  assert.ok(appSrc.indexOf('welcome-open') === -1, 'app.js was edited to wire Welcome — the welcome module must be self-contained');
+  assert.ok(appSrc.indexOf('RTwelcome') === -1, 'app.js references the welcome module');
+  assert.ok(appSrc.indexOf('welcome-sheet') === -1, 'app.js references the welcome sheet');
+  assert.ok(welcomeSrc.indexOf('DOMContentLoaded') !== -1, 'welcome.js does not self-initialise on DOMContentLoaded');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-open')") !== -1, 'welcome.js does not wire its open button');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-close')") !== -1, 'welcome.js does not wire its close button');
+  assert.ok(welcomeSrc.indexOf('data-welcome-next') !== -1, 'welcome.js does not wire the panel next-step buttons');
+  // The only outside elements the next steps touch are the poster's
+  // play button, the Today button, and the Talk back sheet — all
+  // inside this test app. No outside link, no outside step.
+  ['poster-play', 'today-open', 'talkback-sheet'].forEach(function (id) {
+    assert.ok(welcomeSrc.indexOf(id) !== -1, 'welcome next step does not reach its in-app target: ' + id);
+  });
+  assert.ok(welcomeSrc.indexOf('window.open') === -1, 'welcome.js opens a new window');
+  assert.ok(welcomeSrc.indexOf('location.href') === -1, 'welcome.js navigates away');
 });
 
 /* ================= summary ================= */

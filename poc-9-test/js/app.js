@@ -44,6 +44,12 @@
     }
   }
 
+  // The previous visit date (the date before today), stamped by
+  // recordVisit in the boot chain below. The gaps screen reads this,
+  // never the save's stamped-today date: the gap is measured from
+  // the last visit, not from today.
+  var gapPreviousVisit = null;
+
   // One in-flight lock across Send, Share, and Return (GO BACK §1):
   // while any of them is in flight, all three buttons are disabled.
   var inFlight = false;
@@ -464,6 +470,87 @@
     }
   }
 
+  /* The Between-visits screen (gap-fill, 2026-12-03): what changed
+   * since the last visit, what is next, and one gentle next step.
+   * Pull only — it renders on every open, from the device save and
+   * the TEST moments, and sends nothing. The next-step button opens
+   * that moment's shape in this shell (GO BACK §10 — never a
+   * placeholder) and remembers it as the last moment; the Talk back
+   * button opens the Talk back sheet. */
+  function wireGaps() {
+    var openBtn = document.getElementById('gaps-open');
+    var sheet = document.getElementById('gaps-sheet');
+    var closeBtn = document.getElementById('gaps-close');
+    if (!openBtn || !sheet) { return; }
+    var gaps = window.RTgaps || null;
+    var welcomeEl = document.getElementById('gaps-welcome');
+    var changedEl = document.getElementById('gaps-changed');
+    var changedList = document.getElementById('gaps-changed-list');
+    var nextEl = document.getElementById('gaps-next');
+    var nextBtn = document.getElementById('gaps-next-step');
+    var talkBtn = document.getElementById('gaps-talk');
+    var currentStep = null;
+
+    function followed() {
+      return (window.RT && window.RT.loadFollows) ? window.RT.loadFollows() : [];
+    }
+    function render() {
+      if (!gaps || !window.RTfeed || !window.RT) { return; }
+      var save = window.RT.getCurrentSave();
+      var summary = gaps.gapSummary({
+        moments: window.RTfeed.MOMENTS,
+        followed: followed(),
+        lastMoment: save ? save.lastMoment : null,
+        lastShape: save ? save.lastShape : null,
+        lastVisit: gapPreviousVisit,
+        today: window.RTfeed.todayISO()
+      });
+      if (welcomeEl) { welcomeEl.textContent = summary.welcomeLine; }
+      if (changedEl) { changedEl.textContent = summary.changedLine; }
+      if (changedList) {
+        changedList.innerHTML = '';
+        summary.newMoments.forEach(function (m) {
+          var li = document.createElement('li');
+          li.textContent = 'TEST ' + m.title + ' — ' + m.date;
+          changedList.appendChild(li);
+        });
+      }
+      if (nextEl) { nextEl.textContent = summary.nextLine; }
+      currentStep = summary.nextStep;
+      if (nextBtn) {
+        if (currentStep) {
+          nextBtn.textContent = currentStep.label;
+          nextBtn.hidden = false;
+        } else {
+          nextBtn.hidden = true;
+        }
+      }
+    }
+    function openSheet() {
+      sheet.hidden = false;
+      render();
+    }
+    openBtn.addEventListener('click', openSheet);
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { sheet.hidden = true; });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        if (!currentStep || !window.RT || !window.RT.jumpToShape) { return; }
+        if (window.RT.setLastMoment) { window.RT.setLastMoment(currentStep.id); }
+        window.RT.jumpToShape(currentStep.shape);
+        sheet.hidden = true;
+      });
+    }
+    if (talkBtn) {
+      talkBtn.addEventListener('click', function () {
+        sheet.hidden = true;
+        var talkSheet = document.getElementById('talkback-sheet');
+        if (talkSheet) { talkSheet.hidden = false; }
+      });
+    }
+  }
+
   // Poster first, tap to play. The poster hides only on the tap, and
   // sound starts only inside that same tap (RT.playTapTone). Muted
   // until then; nothing sounds on load or on boot.
@@ -516,6 +603,7 @@
     wireLineActions();
     var todayFeed = wireTodayFeed();
     wireSurfaces();
+    wireGaps();
     wirePoster();
     wireSaveOnLeave();
     wireMediaProbe();
@@ -543,6 +631,14 @@
       if (window.RTtalk) {
         deepLink = window.RTtalk.parseDeepLink(
           window.location.search, window.RTtalk.getStateString());
+      }
+
+      // Gap-fill (Between visits): stamp today's visit AFTER the
+      // save key is set, and keep the previous visit date for the
+      // gaps screen. The same calendar date stamps once.
+      if (window.RT && window.RT.recordVisit && window.RTfeed && window.RTfeed.todayISO) {
+        var visit = window.RT.recordVisit(window.RTfeed.todayISO());
+        gapPreviousVisit = visit.previous;
       }
 
       // Return / resume: the device save is read before boot, so a

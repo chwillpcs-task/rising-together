@@ -6,7 +6,7 @@
  *   behind the five shapes, under a translucent scrim so the shapes
  *   stay legible and tappable;
  * - a test-figures strip (HTML, in the How-to sheet) listing the
- *   eight test figures, unnamed, with skin-tone labels only.
+ *   thirteen test figures, unnamed, with skin-tone labels only.
  * No scene content was added: no place, no person, no name, no
  * locker, no tunnel, no field, no job, no mission, no district.
  * The five generic shapes are unchanged and still tappable; tap
@@ -108,22 +108,30 @@
   var SCENE_POSTER = 'img/poc9-test-main-on-street.webp';
   var POSTER_SCRIM_ALPHA = 0.35;
 
-  // Test figures strip: the eight anime test figures in this build.
+  // Test figures strip: the thirteen anime test figures in this build.
   // Unnamed; the only label is the skin-tone band (Monk scale).
-  // The four POC-9 originals show one tone, warm deep-brown skin
-  // (MST-08 approx., not measured). The four new figures widen the
-  // range to MST-02, MST-04, MST-07 and MST-10: mixed Japanese and
-  // other people, mixed heritage, per Carl's balance rule
-  // (2026-12-03). No figure is a named character, and none is a
-  // real person. Community review M-09 is BLANK — blocking gap for
-  // public use, stated in README.md, not claimed here.
+  // The three POC-9 originals show one tone, warm deep-brown skin
+  // (MST-08 approx., not measured). The ten tone figures cover the
+  // full range MST-01 to MST-10, one per tone, in this anime style:
+  // Japanese (MST-01 to MST-04), mixed Japanese and other heritage
+  // (MST-05, MST-07, MST-08), other heritage (MST-06, MST-09,
+  // MST-10), per Carl's balance rule (2026-12-03). No figure is a
+  // named character, and none is a real person. Community review
+  // M-09 is BLANK — blocking gap for public use, stated in
+  // README.md, not claimed here.
   var TEST_FIGURES = [
     { file: 'img/poc9-test-character-streetwear.webp', tone: 'MST-08 approx.', origin: 'poc-9 original' },
     { file: 'img/poc9-test-emotion-strip.webp', tone: 'MST-08 approx.', origin: 'poc-9 original' },
     { file: 'img/poc9-test-main-on-street.webp', tone: 'MST-08 approx.', origin: 'poc-9 original' },
+    { file: 'img/poc9-test-figure-mst01.webp', tone: 'MST-01', origin: 'actual build, new 2026-12-03' },
     { file: 'img/poc9-test-figure-mst02-jp-young-man.webp', tone: 'MST-02', origin: 'poc-9 test, new' },
+    { file: 'img/poc9-test-figure-mst03.webp', tone: 'MST-03', origin: 'actual build, new 2026-12-03' },
     { file: 'img/poc9-test-figure-mst04-jp-young-woman.webp', tone: 'MST-04', origin: 'poc-9 test, new' },
+    { file: 'img/poc9-test-figure-mst05.webp', tone: 'MST-05', origin: 'actual build, new 2026-12-03' },
+    { file: 'img/poc9-test-figure-mst06.webp', tone: 'MST-06', origin: 'actual build, new 2026-12-03' },
     { file: 'img/poc9-test-figure-mst07-mixed.webp', tone: 'MST-07', origin: 'poc-9 test, new' },
+    { file: 'img/poc9-test-figure-mst08.webp', tone: 'MST-08', origin: 'actual build, new 2026-12-03' },
+    { file: 'img/poc9-test-figure-mst09.webp', tone: 'MST-09', origin: 'actual build, new 2026-12-03' },
     { file: 'img/poc9-test-figure-mst10.webp', tone: 'MST-10', origin: 'poc-9 test, new' }
   ];
 

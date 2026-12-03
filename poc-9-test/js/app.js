@@ -49,7 +49,7 @@
   var inFlight = false;
   function setActionLock(locked) {
     inFlight = !!locked;
-    ['share-btn', 'return-btn', 'talk-send'].forEach(function (id) {
+    ['share-btn', 'return-btn', 'talk-send', 'today-detail-share'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) { el.disabled = locked; }
     });
@@ -212,6 +212,142 @@
     });
   }
 
+  /* The Today screen (Stage 3, filed steps 17–19): the feed as a
+   * screen inside the shell. List newest first with followed first
+   * (Step 18: a follow survives closing and reopening, device-only);
+   * a moment opens its shape in this shell (Step 19, GO BACK §10 —
+   * never a placeholder); from a moment the visitor can share that
+   * moment's deep link or talk back about it; a shared moment link
+   * (?moment=<id>) lands on that moment. Returns { openMoment,
+   * showList } for the boot deep-link check. */
+  function wireTodayFeed() {
+    var openBtn = document.getElementById('today-open');
+    var sheet = document.getElementById('today-sheet');
+    var list = document.getElementById('today-list');
+    var detail = document.getElementById('today-detail');
+    var resumeEl = document.getElementById('today-resume');
+    var statusEl = document.getElementById('today-status');
+    var detailTitle = document.getElementById('today-detail-title');
+    var detailText = document.getElementById('today-detail-text');
+    var detailStatus = document.getElementById('today-detail-status');
+    var detailOpen = document.getElementById('today-detail-open');
+    var detailShare = document.getElementById('today-detail-share');
+    var detailTalk = document.getElementById('today-detail-talk');
+    var detailBack = document.getElementById('today-detail-back');
+    var closeBtn = document.getElementById('today-close');
+    if (!openBtn || !sheet || !list || !detail) { return null; }
+    var feed = window.RTfeed || null;
+    var currentMoment = null;
+
+    function followed() {
+      return (window.RT && window.RT.loadFollows) ? window.RT.loadFollows() : [];
+    }
+    // List order + Follow labels + resume line, re-rendered on every
+    // open and every follow tap.
+    function renderList() {
+      if (!feed) { return; }
+      var ordered = feed.feedList(feed.MOMENTS, followed(), feed.todayISO());
+      ordered.forEach(function (m) {
+        var card = list.querySelector('[data-card="' + m.id + '"]');
+        if (card) { list.appendChild(card); }
+      });
+      var f = followed();
+      var btns = list.querySelectorAll('[data-follow]');
+      for (var i = 0; i < btns.length; i++) {
+        var on = f.indexOf(btns[i].getAttribute('data-follow')) !== -1;
+        btns[i].textContent = on ? 'Following' : 'Follow';
+        btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      if (resumeEl && window.RT) {
+        var line = feed.resumeMomentLine(window.RT.getCurrentSave().lastMoment);
+        resumeEl.textContent = line || '';
+      }
+    }
+    function showList() {
+      detail.hidden = true;
+      list.hidden = false;
+      renderList();
+    }
+    function openMomentDetail(id) {
+      if (!feed) { return; }
+      var opened = feed.openMoment(feed.MOMENTS, id, feed.todayISO());
+      if (!opened.ok) {
+        if (statusEl) {
+          statusEl.textContent = opened.reason === 'not-yet'
+            ? 'That moment opens on ' + opened.availableOn + ' — come back then.'
+            : 'That moment is not in today’s feed.';
+        }
+        sheet.hidden = false;
+        showList();
+        return;
+      }
+      currentMoment = opened;
+      if (detailTitle) { detailTitle.textContent = 'TEST ' + opened.title; }
+      if (detailText) { detailText.textContent = opened.note; }
+      if (detailStatus) { detailStatus.textContent = ''; }
+      if (window.RT && window.RT.setLastMoment) { window.RT.setLastMoment(opened.id); }
+      list.hidden = true;
+      detail.hidden = false;
+      sheet.hidden = false;
+      renderList();
+    }
+
+    openBtn.addEventListener('click', function () {
+      sheet.hidden = false;
+      showList();
+    });
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { sheet.hidden = true; });
+    }
+    list.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) { return; }
+      var momentId = t.getAttribute('data-feed-moment');
+      if (momentId) { openMomentDetail(momentId); return; }
+      var followId = t.getAttribute('data-follow');
+      if (followId && feed && window.RT && window.RT.saveFollows) {
+        window.RT.saveFollows(feed.toggleFollow(followed(), followId));
+        renderList();
+      }
+    });
+    if (detailOpen) {
+      detailOpen.addEventListener('click', function () {
+        if (!currentMoment) { return; }
+        if (window.RT && window.RT.jumpToShape) {
+          window.RT.jumpToShape(currentMoment.deepLink.hotspot);
+        }
+        sheet.hidden = true;
+        if (statusEl) { statusEl.textContent = ''; }
+        var gameStatus = document.getElementById('game-status');
+        if (gameStatus) { gameStatus.textContent = 'Opened: ' + currentMoment.title + '.'; }
+      });
+    }
+    if (detailShare) {
+      detailShare.addEventListener('click', function () {
+        if (inFlight || !currentMoment || !window.RTtalk) { return; }
+        setActionLock(true);
+        if (detailStatus) { detailStatus.textContent = 'Sharing…'; }
+        var line = (window.RT && window.RT.shareLineFor)
+          ? window.RT.shareLineFor(currentMoment.deepLink.hotspot) : '';
+        window.RTtalk.share(1, currentMoment.deepLink.hotspot, line, currentMoment.id).then(function (result) {
+          if (detailStatus) { detailStatus.textContent = result.message; }
+          setActionLock(false);
+        });
+      });
+    }
+    if (detailTalk) {
+      detailTalk.addEventListener('click', function () {
+        sheet.hidden = true;
+        var talkSheet = document.getElementById('talkback-sheet');
+        if (talkSheet) { talkSheet.hidden = false; }
+      });
+    }
+    if (detailBack) {
+      detailBack.addEventListener('click', function () { showList(); });
+    }
+    return { openMoment: openMomentDetail, showList: showList };
+  }
+
   // Poster first, tap to play. The poster hides only on the tap, and
   // sound starts only inside that same tap (RT.playTapTone). Muted
   // until then; nothing sounds on load or on boot.
@@ -262,6 +398,7 @@
     wireSheets();
     wireTalkBack();
     wireLineActions();
+    var todayFeed = wireTodayFeed();
     wirePoster();
     wireSaveOnLeave();
     wireMediaProbe();
@@ -310,6 +447,16 @@
         if (deepLink.talkback) {
           var talkSheet = document.getElementById('talkback-sheet');
           if (talkSheet) { talkSheet.hidden = false; }
+        }
+        // Stage 3: a shared moment link (?moment=<id>, in the page
+        // query or liff.state) lands on that moment's detail in the
+        // Today screen. A plain shape share has no moment param, so
+        // Stage 2 landings are unchanged.
+        if (todayFeed && window.RTfeed && window.RTfeed.parseMomentParam) {
+          var momentId = window.RTfeed.parseMomentParam(
+            window.location.search,
+            window.RTtalk ? window.RTtalk.getStateString() : null);
+          if (momentId) { todayFeed.openMoment(momentId); }
         }
       } catch (e) {
         fail('The test could not start: ' + e.message);

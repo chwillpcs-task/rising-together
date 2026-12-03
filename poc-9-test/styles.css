@@ -1,0 +1,293 @@
+/* Rising Together POC-5 — clean shell test build, 2026-11-29.
+ * Tools themselves only. NOT a scene, NOT a place, NOT a person.
+ * Full-viewport LINE shell, not a web page: no scrolling page, no white
+ * cards, no sections. LINE green #06C755 is the primary colour; chat
+ * bubbles, rounded corners, system fonts. The game fills the viewport
+ * between a slim green top bar and a bottom action bar.
+ * Poster-first overlay covers the test shapes until the visitor taps. */
+* { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  margin: 0;
+  font-family: -apple-system, "Helvetica Neue", "Hiragino Kaku Gothic ProN", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #1f2937;
+  background: #06C755;
+}
+.line-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  height: 100vh;
+  background: #f3f4f1;
+}
+/* Slim LINE top bar. */
+.line-top {
+  flex: 0 0 auto;
+  background: #06C755;
+  color: #fff;
+  padding: 10px 14px 8px;
+}
+.line-top-row { display: flex; align-items: center; gap: 10px; }
+.line-top h1 { margin: 0; font-size: 20px; line-height: 1.2; flex: 1; }
+.line-top-place { font-size: 13px; color: #eafff0; }
+#howto-btn {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1;
+  cursor: pointer;
+}
+.greeting {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  font-size: 14px;
+  color: #111;
+  background: #fff;
+  border-radius: 18px 18px 18px 4px;
+}
+.greeting:empty { display: none; }
+.friend-state { margin: 6px 0 0; font-size: 13px; color: #eafff0; }
+.friend-state:empty { display: none; }
+.save-owner-note { margin: 6px 0 0; font-size: 13px; color: #eafff0; }
+.save-owner-note:empty { display: none; }
+/* Today strip: the feed inside the shell. */
+.today-strip {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+}
+.today-label { font-size: 14px; font-weight: bold; color: #111; }
+.today-strip button {
+  padding: 10px 14px;
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  color: #06C755;
+  background: #eafff0;
+  border: 1px solid #06C755;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.feed-status { flex-basis: 100%; margin: 0; font-size: 13px; color: #374151; }
+.feed-status:empty { display: none; }
+.probe-status { margin: 0; padding: 0 14px 8px; font-size: 12px; color: #6b7280; background: #fff; }
+.probe-status[hidden] { display: none; }
+/* The game fills everything between the bars. No centring, no
+ * max-width / max-height constraining the canvas, and the wrap
+ * background is LINE green #06C755, so any gap reads as the LINE
+ * shell, never as a pale webpage column. */
+.game-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  background: #06C755;
+}
+#game { width: 100%; height: 100%; }
+/* Phaser RESIZE sizes the canvas itself: no CSS width/height here.
+ * A CSS 100% rule on top of RESIZE is double sizing — the display
+ * size can diverge from the canvas backing store. (GO BACK §7.) */
+#game canvas { display: block; }
+.game-status {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 92%;
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 12px;
+  pointer-events: none;
+  text-align: center;
+  z-index: 5;
+}
+.game-status:empty { display: none; }
+.game-error { color: #b91c1c; padding: 24px; }
+/* Poster first: covers the test shapes until the visitor taps to play.
+ * Muted autoplay — the poster is the first thing seen, and no sound
+ * starts until the tap. POC-9: the alley art is the poster
+ * background (cover, centred); the inset dark overlay keeps the
+ * white text legible over the art. LINE green stays the fallback
+ * colour if the art cannot load. */
+.poster {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: #06C755;
+  background-image: url("img/poc9-test-poster-alley.webp");
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  z-index: 10;
+}
+.poster[hidden] { display: none; }
+.poster-title { margin: 0; font-size: 22px; font-weight: bold; }
+.poster-text { margin: 0; max-width: 340px; font-size: 15px; color: #eafff0; }
+#poster-play {
+  padding: 14px 28px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: bold;
+  color: #06C755;
+  background: #fff;
+  border: 0;
+  border-radius: 24px;
+  cursor: pointer;
+}
+/* Bottom LINE action bar: three chat-style buttons. */
+.line-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+}
+.line-actions button {
+  flex: 1;
+  padding: 12px 6px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  color: #fff;
+  background: #06C755;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.line-actions button:active { background: #05a546; }
+.line-actions button:disabled { background: #9ca3af; cursor: default; }
+#talk-send:disabled { background: #9ca3af; }
+/* Reduced motion (GO BACK §9): no animation or transition when the
+ * visitor asked for it. Phaser tweens are skipped in code
+ * (RT.prefersReducedMotion). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+.line-action-status {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 14px 8px;
+  font-size: 13px;
+  color: #374151;
+  background: #fff;
+}
+.line-action-status:empty { display: none; }
+/* Bottom sheets: rounded top corners, slide up over the game. */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 82dvh;
+  overflow-y: auto;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.25);
+  z-index: 50;
+}
+.sheet[hidden] { display: none; }
+.sheet h2 { margin: 0 0 8px; font-size: 18px; color: #111; }
+.sheet .status { font-size: 14px; color: #374151; }
+.sheet .sheet-note { font-size: 14px; color: #374151; }
+.sheet .line-explainer {
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #111;
+  background: #eafff0;
+  border-radius: 18px 18px 18px 4px;
+}
+.sheet ol { margin: 0; padding-left: 20px; }
+.sheet li { margin-bottom: 6px; font-size: 14px; }
+.sheet label { display: block; font-size: 14px; margin: 8px 0 4px; }
+.sheet textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 15px;
+  padding: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 18px 18px 18px 4px;
+  resize: vertical;
+}
+.count { font-size: 13px; color: #6b7280; margin: 4px 0 0; text-align: right; }
+.optin { font-size: 14px; }
+.optin input { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
+#talk-send {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+  background: #06C755;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+#talk-send:disabled { background: #9ca3af; }
+#talk-status { min-height: 1.4em; }
+.register { font-size: 13px; color: #6b7280; text-align: center; }
+/* POC-9 test-figures strip (inside the How-to sheet): a horizontal
+ * scroll row of unnamed test figures, full width, no centred column.
+ * Thumbnails only; the strip never leaves the sheet. */
+.sheet h3 { margin: 14px 0 6px; font-size: 16px; color: #111; }
+.figures-note { font-size: 13px; color: #374151; }
+.figures-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+}
+.figures-strip figure { flex: 0 0 auto; width: 140px; margin: 0; }
+.figures-strip img {
+  display: block;
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+}
+.figures-strip figcaption { margin-top: 4px; font-size: 12px; color: #374151; text-align: center; }
+.sheet-close {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  color: #111;
+  background: #f3f4f6;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}

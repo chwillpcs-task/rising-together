@@ -6,7 +6,8 @@
  *   behind the five shapes, under a translucent scrim so the shapes
  *   stay legible and tappable;
  * - a test-figures strip (HTML, in the How-to sheet) listing the
- *   fifteen test figures, unnamed, with skin-tone labels only.
+ *   seventeen test figures, unnamed, with skin-tone labels only
+ *   (the two mascots carry no tone — mascots are not people).
  * No scene content was added: no place, no person, no name, no
  * locker, no tunnel, no field, no job, no mission, no district.
  * The five generic shapes are unchanged and still tappable; tap
@@ -108,8 +109,12 @@
   var SCENE_POSTER = 'img/poc9-test-main-on-street.webp';
   var POSTER_SCRIM_ALPHA = 0.35;
 
-  // Test figures strip: the fifteen anime test figures in this build.
-  // Unnamed; the only label is the skin-tone band (Monk scale).
+  // Test figures strip: the seventeen anime test figures in this build.
+  // Unnamed; the only label on a people figure is the skin-tone band
+  // (Monk scale). The mascots (MASCOTS, above) carry no tone band:
+  // their tone is 'mascot — no tone', never an MST tone, because
+  // mascots are not people. Naming is Carl's call — no figure and no
+  // mascot is given a name here, and none is given on the page.
   // The three POC-9 originals show one tone, warm deep-brown skin
   // (MST-08 approx., not measured). The two Phase 2 Path 2 figures
   // (actual build, 2026-12-03) show the same Path 2 test figure, a
@@ -124,6 +129,35 @@
   // named character, and none is a real person. Community review
   // M-09 is BLANK — blocking gap for public use, stated in
   // README.md, not claimed here.
+  // Original mascots (actual build, 2026-12-03): two original TASK
+  // test mascots, working labels MASCOT-01 and MASCOT-02 only.
+  // Naming is Carl's call — no name is given here, and none is
+  // given on the page. Mascots are not people: they carry no
+  // skin-tone band, so their tone is 'mascot — no tone', never an
+  // MST tone. They are test mascots in the figures strip, nothing
+  // more: no dialogue, no voice, no story, no place. They are
+  // original TASK mascots, not any existing character. Community
+  // review M-09 is BLANK — blocking gap for public use, stated in
+  // README.md, not claimed here.
+  // MASCOT-01: small round paper-lantern companion, warm cedar-brown
+  // wooden frame, warm cream paper belly glowing softly with warm
+  // tungsten light, single small sage-green leaf sprout on top, big
+  // expressive friendly eyes, small waving arm. Plain flat warm cream
+  // background, no text, no signs, no disc, no rays, no beams, no
+  // radial fan, no glow behind the figure.
+  // MASCOT-02: small round plum companion, deep warm mahogany-plum
+  // body, warm cream belly, slate-blue scarf, one arm raised in a
+  // happy wave, big expressive friendly eyes, open cheerful smile.
+  // Different silhouette from MASCOT-01. Plain flat warm cream
+  // background, no text, no signs, no disc, no rays, no beams, no
+  // radial fan, no glow behind the figure.
+  // Declared before TEST_FIGURES: the strip list concats this list,
+  // so it must hold its values first.
+  var MASCOTS = [
+    { file: 'img/poc9-test-mascot-01.webp', tone: 'mascot — no tone', origin: 'actual build, mascots 2026-12-03' },
+    { file: 'img/poc9-test-mascot-02.webp', tone: 'mascot — no tone', origin: 'actual build, mascots 2026-12-03' }
+  ];
+
   var TEST_FIGURES = [
     { file: 'img/poc9-test-character-streetwear.webp', tone: 'MST-08 approx.', origin: 'poc-9 original' },
     { file: 'img/poc9-test-emotion-strip.webp', tone: 'MST-08 approx.', origin: 'poc-9 original' },
@@ -140,7 +174,7 @@
     { file: 'img/poc9-test-figure-mst08.webp', tone: 'MST-08', origin: 'actual build, new 2026-12-03' },
     { file: 'img/poc9-test-figure-mst09.webp', tone: 'MST-09', origin: 'actual build, new 2026-12-03' },
     { file: 'img/poc9-test-figure-mst10.webp', tone: 'MST-10', origin: 'poc-9 test, new' }
-  ];
+  ].concat(MASCOTS);
 
   // Palette, decided (actual build, 2026-12-03): ONE palette only —
   // Shenmue warmth. Decided by Carl 2026-12-03 13:44 CST. The other
@@ -833,6 +867,7 @@
     SCENE_POSTER: SCENE_POSTER,
     POSTER_SCRIM_ALPHA: POSTER_SCRIM_ALPHA,
     TEST_FIGURES: TEST_FIGURES,
+    MASCOTS: MASCOTS,
     SKIN_TONES: SKIN_TONES,
     PALETTE_DECISION: PALETTE_DECISION,
     DEFAULT_PALETTE_ID: DEFAULT_PALETTE_ID,

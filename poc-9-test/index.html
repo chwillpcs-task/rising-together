@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Pinch zoom is ALLOWED: no user-scalable, no maximum-scale. A visitor
+     can pinch to zoom; this test does not take that away. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rising Together — TEST shell only</title>
+<link rel="stylesheet" href="styles.css">
+<!-- LIFF SDK and Phaser are vendored locally. No CDN at runtime.
+     No manifest, no home-screen icon, no Service Worker: those are CUT. -->
+<script defer src="vendor/liff-sdk.js"></script>
+<script defer src="vendor/phaser.min.js"></script>
+<script defer src="js/engine.js"></script>
+<script defer src="js/liff.js"></script>
+<script defer src="js/feed.js"></script>
+<script defer src="js/webhook-stub.js"></script>
+<script defer src="js/app.js"></script>
+</head>
+<body>
+<div class="line-shell">
+  <!-- Slim LINE top bar. TEST label so this build is never mistaken
+       for a live surface or a design example. -->
+  <div class="line-top">
+    <div class="line-top-row">
+      <button id="howto-btn" type="button" aria-label="How it works">?</button>
+      <h1>Rising Together — TEST</h1>
+      <span class="line-top-place">Shell only</span>
+    </div>
+    <p id="profile-greeting" class="greeting" role="status"></p>
+    <p id="friend-state" class="friend-state" role="status"></p>
+    <p id="save-owner-note" class="save-owner-note" role="status"></p>
+  </div>
+
+  <!-- Today feed inside the shell (GO BACK §10): a moment opens the
+       shape it names — never a placeholder. -->
+  <div class="today-strip">
+    <span class="today-label">Today</span>
+    <button type="button" data-moment="moment-a">Shape A</button>
+    <button type="button" data-moment="moment-b">Shape B</button>
+    <button type="button" data-moment="moment-c">Shape C</button>
+    <p id="feed-status" class="feed-status" role="status"></p>
+  </div>
+
+  <!-- The game fills the rest of the viewport. No scrolling page. -->
+  <div class="game-wrap">
+    <div id="game"></div>
+    <p id="game-status" class="game-status" role="status">Loading test shell…</p>
+    <!-- Poster first: the test shapes are behind this poster until the
+         visitor taps. No autoplay: nothing sounds until that tap. -->
+    <div id="poster" class="poster">
+      <p class="poster-title">TEST — shell only</p>
+      <p class="poster-text">Painted test shapes only, over anime TEST art. No place, no person, no scene, no story. Tap to play. Sound starts only on your tap, and stays muted until then.</p>
+      <button id="poster-play" type="button">Tap to play</button>
+    </div>
+  </div>
+
+  <!-- Bottom LINE action bar: chat-style buttons, nothing else. -->
+  <div class="line-actions">
+    <button id="share-btn" type="button">Share</button>
+    <button id="talkback-btn" type="button">Talk back</button>
+    <button id="return-btn" type="button">Return to chat</button>
+  </div>
+  <p id="share-status" class="line-action-status" role="status"></p>
+  <p id="return-status" class="line-action-status" role="status"></p>
+  <p id="probe-status" class="probe-status" role="status" hidden></p>
+  <!-- Muted-autoplay probe video: a REAL 1-second silent clip
+       (vendor/silent-1s.mp4). A src-less probe proves nothing. -->
+  <video id="probe-video" muted playsinline preload="auto" src="vendor/silent-1s.mp4" width="16" height="16" hidden></video>
+</div>
+
+<!-- Talk-back sheet: a chat-bubble composer, not a web form on a page.
+     Hidden until the Talk back button opens it. -->
+<div id="talkback-sheet" class="sheet" hidden>
+  <h2>Talk back to the team</h2>
+  <p id="talk-state" class="status" role="status">Checking whether LINE is available…</p>
+  <p id="talk-scope" class="status" role="status"></p>
+  <p class="sheet-note">Your message goes to the chat you opened this from — only when you tick the box and tap Send. If you opened this from Keep Memo or a forwarded link, the team did not receive it: open it from your TASK chat and send it again. Nothing is sent silently, and nothing is sent from outside LINE.</p>
+  <label for="talk-text">Your message (up to 500 characters):</label>
+  <textarea id="talk-text" rows="4" maxlength="500" placeholder="What did the test shell do on your phone?"></textarea>
+  <p id="talk-count" class="count">0 / 500 characters</p>
+  <label class="optin">
+    <input type="checkbox" id="talk-optin">
+    I choose to send this message to the team.
+  </label>
+  <button id="talk-send" type="button">Send to the team</button>
+  <p id="talk-status" class="status" role="status"></p>
+  <button id="talkback-close" class="sheet-close" type="button">Close</button>
+</div>
+
+<!-- How-to sheet: first-tap guidance, opened from the "?" button. -->
+<div id="howto-sheet" class="sheet" hidden>
+  <h2>How it works</h2>
+  <p class="line-explainer">LINE is a chat app. This test lives inside a LINE chat: you open it from a chat, try it here, share it to a friend in chat, and return to the chat when you leave. You do not need to know LINE already — this is a way in, for anyone, anywhere.</p>
+  <ol>
+    <li><strong>Poster first:</strong> tap “Tap to play”. Sound starts only on your tap.</li>
+    <li><strong>Test shapes:</strong> five painted shapes. Tap one — it highlights, and the shell remembers which one you tapped last on this device.</li>
+    <li><strong>Share:</strong> tap Share to send this test to a friend in chat. Outside LINE it says so honestly and shares nothing.</li>
+    <li><strong>Talk back:</strong> tick the box, tap Send. Outside LINE it sends nothing.</li>
+    <li><strong>Return to chat:</strong> closes this test and goes back to the chat. Outside LINE it closes nothing.</li>
+    <li><strong>Come back:</strong> reopening this test shows the shape you tapped last. That memory lives on this device only.</li>
+  </ol>
+  <p>Your progress stays on this device, under your LINE name when you're in LINE.</p>
+  <h3>Test figures — anime TEST art, unnamed</h3>
+  <p class="figures-note">Seven test figures in this build, shown for internal review only. No names, no story. Skin tones span MST-02 to MST-10 (the four originals are one tone, MST-08 approx.). Community review M-09 is blank — that is the blocking gap for any public use.</p>
+  <div id="figures-strip" class="figures-strip">
+    <figure><img src="img/poc9-test-character-streetwear.webp" alt="Test figure, streetwear, MST-08 approx."><figcaption>Test figure — MST-08 approx.</figcaption></figure>
+    <figure><img src="img/poc9-test-emotion-strip.webp" alt="Test figure, five faces, MST-08 approx."><figcaption>Test figure — MST-08 approx.</figcaption></figure>
+    <figure><img src="img/poc9-test-main-on-street.webp" alt="Test figure on a street at night, MST-08 approx."><figcaption>Test figure — MST-08 approx.</figcaption></figure>
+    <figure><img src="img/poc9-test-figure-mst02-jp-young-man.webp" alt="Test figure, MST-02"><figcaption>Test figure — MST-02</figcaption></figure>
+    <figure><img src="img/poc9-test-figure-mst04-jp-young-woman.webp" alt="Test figure, MST-04"><figcaption>Test figure — MST-04</figcaption></figure>
+    <figure><img src="img/poc9-test-figure-mst07-mixed.webp" alt="Test figure, MST-07"><figcaption>Test figure — MST-07</figcaption></figure>
+    <figure><img src="img/poc9-test-figure-mst10.webp" alt="Test figure, MST-10"><figcaption>Test figure — MST-10</figcaption></figure>
+  </div>
+  <p class="register">TEST build — tools only, internal review only, not publication.</p>
+  <button id="howto-close" class="sheet-close" type="button">Close</button>
+</div>
+</body>
+</html>

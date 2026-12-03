@@ -1,0 +1,984 @@
+/* Rising Together POC-9 — anime / modern-gaming TEST shell, 2026-12-03.
+ * Plain Node, no dependencies. Tests the pure shell logic, the
+ * page wiring statically, the Flex / Rich Menu JSON, and the POC-9
+ * poster layer + test-figures strip. Built on the POC-5 test file:
+ * every POC-5 test is kept (none weakened), POC-9 tests are added
+ * in section 25.
+ *
+ * Run: node test/test.js   (from the poc-9-test folder)
+ * Exit 0 = all pass. Every failure prints its name and reason.
+ *
+ * What these tests canNOT prove: how it looks or behaves on a real
+ * phone in LINE's real WebView — that needs Carl's phone run in LINE.
+ * No browser, no headless run, no jsdom pass is claimed here.
+ */
+'use strict';
+
+var fs = require('fs');
+var path = require('path');
+var assert = require('assert');
+var execSync = require('child_process').execSync;
+var crypto = require('crypto');
+
+var APP = path.join(__dirname, '..');
+var passed = 0;
+var failed = 0;
+var failures = [];
+
+function test(name, fn) {
+  try {
+    fn();
+    passed += 1;
+    console.log('PASS  ' + name);
+  } catch (e) {
+    failed += 1;
+    failures.push(name + ': ' + e.message);
+    console.log('FAIL  ' + name + ' — ' + e.message);
+  }
+}
+
+var pendingAsync = [];
+function atest(name, fn) { pendingAsync.push({ name: name, fn: fn }); }
+
+function read(p) { return fs.readFileSync(path.join(APP, p), 'utf8'); }
+function readJson(p) { return JSON.parse(read(p)); }
+function stripComments(s) { return s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, ''); }
+
+/* ---- localStorage shim: the engine reads root.localStorage at call time ---- */
+var store = {};
+global.localStorage = {
+  getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+  setItem: function (k, v) { store[k] = String(v); },
+  removeItem: function (k) { delete store[k]; }
+};
+
+var RT = require(path.join(APP, 'js', 'engine.js'));
+require(path.join(APP, 'js', 'liff.js'));
+var RTtalk = global.RTtalk;
+var RTfeed = require(path.join(APP, 'js', 'feed.js'));
+var RTwebhook = require(path.join(APP, 'js', 'webhook-stub.js'));
+var engineSrc = read('js/engine.js');
+var liffSrc = read('js/liff.js');
+var appSrc = read('js/app.js');
+var indexSrc = read('index.html');
+var stylesSrc = read('styles.css');
+var toolsSrc = read('TOOLS.md');
+var flexJson = readJson('flex-poc5-test.json');
+var richJson = readJson('rich-menu-poc5-test.json');
+var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
+  'js/feed.js', 'js/webhook-stub.js',
+  'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
+var ownSrc = ownFiles.map(read).join('\n');
+
+/* ================= 1. files present ================= */
+test('files: all POC-5 files exist, and there is no data/ folder (no scene data)', function () {
+  ['index.html', 'styles.css', 'vendor/phaser.min.js', 'vendor/liff-sdk.js',
+   'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
+   'rich-menu-poc5-test-image-spec.md',
+   'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
+   'js/webhook-stub.js', 'test/test.js',
+   'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
+   'poc-5-go-back-fixes-2026-11-29.md',
+   'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
+   'img/poc9-test-character-streetwear.webp', 'img/poc9-test-emotion-strip.webp',
+   'img/poc9-test-figure-mst02-jp-young-man.webp',
+   'img/poc9-test-figure-mst04-jp-young-woman.webp',
+   'img/poc9-test-figure-mst07-mixed.webp',
+   'img/poc9-test-figure-mst10.webp'
+  ].forEach(function (p) {
+    assert.ok(fs.existsSync(path.join(APP, p)), 'missing ' + p);
+  });
+  assert.ok(!fs.existsSync(path.join(APP, 'data')), 'a data/ folder means scene data — this build has none');
+});
+
+/* ================= 2. vendored libraries ================= */
+test('phaser: vendored 3.80.1, expected size and hash', function () {
+  var buf = fs.readFileSync(path.join(APP, 'vendor/phaser.min.js'));
+  assert.strictEqual(buf.length, 1181917, 'phaser.min.js size changed: ' + buf.length);
+  assert.ok(buf.indexOf('VERSION:"3.80.1"') !== -1, 'VERSION:"3.80.1" not found in phaser.min.js');
+  var hash = crypto.createHash('sha256').update(buf).digest('hex');
+  assert.strictEqual(hash, '62081f6a1b51d040473f919ffedef9009953c20833518e146da5a8d1c9405ea8', 'phaser sha256 mismatch');
+});
+
+test('liff sdk: vendored, expected size', function () {
+  var buf = fs.readFileSync(path.join(APP, 'vendor/liff-sdk.js'));
+  assert.strictEqual(buf.length, 129979, 'liff-sdk.js size changed: ' + buf.length);
+  assert.ok(buf.indexOf('liff') !== -1, 'vendored file does not look like the LIFF SDK');
+});
+
+/* ================= 3. syntax ================= */
+test('syntax: node --check passes on every JS file incl. both vendors', function () {
+  ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
+   'js/webhook-stub.js', 'test/test.js',
+   'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
+    execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
+  });
+});
+
+/* ================= 4. shell: full-viewport LINE shell, not a webpage ================= */
+test('shell: 100dvh LINE green shell, top bar, bottom bar, no pale side-bar colour', function () {
+  assert.ok(stylesSrc.indexOf('height: 100dvh') !== -1, 'shell does not fill the viewport height');
+  assert.ok(stylesSrc.indexOf('#06C755') !== -1, 'styles do not use LINE green #06C755');
+  assert.ok(stylesSrc.indexOf('#9db98a') === -1, 'pale green #9db98a still in styles.css');
+  assert.ok(engineSrc.indexOf("backgroundColor: '#06C755'") !== -1, 'game background is not LINE green #06C755');
+  assert.ok(stylesSrc.indexOf('.line-top') !== -1, 'LINE green top bar styling is gone');
+  assert.ok(stylesSrc.indexOf('.line-actions') !== -1, 'bottom action bar styling is gone');
+  assert.ok(indexSrc.indexOf('class="line-top"') !== -1, 'no LINE top bar in the page');
+  assert.ok(indexSrc.indexOf('class="line-actions"') !== -1, 'no bottom action bar in the page');
+  assert.ok(indexSrc.indexOf('Rising Together — TEST') !== -1, 'page is not labelled TEST');
+  assert.ok(indexSrc.indexOf('Shell only') !== -1, 'top bar does not say Shell only');
+});
+
+test('shell: no web-page structure, no CDN, no scrolling page', function () {
+  assert.ok(indexSrc.indexOf('<section') === -1, 'page still has a web-page <section>');
+  assert.ok(indexSrc.indexOf('<header') === -1, 'page still has a web-page header block');
+  assert.ok(indexSrc.indexOf('<footer') === -1, 'page still has a footer');
+  assert.ok(indexSrc.indexOf('cdn.jsdelivr') === -1, 'page fetches from a CDN');
+  assert.ok(indexSrc.indexOf('static.line-scdn.net') === -1, 'page fetches the LIFF SDK from a CDN');
+  assert.ok(indexSrc.indexOf('vendor/phaser.min.js') !== -1, 'page must load the vendored phaser');
+  assert.ok(indexSrc.indexOf('vendor/liff-sdk.js') !== -1, 'page must load the vendored LIFF SDK');
+  assert.ok(stylesSrc.indexOf('overflow: hidden') !== -1, 'page can still scroll');
+  ['share-btn', 'return-btn', 'talkback-btn', 'howto-btn', 'profile-greeting',
+   'friend-state', 'save-owner-note', 'share-status', 'return-status',
+   'talk-scope', 'feed-status', 'probe-status', 'probe-video',
+   'game', 'game-status', 'poster',
+   'poster-play', 'talk-text', 'talk-optin', 'talk-send', 'talk-status',
+   'talk-state', 'talkback-sheet', 'howto-sheet'].forEach(function (id) {
+    assert.ok(indexSrc.indexOf('id="' + id + '"') !== -1, 'missing element id: ' + id);
+  });
+});
+
+/* ================= 5. pinch zoom allowed ================= */
+test('pinch zoom: viewport has no user-scalable and no maximum-scale (zoom is allowed)', function () {
+  var m = indexSrc.match(/<meta name="viewport"[^>]*>/);
+  assert.ok(m, 'no viewport meta tag');
+  assert.ok(m[0].indexOf('width=device-width') !== -1, 'viewport does not set width=device-width');
+  assert.ok(m[0].indexOf('user-scalable') === -1, 'viewport disables pinch zoom with user-scalable');
+  assert.ok(m[0].indexOf('maximum-scale') === -1, 'viewport limits pinch zoom with maximum-scale');
+});
+
+/* ================= 6. CUT limits asserted absent ================= */
+test('cut: Service Workers, offline, downloads, home-screen install are absent from our own files', function () {
+  // Comments are stripped first: the headers name the cut items to
+  // say they are absent, and the words alone are not the mechanism.
+  var code = ownFiles.map(function (p) { return stripComments(read(p)); }).join('\n');
+  ['serviceWorker', 'ServiceWorker', 'manifest', 'apple-touch-icon',
+   'apple-mobile-web-app', 'download=', '<audio', 'beforeinstallprompt'
+  ].forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, 'CUT item still present in our own files: ' + w);
+  });
+  assert.ok(code.indexOf('rel="manifest"') === -1, 'page links a manifest (home-screen install)');
+});
+
+/* ================= 7. game sizing (POC-4 fix, kept) ================= */
+function gameConfigBlock() {
+  var code = stripComments(engineSrc);
+  var m = code.match(/new Phaser\.Game\(\{[\s\S]*?\n    \}\);/);
+  return m ? m[0] : '';
+}
+
+test('sizing: game config has no fixed canvas width — width/height come from the container, RESIZE only', function () {
+  var cfg = gameConfigBlock();
+  assert.ok(cfg.length > 0, 'Phaser.Game config block not found');
+  assert.ok(cfg.indexOf('width: bootSize.width') !== -1, 'game config does not use the container size (bootSize.width)');
+  assert.ok(cfg.indexOf('height: bootSize.height') !== -1, 'game config does not use the container size (bootSize.height)');
+  assert.ok(cfg.indexOf('scale: { mode: Phaser.Scale.RESIZE }') !== -1, 'scale config is not exactly { mode: Phaser.Scale.RESIZE }');
+  assert.ok(cfg.indexOf('Scale.FIT') === -1, 'Scale.FIT in the game config');
+  assert.ok(cfg.indexOf('autoCenter') === -1, 'autoCenter in the game config');
+});
+
+test('sizing: gameSizeFor returns the container size, and falls back without throwing', function () {
+  assert.ok(typeof RT.gameSizeFor === 'function', 'RT.gameSizeFor is not exported');
+  assert.deepStrictEqual(RT.gameSizeFor(430, 844), { width: 430, height: 844 });
+  assert.deepStrictEqual(RT.gameSizeFor(390, 700), { width: 390, height: 700 });
+  assert.deepStrictEqual(RT.gameSizeFor(428.7, 900.2), { width: 428, height: 900 }, 'sizes are floored to integers');
+  var fallback = RT.gameSizeFor(null, null);
+  assert.ok(fallback.width > 0 && fallback.height > 0, 'null sizes must still give a positive size');
+  assert.doesNotThrow(function () { RT.gameSizeFor(undefined, undefined); RT.gameSizeFor(-50, 'wide'); });
+});
+
+test('sizing: a resize handler exists and re-sizes the game from the container', function () {
+  var code = stripComments(engineSrc);
+  assert.ok(code.indexOf("window.addEventListener('resize'") !== -1, 'no window resize listener in createGame');
+  assert.ok(code.indexOf('game.scale.resize(') !== -1, 'resize handler does not call game.scale.resize');
+  assert.ok(code.indexOf('getElementById(parentId)') !== -1, 'resize handler does not re-read the container element');
+});
+
+test('sizing: styles have no centred column and no max-width/max-height constraining the canvas', function () {
+  function ruleBlock(css, selector) {
+    var re = new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{[^}]*\\}');
+    var m = css.match(re);
+    return m ? m[0] : '';
+  }
+  var canvas = ruleBlock(stripComments(stylesSrc), '#game canvas');
+  var game = ruleBlock(stripComments(stylesSrc), '#game');
+  var wrap = ruleBlock(stripComments(stylesSrc), '.game-wrap');
+  assert.ok(canvas.length > 0 && game.length > 0 && wrap.length > 0, 'game rules not found');
+  assert.ok(canvas.indexOf('max-width') === -1, 'canvas rule still constrains with max-width');
+  assert.ok(canvas.indexOf('max-height') === -1, 'canvas rule still constrains with max-height');
+  assert.ok(wrap.indexOf('align-items: center') === -1, '.game-wrap still centres the game');
+  // GO BACK §7: Phaser RESIZE sizes the canvas itself — a CSS 100%
+  // width/height rule on top is double sizing, so it must be gone.
+  assert.ok(canvas.indexOf('width: 100%') === -1, 'canvas still has a CSS width: 100% (double sizing with RESIZE)');
+  assert.ok(canvas.indexOf('height: 100%') === -1, 'canvas still has a CSS height: 100% (double sizing with RESIZE)');
+  assert.ok(canvas.indexOf('display: block') !== -1, 'canvas rule lost display: block');
+});
+
+/* ================= 8. CLEAN: no scene content anywhere in the build =================
+ * POC-4 failed here: it mixed the shell with locker / tunnel / line /
+ * Miki / Old Jiro / Aya / WILLIAMS 32. Comments are stripped first,
+ * because the engine header names what is absent. The record file
+ * TOOLS.md is excluded: it names the same absences as a record. */
+test('clean: no place, person, name, locker, tunnel, job or scene word in code or page (comments stripped)', function () {
+  var code = [engineSrc, liffSrc, appSrc, indexSrc, stylesSrc,
+    read('flex-poc5-test.json'), read('rich-menu-poc5-test.json')
+  ].map(stripComments).join('\n');
+  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
+   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
+   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
+   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
+   'kite', 'snap', 'job', '32'
+  ].forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, 'scene content still present in the clean build: ' + w);
+  });
+});
+
+test('clean: exactly one Phaser scene (TestScene), five generic shapes only', function () {
+  assert.ok(engineSrc.indexOf('TestScene') !== -1, 'no TestScene in the engine');
+  ['LockerScene', 'TunnelScene', 'FieldScene', 'DistrictScene', 'InterludeScene'].forEach(function (s) {
+    assert.ok(engineSrc.indexOf(s) === -1, 'scene from the mixed POC-4 build still present: ' + s);
+  });
+  assert.strictEqual(RT.TEST_SHAPES.length, 5, 'expected exactly five test shapes');
+  assert.deepStrictEqual(RT.TEST_SHAPES.map(function (s) { return s.id; }),
+    ['shape-a', 'shape-b', 'shape-c', 'shape-d', 'shape-e']);
+  assert.deepStrictEqual(RT.TEST_SHAPES.map(function (s) { return s.kind; }),
+    ['circle', 'square', 'triangle', 'bar', 'ring']);
+  RT.TEST_SHAPES.forEach(function (s) {
+    assert.ok(s.label && s.label.length === 1, 'shape label must be one letter: ' + s.id);
+  });
+});
+
+test('clean: tap-a-shape hits the right shape and misses empty canvas', function () {
+  assert.strictEqual(RT.shapeAt(80, 140), 'shape-a');
+  assert.strictEqual(RT.shapeAt(240, 140), 'shape-b');
+  assert.strictEqual(RT.shapeAt(160, 300), 'shape-c');
+  assert.strictEqual(RT.shapeAt(80, 480), 'shape-d');
+  assert.strictEqual(RT.shapeAt(260, 480), 'shape-e');
+  assert.strictEqual(RT.shapeAt(0, 0), null);
+  assert.strictEqual(RT.shapeAt(195, 700), null);
+  assert.strictEqual(RT.shapeAt('x', null), null);
+  assert.strictEqual(RT.shapeAt(NaN, 140), null);
+});
+
+/* ================= 9. poster first / tap-to-play sound ================= */
+test('poster: poster first, sound muted until the tap, tap-to-play flips both', function () {
+  assert.strictEqual(RT.posterFirst({ poster: 'poster', sound: 'muted' }), true);
+  assert.strictEqual(RT.posterFirst({ poster: 'playing', sound: 'on' }), false);
+  var after = RT.tapToPlay({ poster: 'poster', sound: 'muted', lastShape: 'shape-b' });
+  assert.deepStrictEqual(after, { poster: 'playing', sound: 'on', lastShape: 'shape-b' });
+  assert.ok(indexSrc.indexOf('id="poster"') !== -1, 'no poster overlay in the page');
+  assert.ok(indexSrc.indexOf('id="poster-play"') !== -1, 'no tap-to-play button in the page');
+  assert.ok(appSrc.indexOf('wirePoster') !== -1, 'app.js does not wire the poster');
+  assert.ok(appSrc.indexOf('playTapTone') !== -1, 'poster tap does not start sound');
+});
+
+test('poster: no autoplay anywhere — no autoplay attribute, no audio element, sound only inside the tap handler', function () {
+  // Comments are stripped first, and the check is for the autoplay
+  // MECHANISM, not the bare word: the headers use the word in prose
+  // to say there is no autoplay. HTML tags live only in index.html,
+  // so the tag check runs there only (a tag regex over JS would match
+  // across '<' comparisons). The property check runs over all files.
+  var stripped = ownFiles.map(function (p) { return stripComments(read(p)); }).join('\n');
+  var htmlStripped = stripComments(indexSrc);
+  assert.ok(!/<[^>]*\bautoplay\b[^>]*>/.test(htmlStripped), 'an autoplay attribute is present in an HTML tag');
+  assert.ok(stripped.indexOf('.autoplay =') === -1, 'an autoplay property is set');
+  assert.ok(stripped.toLowerCase().indexOf('<audio') === -1, 'an audio element is present');
+  // AudioContext must occur only inside playTapTone, never at boot.
+  var toneFn = engineSrc.match(/function playTapTone\(\)[\s\S]*?\n  \}/);
+  assert.ok(toneFn, 'playTapTone function not found');
+  assert.ok(toneFn[0].indexOf('AudioContext') !== -1, 'tap tone does not use the Web Audio API');
+  var withoutTone = engineSrc.replace(toneFn[0], '');
+  assert.ok(withoutTone.indexOf('AudioContext') === -1, 'AudioContext is used outside the tap handler');
+  assert.ok(withoutTone.indexOf('osc.start') === -1, 'sound starts outside the tap handler');
+});
+
+/* ================= 10. return / resume via localStorage + deep link ================= */
+test('resume: save round-trips through the ONE namespace, keyed per visitor when known', function () {
+  assert.strictEqual(RT.UNIFIED_KEY, 'rising-together:v2');
+  assert.strictEqual(RT.SAVE_KEY, 'rising-together:v2');
+  assert.strictEqual(RT.saveKeyFor(null), 'rising-together:v2');
+  assert.strictEqual(RT.saveKeyFor('U123'), 'rising-together:v2:U123');
+  var save = RT.defaultSave();
+  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared' });
+  save.lastShape = 'shape-c';
+  save.taps = 2;
+  RT.writeSave(save);
+  assert.deepStrictEqual(RT.loadSave(), save);
+  try {
+    RT.setSaveUser('U123');
+    // setSaveUser MIGRATES the generic progress (shape-c, 2 taps):
+    // the user key must hold the migrated save, not an empty one.
+    var migrated = RT.loadSave();
+    assert.strictEqual(migrated.lastShape, 'shape-c', 'setSaveUser orphaned the generic progress instead of migrating it');
+    assert.strictEqual(migrated.taps, 2, 'migration lost the tap count');
+    RT.writeSave({ lastShape: 'shape-a', taps: 1, poster: 'playing', sound: 'on', owner: 'line-user' });
+    var doc = JSON.parse(store['rising-together:v2:U123']);
+    assert.strictEqual(doc.version, 1, 'unified doc is not versioned');
+    assert.strictEqual(doc.poc5.lastShape, 'shape-a', 'save did not go under the LINE-keyed unified key');
+    assert.strictEqual(RT.getSaveOwner(), 'line-user');
+    delete store['rising-together:v2:U123'];
+  } finally {
+    RT.setSaveUser(null);
+  }
+});
+
+test('resume: corrupt stored JSON falls back to empty, never throws; resume line is honest', function () {
+  store[RT.SAVE_KEY] = '{not json';
+  assert.deepStrictEqual(RT.loadSave(), RT.defaultSave());
+  delete store[RT.SAVE_KEY];
+  assert.strictEqual(RT.resumeLine(RT.defaultSave()), null);
+  assert.strictEqual(RT.resumeLine({ lastShape: 'shape-b' }), 'Welcome back — last time you tapped shape B.');
+  assert.ok(appSrc.indexOf('resumeLine') !== -1, 'app.js does not show the resume line on boot');
+  assert.ok(appSrc.indexOf('loadSave') !== -1, 'app.js does not read the device save on boot');
+});
+
+/* ================= 11. talk-back guard ================= */
+test('talkback: clampMessage keeps short text, trims 501+ chars to 500', function () {
+  assert.deepStrictEqual(RT.clampMessage('  hello team  '), { text: 'hello team', truncated: false });
+  assert.strictEqual(RT.clampMessage(new Array(602).join('x')).text.length, 500);
+  assert.strictEqual(RT.clampMessage(new Array(602).join('x')).truncated, true);
+  assert.strictEqual(RT.clampMessage(new Array(501).join('y')).truncated, false);
+  assert.deepStrictEqual(RT.clampMessage(''), { text: '', truncated: false });
+  assert.strictEqual(RT.MAX_MESSAGE, 500);
+});
+
+/* ================= 12. LIFF shell ================= */
+test('liff: guarded init, in-client check, all calls present, honest needs-LINE state', function () {
+  assert.ok(liffSrc.indexOf('2012800911-7BPP3dHp') !== -1, 'LIFF ID missing');
+  assert.ok(liffSrc.indexOf('isInClient') !== -1, 'isInClient missing');
+  assert.ok(liffSrc.indexOf('sendMessages') !== -1, 'sendMessages missing');
+  assert.ok(liffSrc.indexOf('shareTargetPicker') !== -1, 'shareTargetPicker missing');
+  assert.ok(liffSrc.indexOf('closeWindow') !== -1, 'closeWindow missing');
+  assert.ok(liffSrc.indexOf('getProfile') !== -1, 'getProfile missing');
+  assert.ok(liffSrc.indexOf('getFriendship') !== -1, 'getFriendship missing');
+  assert.ok(liffSrc.indexOf('parseDeepLink') !== -1, 'parseDeepLink missing');
+  assert.ok(liffSrc.indexOf('getDeepLink') !== -1, 'getDeepLink missing');
+  assert.ok(liffSrc.indexOf('isApiAvailable') !== -1, 'isApiAvailable guard missing');
+  assert.ok(liffSrc.indexOf('typeof root.liff') !== -1, 'no guard for missing LIFF SDK');
+  assert.ok(liffSrc.indexOf("reason: 'needs-line'") !== -1, 'no needs-line guard on the LINE calls');
+  assert.ok(typeof RTtalk.parseDeepLink === 'function', 'RTtalk.parseDeepLink is not a function');
+  assert.ok(typeof RTtalk.getFriendship === 'function', 'RTtalk.getFriendship is not a function');
+  assert.ok(typeof RTtalk.getDeepLink === 'function', 'RTtalk.getDeepLink is not a function');
+  assert.strictEqual(RTtalk.LIFF_ID, '2012800911-7BPP3dHp');
+});
+
+test('liff: parseDeepLink reads ?episode=&hotspot= and liff.state; generic hotspots only, unknown is null, never throws', function () {
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=shape-a', null), { episode: 1, hotspot: 'shape-a', talkback: false });
+  assert.deepStrictEqual(RTtalk.parseDeepLink('', '?episode=1&hotspot=shape-b'), { episode: 1, hotspot: 'shape-b', talkback: false });
+  assert.deepStrictEqual(RTtalk.parseDeepLink('episode=1&hotspot=shape-c', null), { episode: 1, hotspot: 'shape-c', talkback: false });
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=shape-d', null), { episode: 1, hotspot: null, talkback: false }, 'shape-d is not deep-linkable');
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=miki', null), { episode: 1, hotspot: null, talkback: false }, 'a POC-4 hotspot must not parse here');
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=nowhere', null), { episode: 1, hotspot: null, talkback: false });
+  assert.deepStrictEqual(RTtalk.parseDeepLink('', ''), { episode: null, hotspot: null, talkback: false });
+  assert.deepStrictEqual(RTtalk.parseDeepLink(null, null), { episode: null, hotspot: null, talkback: false });
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=banana&hotspot=shape-a', null), { episode: null, hotspot: 'shape-a', talkback: false });
+  // GO BACK §3: ONE source only — the page query wins WHOLLY, never a
+  // merge. Search naming shape-a + state naming episode 1 / shape-b
+  // yields the search's shape-a with NO episode, not episode 1 + shape-a.
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?hotspot=shape-a', '?episode=1&hotspot=shape-b'), { episode: null, hotspot: 'shape-a', talkback: false });
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=shape-a', '?episode=2&hotspot=shape-b'), { episode: 1, hotspot: 'shape-a', talkback: false });
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?talkback=1', null), { episode: null, hotspot: null, talkback: true });
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&talkback=1', null), { episode: 1, hotspot: null, talkback: true });
+  assert.doesNotThrow(function () {
+    RTtalk.parseDeepLink(undefined, undefined);
+    RTtalk.parseDeepLink(42, {});
+    RTtalk.parseDeepLink('?episode=1&hotspot=%', null);
+  });
+  assert.deepStrictEqual(RTtalk.getDeepLink(), { episode: null, hotspot: null, talkback: false });
+});
+
+test('page: share, talk-back and return buttons, how-to button, profile greeting and friend state are wired', function () {
+  assert.ok(appSrc.indexOf('wireLineActions') !== -1, 'app.js does not wire the LINE actions');
+  assert.ok(appSrc.indexOf('wireSheets') !== -1, 'app.js does not wire the sheets');
+  assert.ok(appSrc.indexOf('wireTalkBack') !== -1, 'app.js does not wire talk-back');
+  assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'share button is not wired to RTtalk.share');
+  assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'return button is not wired to RTtalk.close');
+  assert.ok(appSrc.indexOf('RTtalk.getProfile') !== -1, 'greeting is not wired to RTtalk.getProfile');
+  assert.ok(appSrc.indexOf('RTtalk.getFriendship') !== -1, 'friend state is not wired to RTtalk.getFriendship');
+  assert.ok(appSrc.indexOf('RT.setSaveUser') !== -1, 'save is not keyed under the LINE identity');
+  assert.ok(appSrc.indexOf('parseDeepLink') !== -1, 'app.js does not parse the deep link on boot');
+  assert.ok(appSrc.indexOf('getDeepLink') !== -1 || appSrc.indexOf('getStateString') !== -1, 'app.js does not read liff.state');
+  assert.ok(appSrc.indexOf('getStateString') !== -1, 'app.js does not read the raw liff.state string for single-source parsing');
+  assert.ok(appSrc.indexOf("pagehide") !== -1, 'no pagehide save-on-leave handler in app.js');
+  assert.ok(appSrc.indexOf("visibilitychange") !== -1, 'no visibilitychange save-on-leave handler in app.js');
+  assert.ok(appSrc.indexOf('saveNow') !== -1, 'save-on-leave does not call RT.saveNow');
+  assert.ok(appSrc.indexOf('setActionLock') !== -1, 'no in-flight lock across Send/Share/Return');
+  assert.ok(appSrc.indexOf('share-status') !== -1, 'no separate share status line wired');
+  assert.ok(appSrc.indexOf('return-status') !== -1, 'no separate return status line wired');
+  assert.ok(appSrc.indexOf('line-action-status') === -1, 'the shared Share/Return status line is still wired');
+  assert.ok(appSrc.indexOf('talkback') !== -1, 'no ?talkback=1 handling in app.js');
+  assert.ok(appSrc.indexOf('markSaveUnkeyed') !== -1, 'a failed profile does not mark the save device-shared');
+  assert.ok(appSrc.indexOf('Return to chat') !== -1, 'non-friend line does not offer the Return-to-chat path');
+  assert.ok(indexSrc.indexOf("Your progress stays on this device, under your LINE name when you're in LINE.") !== -1,
+    'honest device-only progress label missing from the How-to sheet');
+});
+
+atest('liff: getFriendship, getProfile, share, close and send answer honestly outside LINE', async function () {
+  var f = await RTtalk.getFriendship();
+  assert.strictEqual(f.ok, false);
+  assert.strictEqual(f.reason, 'needs-line');
+  assert.strictEqual(f.friendFlag, null);
+  var p = await RTtalk.getProfile();
+  assert.strictEqual(p.ok, false);
+  assert.strictEqual(p.reason, 'needs-line');
+  assert.strictEqual(p.displayName, null);
+  assert.strictEqual(p.userId, null);
+  var sh = await RTtalk.share(1, 'shape-a');
+  assert.strictEqual(sh.ok, false);
+  assert.strictEqual(sh.reason, 'needs-line');
+  assert.ok(sh.message.indexOf('Nothing was shared') !== -1, 'share must say nothing was shared');
+  var cl = await RTtalk.close();
+  assert.strictEqual(cl.ok, false);
+  assert.strictEqual(cl.reason, 'needs-line');
+  assert.ok(cl.message.indexOf('Nothing was closed') !== -1, 'close must say nothing was closed');
+  var se = await RTtalk.send({ text: 'hello' });
+  assert.strictEqual(se.ok, false);
+  assert.strictEqual(se.reason, 'needs-line');
+  assert.ok(se.message.indexOf('Nothing was sent') !== -1, 'send must say nothing was sent');
+});
+
+/* ================= 13. Flex Message (valid, generic, never sent) ================= */
+test('flex: valid JSON, generic placeholder, altText within limit, LIFF deep link, under 50 KB', function () {
+  assert.strictEqual(flexJson.type, 'flex');
+  assert.strictEqual(flexJson.contents.type, 'bubble');
+  assert.ok(typeof flexJson.altText === 'string' && flexJson.altText.length > 0, 'altText missing');
+  assert.ok(flexJson.altText.length <= 400, 'altText over the 400-char limit: ' + flexJson.altText.length);
+  var bytes = Buffer.byteLength(read('flex-poc5-test.json'), 'utf8');
+  assert.ok(bytes < 50000, 'Flex card over the 50 KB limit: ' + bytes);
+  assert.ok(flexJson.contents.hero.backgroundColor === '#06C755', 'Flex hero is not LINE green');
+  var footerUris = [];
+  flexJson.contents.footer.contents.forEach(function (c) {
+    if (c.action && c.action.uri) { footerUris.push(c.action.uri); }
+  });
+  assert.ok(footerUris.length >= 2, 'no footer URI button');
+  assert.ok(footerUris[0].indexOf('https://liff.line.me/2012800911-7BPP3dHp?episode=1&hotspot=shape-a') === 0,
+    'footer URI is not the test deep link: ' + footerUris[0]);
+  // GO BACK §5: every URI in the card must equal a buildDeepLink output.
+  assert.strictEqual(footerUris[0], RTtalk.buildDeepLink(1, 'shape-a', false));
+  assert.ok(footerUris.indexOf(RTtalk.buildDeepLink(1, null, true)) !== -1,
+    'no Talk back (?talkback=1) footer button: ' + footerUris.join(', '));
+  var postbacks = [];
+  flexJson.contents.footer.contents.forEach(function (c) {
+    if (c.action && c.action.type === 'postback') { postbacks.push(c.action.data); }
+  });
+  assert.ok(postbacks.indexOf('poc5-test=ping') !== -1, 'webhook-observable postback ping is gone');
+  var joined = JSON.stringify(flexJson);
+  ['Chofu', 'Miki', 'locker', 'tunnel'].forEach(function (w) {
+    assert.ok(joined.indexOf(w) === -1, 'scene content in the Flex card: ' + w);
+  });
+});
+
+/* ================= 14. Rich Menu (valid, 2500x1686, tiles 833+833+834) ================= */
+test('rich menu: valid JSON, 2500x1686, three tiles 833+833+834, full height, not selected', function () {
+  assert.strictEqual(richJson.size.width, 2500, 'rich menu width is not 2500');
+  assert.strictEqual(richJson.size.height, 1686, 'rich menu height is not 1686');
+  assert.strictEqual(richJson.areas.length, 3, 'expected exactly 3 tiles');
+  var widths = richJson.areas.map(function (a) { return a.bounds.width; });
+  assert.deepStrictEqual(widths, [833, 833, 834], 'tile widths are not 833+833+834: ' + widths);
+  assert.strictEqual(widths[0] + widths[1] + widths[2], 2500, 'tile widths do not sum to 2500');
+  assert.deepStrictEqual(richJson.areas.map(function (a) { return a.bounds.x; }), [0, 833, 1666]);
+  richJson.areas.forEach(function (a) {
+    assert.strictEqual(a.bounds.height, 1686, 'tile height is not 1686');
+    assert.strictEqual(a.bounds.y, 0, 'tile y is not 0');
+    assert.ok(a.action && a.action.type === 'uri', 'tile action is not a URI action');
+    assert.ok(a.action.uri.indexOf('https://liff.line.me/2012800911-7BPP3dHp') === 0, 'tile URI is not the LIFF URL');
+  });
+  // GO BACK §5: one deep-link source — every tile URI equals a
+  // buildDeepLink output; tile 3 is the ?talkback=1 landing.
+  assert.strictEqual(richJson.areas[0].action.uri, RTtalk.buildDeepLink(1, 'shape-a', false));
+  assert.strictEqual(richJson.areas[1].action.uri, RTtalk.buildDeepLink(1, 'shape-b', false));
+  assert.strictEqual(richJson.areas[2].action.uri, RTtalk.buildDeepLink(1, null, true));
+  assert.strictEqual(richJson.areas[2].action.label, 'Talk back');
+  // GO BACK §5: the menu image exists now (the POC-3 blocker).
+  assert.ok(fs.existsSync(path.join(APP, 'rich-menu-poc5-test.png')), 'rich menu image is missing');
+  var png = fs.readFileSync(path.join(APP, 'rich-menu-poc5-test.png'));
+  assert.strictEqual(png.readUInt32BE(16), 2500, 'rich menu image width is not 2500');
+  assert.strictEqual(png.readUInt32BE(20), 1686, 'rich menu image height is not 1686');
+  assert.ok(typeof richJson.chatBarText === 'string' && richJson.chatBarText.length > 0, 'chatBarText missing');
+  assert.strictEqual(richJson.selected, false, 'menu must not be selected by default');
+  var joined = JSON.stringify(richJson);
+  ['Chofu', 'Miki', 'locker', 'tunnel'].forEach(function (w) {
+    assert.ok(joined.indexOf(w) === -1, 'scene content in the Rich Menu: ' + w);
+  });
+});
+
+/* ================= 15. Tools register: named, prepared/held, licences noted ================= */
+test('tools: Tiled, inkjs, EasyStar, localForage, Pixelorama, Kenney, DotGothic16 named as prepared/held, MelonJS held not in build', function () {
+  ['Phaser', 'LIFF', 'Tiled', 'inkjs', 'EasyStar', 'localForage',
+   'Pixelorama', 'Kenney', 'DotGothic16', 'MelonJS'].forEach(function (name) {
+    assert.ok(toolsSrc.indexOf(name) !== -1, 'tool not named in TOOLS.md: ' + name);
+  });
+  assert.ok(toolsSrc.indexOf('HELD — not in build') !== -1, 'MelonJS held status not recorded');
+  ['MIT', 'Apache 2.0', 'SIL OFL 1.1', 'CC0', 'GPL-2.0'].forEach(function (lic) {
+    assert.ok(toolsSrc.indexOf(lic) !== -1, 'licence note missing in TOOLS.md: ' + lic);
+  });
+  assert.ok(toolsSrc.indexOf('PREPARED') !== -1, 'no PREPARED tools in TOOLS.md');
+  assert.ok(toolsSrc.indexOf('3.80.1') !== -1, 'Phaser version not recorded in TOOLS.md');
+  assert.ok(toolsSrc.indexOf('2.32.0') !== -1, 'LIFF SDK version not recorded in TOOLS.md');
+});
+
+/* ================= 16. GO BACK §1: share vs close ================= */
+test('goback-1: separate share/return status lines, no shared line, in-flight lock in code', function () {
+  assert.ok(indexSrc.indexOf('id="share-status"') !== -1, 'no separate share status line in the page');
+  assert.ok(indexSrc.indexOf('id="return-status"') !== -1, 'no separate return status line in the page');
+  assert.ok(indexSrc.indexOf('id="line-action-status"') === -1, 'shared Share/Return status line still in the page');
+  assert.ok(appSrc.indexOf('setActionLock(true)') !== -1, 'no lock set when an action starts');
+  assert.ok(appSrc.indexOf('setActionLock(false)') !== -1, 'no lock release when an action ends');
+  assert.ok(appSrc.indexOf("el.disabled = locked") !== -1, 'lock does not disable the buttons');
+  ['share-btn', 'return-btn', 'talk-send'].forEach(function (id) {
+    assert.ok(appSrc.indexOf("'" + id + "'") !== -1, 'lock does not cover button: ' + id);
+  });
+  assert.ok(appSrc.indexOf('if (inFlight) { return; }') !== -1, 'no in-flight guard on the handlers');
+});
+
+test('goback-1: close() never claims closed — close-requested wording, no confirmation claimed', function () {
+  assert.ok(liffSrc.indexOf("reason: 'close-requested'") !== -1, 'close() does not use close-requested');
+  assert.ok(liffSrc.indexOf("reason: 'closed'") === -1, 'close() still resolves reason closed');
+  assert.ok(liffSrc.indexOf('does not confirm') !== -1, 'close() does not say LINE gives no confirmation');
+  assert.ok(liffSrc.indexOf('Returning to chat.') === -1, 'close() still says "Returning to chat" as a fact');
+});
+
+test('goback-1: share() never claims shared — picker-closed wording; unavailable only after a real check', function () {
+  assert.ok(liffSrc.indexOf("reason: 'picker-closed'") !== -1, 'share() does not use picker-closed');
+  assert.ok(liffSrc.indexOf("message: 'Shared.") === -1, 'share() still claims "Shared"');
+  assert.ok(liffSrc.indexOf("reason: 'check-unavailable'") !== -1, 'no check-unavailable branch when isApiAvailable is missing');
+  assert.ok(liffSrc.indexOf('Could not check whether sharing is available') !== -1, 'missing-check message is gone');
+});
+
+test('goback-1: detection is transparent — getDetection reports isInClient, OS, context', function () {
+  assert.ok(typeof RTtalk.getDetection === 'function', 'RTtalk.getDetection is not a function');
+  var d = RTtalk.getDetection();
+  assert.ok('isInClient' in d && 'os' in d && 'contextType' in d && 'sdkPresent' in d, 'detection is missing a signal');
+  assert.ok(liffSrc.indexOf('getContext') !== -1, 'init does not read liff.getContext');
+  assert.ok(liffSrc.indexOf('getOS') !== -1, 'init does not read liff.getOS');
+});
+
+/* ================= 17. GO BACK §2: send vs share, scope, Keep Memo ================= */
+test('goback-2: chat_message.write named OPEN, claimed neither way — never enabled, never disabled', function () {
+  assert.strictEqual(RTtalk.SCOPE_STATUS, 'open — claimed neither way');
+  assert.ok(liffSrc.indexOf("SCOPE_STATUS = 'open — claimed neither way'") !== -1, 'scope status constant is gone');
+  assert.ok(typeof RTtalk.scopeNote === 'function', 'no scopeNote export');
+  assert.ok(RTtalk.scopeNote().indexOf('claimed neither way') !== -1, 'scope note does not say claimed neither way');
+  assert.ok(indexSrc.indexOf('id="talk-scope"') !== -1, 'talk sheet has no scope note element');
+  assert.ok(appSrc.indexOf('scopeNote') !== -1, 'app.js does not show the scope note');
+  // No code in this build claims the scope is enabled.
+  var code = [engineSrc, liffSrc, appSrc, indexSrc].join('\n');
+  assert.ok(code.indexOf('scope is enabled') === -1, 'code claims the scope is enabled');
+});
+
+test('goback-2: "Sent to the team" is gone; Keep Memo wording is IN the code', function () {
+  var code = [liffSrc, appSrc, indexSrc].join('\n');
+  assert.ok(code.indexOf('Sent to the team') === -1, '"Sent to the team" wording still shipped');
+  assert.ok(code.indexOf('they read every message') === -1, 'old success line still shipped');
+  assert.ok(liffSrc.indexOf("reason: 'sent-to-open-chat'") !== -1, 'send() does not use sent-to-open-chat');
+  assert.ok(liffSrc.indexOf('Sent to the chat you opened this from') !== -1, 'Keep Memo success wording is not in liff.js');
+  assert.ok(liffSrc.indexOf('If you opened this from Keep Memo') !== -1, 'Keep Memo warning is not in liff.js');
+  assert.ok(liffSrc.indexOf('your message will go to the team') === -1, 'state line still promises the team');
+  assert.ok(indexSrc.indexOf('If you opened this from Keep Memo') !== -1, 'talk sheet does not carry the Keep Memo note');
+});
+
+test('goback-2: share text clamped to 500 with the URL whole; textarea maxlength is 500', function () {
+  assert.ok(indexSrc.indexOf('maxlength="500"') !== -1, 'textarea maxlength is not 500');
+  assert.ok(indexSrc.indexOf('maxlength="600"') === -1, 'textarea still allows 600 characters');
+  var long = new Array(600).join('x');
+  var url = RTtalk.buildDeepLink(1, 'shape-a', false);
+  var c = RT.clampShareText(long, url);
+  assert.ok(c.text.length <= 500, 'clamped share text is over 500: ' + c.text.length);
+  assert.ok(c.text.indexOf(url) !== -1, 'clamp cut the deep-link URL');
+  assert.strictEqual(c.truncated, true);
+  var short = RT.clampShareText('hello', url);
+  assert.strictEqual(short.truncated, false);
+  assert.ok(short.text.indexOf(url) !== -1, 'short share text lost the URL');
+  assert.ok(liffSrc.indexOf('clampShareText') !== -1, 'share() does not clamp its text');
+});
+
+/* ================= 18. GO BACK §3: deep link / save / one namespace ================= */
+test('goback-3: three legacy namespaces migrate into the one namespace', function () {
+  store[RT.LEGACY_POC5_KEY] = JSON.stringify({ lastShape: 'shape-b', taps: 3, poster: 'playing', sound: 'on' });
+  store[RT.LEGACY_FOLLOWS_KEY] = JSON.stringify(['moment-a']);
+  store[RT.LEGACY_POC2_KEY] = JSON.stringify({ taps: 1, visits: 1 });
+  var r = RT.migrateLegacyStores();
+  assert.ok(r.migrated.indexOf(RT.LEGACY_POC5_KEY) !== -1, 'legacy POC-5 key did not migrate');
+  assert.ok(r.migrated.indexOf(RT.LEGACY_FOLLOWS_KEY) !== -1, 'legacy follows key did not migrate');
+  assert.ok(r.migrated.indexOf(RT.LEGACY_POC2_KEY) !== -1, 'legacy POC-2 key did not migrate');
+  assert.ok(!store[RT.LEGACY_POC5_KEY], 'legacy POC-5 key was not removed after migration');
+  assert.ok(!store[RT.LEGACY_FOLLOWS_KEY], 'legacy follows key was not removed after migration');
+  assert.ok(!store[RT.LEGACY_POC2_KEY], 'legacy POC-2 key was not removed after migration');
+  assert.strictEqual(RT.loadSave().lastShape, 'shape-b', 'migrated save did not land in the unified doc');
+  assert.deepStrictEqual(RT.loadFollows(), ['moment-a'], 'migrated follows did not land in the unified doc');
+  assert.strictEqual(RT.loadDoc().poc2.taps, 1, 'migrated POC-2 save did not land in the unified doc');
+  delete store[RT.SAVE_KEY];
+  RT.setSaveUser(null);
+});
+
+test('goback-3: migrateSave moves progress to the new key; newer save is kept, never overwritten', function () {
+  store['rising-together:v2'] = JSON.stringify({ version: 1, poc5: { lastShape: 'shape-c', taps: 5, poster: 'playing', sound: 'on', owner: 'device-shared' }, follows: [], poc2: null });
+  var m1 = RT.migrateSave('rising-together:v2', 'rising-together:v2:U9');
+  assert.strictEqual(m1.migrated, true, 'migration did not run: ' + m1.reason);
+  var doc = JSON.parse(store['rising-together:v2:U9']);
+  assert.strictEqual(doc.poc5.lastShape, 'shape-c', 'migrated save has the wrong shape');
+  assert.strictEqual(doc.poc5.taps, 5, 'migrated save lost taps');
+  store['rising-together:v2:U9'] = JSON.stringify({ version: 1, poc5: { lastShape: 'shape-a', taps: 9, poster: 'playing', sound: 'on', owner: 'line-user' }, follows: [], poc2: null });
+  var m2 = RT.migrateSave('rising-together:v2', 'rising-together:v2:U9');
+  assert.strictEqual(m2.migrated, false, 'migration overwrote a newer save');
+  assert.strictEqual(m2.reason, 'newer-save-kept');
+  delete store['rising-together:v2'];
+  delete store['rising-together:v2:U9'];
+  RT.setSaveUser(null);
+});
+
+test('goback-3: saveNow persists the in-memory save; owner is marked, never silently generic', function () {
+  RT.markSaveUnkeyed();
+  assert.strictEqual(RT.getSaveOwner(), 'device-shared');
+  var s = RT.getCurrentSave();
+  s.lastShape = 'shape-e';
+  s.taps = 4;
+  RT.saveNow();
+  assert.strictEqual(RT.loadSave().lastShape, 'shape-e', 'saveNow did not persist');
+  RT.markSaveKeyed();
+  assert.strictEqual(RT.getSaveOwner(), 'line-user');
+  delete store[RT.SAVE_KEY];
+  RT.setSaveUser(null);
+});
+
+test('goback-3: buildDeepLink is the one deep-link source; talkback param parses', function () {
+  assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-a', false), 'https://liff.line.me/2012800911-7BPP3dHp?episode=1&hotspot=shape-a');
+  assert.strictEqual(RTtalk.buildDeepLink(1, null, true), 'https://liff.line.me/2012800911-7BPP3dHp?episode=1&talkback=1');
+  assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-d', false), 'https://liff.line.me/2012800911-7BPP3dHp?episode=1', 'shape-d must not build a hotspot link');
+  assert.deepStrictEqual(RTtalk.parseQuery('?episode=1&talkback=1'), { episode: 1, hotspot: null, talkback: true });
+});
+
+/* ================= 19. GO BACK §4/§5: identity order, share preserves place ================= */
+test('goback-4: sequential identity — profile before friendship before game boot, in code order', function () {
+  var profileAt = appSrc.indexOf('getProfile()');
+  var friendAt = appSrc.indexOf('getFriendship()');
+  var bootAt = appSrc.indexOf('startGame(');
+  assert.ok(profileAt !== -1 && friendAt !== -1 && bootAt !== -1, 'identity/boot calls not found');
+  assert.ok(profileAt < friendAt, 'getFriendship runs before getProfile');
+  assert.ok(friendAt < bootAt, 'game boots before the friendship call');
+  assert.ok(appSrc.indexOf('setSaveUser') < bootAt, 'save key is set after the game boots');
+});
+
+test('goback-5: share preserves the place — arrival hotspot is kept when nothing was tapped', function () {
+  delete store[RT.SAVE_KEY];
+  RT.setSaveUser(null);
+  RT.setArrivalHotspot('shape-b');
+  assert.strictEqual(RT.getCurrentHotspot(), 'shape-b', 'arrival hotspot was not kept for Share');
+  var s = RT.getCurrentSave();
+  s.lastShape = 'shape-c';
+  RT.saveNow();
+  assert.strictEqual(RT.getCurrentHotspot(), 'shape-c', 'tapped shape did not win over the arrival hotspot');
+  assert.strictEqual(RT.shareLineFor('shape-c'), 'Shape C — a triangle.', 'share line is not tied to the current piece');
+  assert.strictEqual(RT.shareLineFor('shape-e'), 'Shape E — a ring.');
+  delete store[RT.SAVE_KEY];
+  RT.setSaveUser(null);
+});
+
+/* ================= 20. GO BACK §7: camera zoom, live-height layout ================= */
+test('goback-7: camera zoom fills the width; label Y comes from the live height, never 844', function () {
+  assert.strictEqual(RT.zoomFor(390), 1);
+  assert.strictEqual(RT.zoomFor(780), 2, 'a 780-wide viewport must zoom the 390 world 2x');
+  assert.strictEqual(RT.zoomFor(430), 430 / 390);
+  assert.strictEqual(RT.zoomFor(null), 1);
+  assert.strictEqual(RT.WORLD_W, 390);
+  // Label sits 30 screen px above the bottom of the LIVE height.
+  assert.strictEqual(RT.labelYFor(844, 1), 814);
+  assert.strictEqual(RT.labelYFor(700, 1), 670, 'label Y still uses a stale 844 height');
+  assert.strictEqual(RT.labelYFor(844, 2), 407, 'label Y does not divide by the zoom');
+  assert.ok(engineSrc.indexOf('setZoom') !== -1, 'no camera setZoom in the engine');
+  assert.ok(engineSrc.indexOf('layoutScene') !== -1, 'no layoutScene in the engine');
+  assert.ok(engineSrc.indexOf('VIEW_H') === -1, 'stale VIEW_H still in the engine');
+  assert.ok(engineSrc.indexOf('844') === -1 || engineSrc.indexOf('h = 844') !== -1, 'a stale 844 layout remains outside the gameSizeFor fallback');
+  var cfg = engineSrc.match(/new Phaser\.Game\(\{[\s\S]*?\n    \}\);/);
+  assert.ok(cfg && cfg[0].indexOf('Scale.FIT') === -1, 'Scale.FIT is back in the game config');
+});
+
+test('goback-7: resize re-lays out the scene from the live size', function () {
+  assert.ok(engineSrc.indexOf('layoutScene(activeScene)') !== -1, 'resize handler does not re-lay out the scene');
+});
+
+/* ================= 21. GO BACK §8/§9: autoplay probe, reduced motion, 44px ================= */
+atest('goback-9: muted-autoplay probe never passes without a real src', async function () {
+  var noSrc = await RT.probeMutedAutoplay({ play: function () { return Promise.resolve(); } });
+  assert.strictEqual(noSrc.result, 'no-src', 'a src-less video passed the probe');
+  var noVideo = await RT.probeMutedAutoplay(null);
+  assert.strictEqual(noVideo.result, 'no-video');
+  var real = await RT.probeMutedAutoplay({
+    src: 'vendor/silent-1s.mp4', currentSrc: 'vendor/silent-1s.mp4',
+    play: function () { return Promise.resolve(); }
+  });
+  assert.strictEqual(real.result, 'pass', 'a real-src resolving play() did not pass');
+  var blocked = await RT.probeMutedAutoplay({
+    src: 'vendor/silent-1s.mp4', currentSrc: 'vendor/silent-1s.mp4',
+    play: function () { return Promise.reject({ name: 'NotAllowedError' }); }
+  });
+  assert.strictEqual(blocked.result, 'blocked');
+  assert.ok(fs.existsSync(path.join(APP, 'vendor/silent-1s.mp4')), 'real probe video is missing');
+  var buf = fs.readFileSync(path.join(APP, 'vendor/silent-1s.mp4'));
+  assert.ok(buf.length > 1000, 'probe video is implausibly small: ' + buf.length);
+  assert.ok(buf.slice(4, 8).toString() === 'ftyp', 'probe video is not an MP4 (no ftyp box)');
+  assert.ok(indexSrc.indexOf('vendor/silent-1s.mp4') !== -1, 'page does not reference the real probe video');
+  assert.ok(indexSrc.indexOf('id="probe-video"') !== -1, 'no probe video element in the page');
+});
+
+test('goback-9: How-to button is 44px; reduced-motion rule exists in CSS and code', function () {
+  assert.ok(stylesSrc.indexOf('width: 44px') !== -1, 'How-to button is not 44px wide');
+  assert.ok(stylesSrc.indexOf('height: 44px') !== -1, 'How-to button is not 44px tall');
+  assert.ok(stylesSrc.indexOf('width: 28px') === -1, '28px How-to button still in styles');
+  assert.ok(stylesSrc.indexOf('prefers-reduced-motion') !== -1, 'no prefers-reduced-motion rule in styles.css');
+  assert.ok(stylesSrc.indexOf('animation: none') !== -1, 'reduced-motion rule does not disable animation');
+  assert.ok(typeof RT.prefersReducedMotion === 'function', 'no prefersReducedMotion export');
+  assert.strictEqual(RT.prefersReducedMotion(), false, 'reduced motion must be false where matchMedia is absent (Node)');
+});
+
+/* ================= 22. GO BACK §6: webhook stub — reply-first, dedup, P-17 ================= */
+test('goback-6: signature verifies with HMAC-SHA256 and rejects a bad signature', function () {
+  var body = JSON.stringify({ events: [] });
+  var sig = RTwebhook.signBody(body, 'secret-123');
+  assert.strictEqual(RTwebhook.verifySignature(body, sig, 'secret-123'), true);
+  assert.strictEqual(RTwebhook.verifySignature(body, sig, 'wrong-secret'), false);
+  assert.strictEqual(RTwebhook.verifySignature(body, 'not-a-signature', 'secret-123'), false);
+  assert.strictEqual(RTwebhook.verifySignature(body, null, 'secret-123'), false);
+});
+
+test('goback-6: reply-first then store-after; a duplicate never re-replies or re-stores', function () {
+  var storeW = RTwebhook.createStore();
+  var replies = [];
+  var stored = [];
+  var fns = {
+    nowMs: function () { return 1000000; },
+    replyFn: function (token, messages, key) { replies.push({ token: token, messages: messages, key: key }); },
+    storeFn: function (record) { stored.push(record); },
+    salt: 'test-salt'
+  };
+  var ev = { id: 'ev-1', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-1', timestamp: 999000, userId: 'U1' };
+  var r1 = RTwebhook.handleEvent(ev, storeW, fns);
+  assert.strictEqual(r1.action, 'handled');
+  assert.strictEqual(replies.length, 1, 'reply was not sent first');
+  assert.strictEqual(stored.length, 1, 'record was not stored after the reply');
+  assert.ok(r1.steps[0].indexOf('reply-first') === 0, 'first step is not the reply: ' + r1.steps[0]);
+  assert.ok(r1.retryKey, 'no X-Line-Retry-Key on the outbound send');
+  assert.strictEqual(r1.record.hashedUserId, RTwebhook.hashUserId('U1', 'test-salt'));
+  assert.ok(!('userId' in r1.record) || r1.record.userId === undefined, 'raw user id leaked into the record');
+  var r2 = RTwebhook.handleEvent(ev, storeW, fns);
+  assert.strictEqual(r2.action, 'duplicate');
+  assert.strictEqual(replies.length, 1, 'duplicate re-replied');
+  assert.strictEqual(stored.length, 1, 'duplicate re-stored');
+  // Single-use token: a second event reusing the token never replies.
+  var r3 = RTwebhook.handleEvent({ id: 'ev-2', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-1', timestamp: 999500, userId: 'U1' }, storeW, fns);
+  assert.strictEqual(r3.action, 'token-unusable');
+  assert.strictEqual(replies.length, 1, 'a reused replyToken replied again');
+  // Expired token (~60 s): no reply.
+  var r4 = RTwebhook.handleEvent({ id: 'ev-3', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-2', timestamp: 900000, userId: 'U1' }, storeW, fns);
+  assert.strictEqual(r4.action, 'token-unusable');
+  assert.strictEqual(replies.length, 1, 'an expired replyToken replied');
+});
+
+test('goback-6: unrecognised text never auto-replies; broadcast has no replyToken and costs recipients x messages', function () {
+  var storeW = RTwebhook.createStore();
+  var replies = [];
+  var fns = { nowMs: function () { return 1000000; }, replyFn: function () { replies.push(1); }, storeFn: function () { } };
+  var r = RTwebhook.handleEvent({ id: 'ev-9', type: 'message', text: 'hello there', replyToken: 'tok-9', timestamp: 999000, userId: 'U2' }, storeW, fns);
+  assert.strictEqual(r.action, 'passthrough');
+  assert.strictEqual(replies.length, 0, 'unrecognised text auto-replied');
+  var b = RTwebhook.planBroadcast(500, 1, 0);
+  assert.strictEqual(b.allowed, true);
+  assert.strictEqual(b.cost, 500, 'broadcast cost is not recipients x message objects');
+  var b2 = RTwebhook.planBroadcast(500, 1, 1);
+  assert.strictEqual(b2.allowed, false, 'a second broadcast in the same month was allowed');
+  assert.strictEqual(b2.reason, 'monthly-cap');
+});
+
+test('goback-6: P-17 stub — audiences come only from measured events; no events, no audience', function () {
+  var log = RTwebhook.createEventLog();
+  assert.deepStrictEqual(RTwebhook.audienceFor(log, 'opened-shape-a'), [], 'an empty event log built an audience');
+  RTwebhook.recordEvent(log, 'hash-1', 'opened-shape-a', '2026-11-29T00:00:00.000Z');
+  RTwebhook.recordEvent(log, 'hash-2', 'opened-shape-a', '2026-11-29T00:00:00.000Z');
+  RTwebhook.recordEvent(log, 'hash-1', 'opened-shape-b', '2026-11-29T00:00:00.000Z');
+  assert.deepStrictEqual(RTwebhook.audienceFor(log, 'opened-shape-a').sort(), ['hash-1', 'hash-2']);
+  assert.deepStrictEqual(RTwebhook.audienceFor(log, 'opened-shape-b'), ['hash-1']);
+  assert.strictEqual(RTwebhook.recordEvent(log, '', 'opened-shape-a'), false, 'an event with no hashed id was recorded');
+});
+
+/* ================= 23. GO BACK §10: feed opens, daily gate, monthly cap ================= */
+test('goback-10: openMoment opens a deep link — never a placeholder', function () {
+  var opened = RTfeed.openMoment(RTfeed.MOMENTS, 'moment-a', '2026-11-29');
+  assert.strictEqual(opened.ok, true);
+  assert.deepStrictEqual(opened.deepLink, { episode: 1, hotspot: 'shape-a', talkback: false });
+  assert.ok(opened.status !== 'placeholder', 'openMoment still returns a placeholder');
+  assert.strictEqual(RTfeed.openMoment(RTfeed.MOMENTS, 'nope', '2026-11-29').reason, 'unknown-moment');
+  var early = RTfeed.openMoment(RTfeed.MOMENTS, 'moment-c', '2026-11-29');
+  assert.strictEqual(early.ok, false);
+  assert.strictEqual(early.reason, 'not-yet');
+  assert.strictEqual(early.availableOn, '2026-12-01');
+  assert.ok(indexSrc.indexOf('data-moment="moment-a"') !== -1, 'Today strip does not wire moment-a');
+  assert.ok(indexSrc.indexOf('id="feed-status"') !== -1, 'no feed status line in the page');
+  assert.ok(fs.existsSync(path.join(APP, 'js/feed.js')), 'feed.js is missing');
+});
+
+test('goback-10: daily pull gate vs monthly push cap are separate rules', function () {
+  assert.deepStrictEqual(RTfeed.availableMoments(RTfeed.MOMENTS, '2026-11-29').map(function (m) { return m.id; }), ['moment-a']);
+  assert.deepStrictEqual(RTfeed.availableMoments(RTfeed.MOMENTS, '2026-12-01').map(function (m) { return m.id; }), ['moment-a', 'moment-b', 'moment-c']);
+  assert.strictEqual(RTfeed.nextMomentDate(RTfeed.MOMENTS, '2026-11-29'), '2026-11-30');
+  assert.strictEqual(RTfeed.nextMomentDate(RTfeed.MOMENTS, '2026-12-01'), null);
+  assert.strictEqual(RTfeed.broadcastAllowed(null, '2026-11-29').allowed, true);
+  assert.strictEqual(RTfeed.broadcastAllowed('2026-11-05', '2026-11-29').allowed, false, 'monthly broadcast cap not enforced');
+  assert.strictEqual(RTfeed.broadcastAllowed('2026-10-05', '2026-11-29').allowed, true);
+  assert.ok(RTfeed.BROADCAST_CAP.indexOf('one broadcast per calendar month') !== -1, 'broadcast cap wording is gone');
+});
+
+test('goback-10: jumpToShape opens a feed moment in the shell and saves it', function () {
+  delete store[RT.SAVE_KEY];
+  RT.setSaveUser(null);
+  var r = RT.jumpToShape('shape-b');
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(RT.loadSave().lastShape, 'shape-b', 'jumpToShape did not save');
+  assert.strictEqual(RT.jumpToShape('shape-z').ok, false, 'an unknown shape jumped');
+  delete store[RT.SAVE_KEY];
+  RT.setSaveUser(null);
+});
+
+test('goback-10: follows live in the one namespace, migrated from the POC-1 key', function () {
+  var mem = {
+    data: {},
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(this.data, k) ? this.data[k] : null; },
+    setItem: function (k, v) { this.data[k] = String(v); },
+    removeItem: function (k) { delete this.data[k]; }
+  };
+  mem.setItem(RTfeed.LEGACY_FOLLOWS_KEY, JSON.stringify(['moment-a']));
+  assert.deepStrictEqual(RTfeed.loadFollows(mem), ['moment-a']);
+  assert.ok(!mem.data[RTfeed.LEGACY_FOLLOWS_KEY], 'legacy follows key was not removed after migration');
+  assert.deepStrictEqual(RTfeed.toggleFollow(['moment-a'], 'moment-b'), ['moment-a', 'moment-b']);
+  assert.deepStrictEqual(RTfeed.toggleFollow(['moment-a', 'moment-b'], 'moment-a'), ['moment-b']);
+});
+
+/* ================= 24. GO BACK: no-shipped-wording sweep ================= */
+test('goback-sweep: no shipped "Sent to the team", no "Shared", no "Returning to chat" as fact, no 600-char textarea', function () {
+  var code = [engineSrc, liffSrc, appSrc, indexSrc, stylesSrc].join('\n');
+  assert.ok(code.indexOf('Sent to the team') === -1, '"Sent to the team" still shipped');
+  assert.ok(code.indexOf('maxlength="600"') === -1, '600-char textarea still shipped');
+  assert.ok(code.indexOf('id="line-action-status"') === -1, 'shared status line still shipped');
+});
+
+/* ================= 25. POC-9: poster layer + test-figures strip ================= */
+test('poc9: poster constants, figures list (7, unnamed, tones MST-02 to MST-10), cover scale', function () {
+  assert.strictEqual(RT.POSTER_ALLEY, 'img/poc9-test-poster-alley.webp');
+  assert.strictEqual(RT.SCENE_POSTER, 'img/poc9-test-main-on-street.webp');
+  assert.strictEqual(RT.POSTER_SCRIM_ALPHA, 0.35);
+  assert.strictEqual(RT.TEST_FIGURES.length, 7, 'expected seven test figures in the strip');
+  assert.deepStrictEqual(RT.TEST_FIGURES.map(function (f) { return f.tone; }),
+    ['MST-08 approx.', 'MST-08 approx.', 'MST-08 approx.', 'MST-02', 'MST-04', 'MST-07', 'MST-10']);
+  RT.TEST_FIGURES.forEach(function (f) {
+    assert.ok(f.file.indexOf('img/') === 0, 'figure file is not under img/: ' + f.file);
+    assert.ok(fs.existsSync(path.join(APP, f.file)), 'figure file missing: ' + f.file);
+    assert.ok(!f.name, 'a figure has a name — figures are unnamed: ' + f.file);
+  });
+  // Cover scale over the 390 x 640 world: larger axis wins, no stretch.
+  assert.strictEqual(RT.posterScaleFor(1920, 1280), 0.5, '1920x1280 art must scale 0.5 to cover 390x640');
+  assert.strictEqual(RT.posterScaleFor(1120, 2240), 390 / 1120);
+  assert.strictEqual(RT.posterScaleFor(0, 100), 0);
+  assert.strictEqual(RT.posterScaleFor('wide', 100), 0);
+  assert.strictEqual(RT.posterScaleFor(390, 640), 1);
+});
+
+test('poc9: every image file is a real WebP (RIFF/WEBP header), non-empty, no zero-byte art', function () {
+  var files = ['img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
+    'img/poc9-test-character-streetwear.webp', 'img/poc9-test-emotion-strip.webp',
+    'img/poc9-test-figure-mst02-jp-young-man.webp',
+    'img/poc9-test-figure-mst04-jp-young-woman.webp',
+    'img/poc9-test-figure-mst07-mixed.webp',
+    'img/poc9-test-figure-mst10.webp'];
+  files.forEach(function (p) {
+    var buf = fs.readFileSync(path.join(APP, p));
+    assert.ok(buf.length > 100000, p + ' is implausibly small: ' + buf.length);
+    assert.strictEqual(buf.slice(0, 4).toString(), 'RIFF', p + ' is not a RIFF file');
+    assert.strictEqual(buf.slice(8, 12).toString(), 'WEBP', p + ' is not a WebP file');
+  });
+});
+
+test('poc9: scene loads the poster art behind the shapes, under a scrim, and never blocks taps', function () {
+  var code = stripComments(engineSrc);
+  assert.ok(code.indexOf("this.load.image('poc9-main', SCENE_POSTER)") !== -1, 'TestScene does not preload the main-on-street art');
+  assert.ok(code.indexOf("this.textures.exists('poc9-main')") !== -1, 'no guard for a missing poster texture — a failed load must still boot the shapes');
+  assert.ok(code.indexOf('posterScaleFor(tex.width, tex.height)') !== -1, 'poster is not cover-scaled from its real size');
+  assert.ok(code.indexOf('POSTER_SCRIM_ALPHA') !== -1, 'no scrim over the poster art — white shapes would be unreadable over the art');
+  assert.ok(code.indexOf('WORLD_W / 2, WORLD_H / 2') !== -1, 'poster is not centred on the world');
+  // The poster is drawn in create BEFORE the shapes (redrawShapes):
+  // the shapes stay on top and tappable.
+  var createBlock = code.match(/TestScene\.prototype\.create = function \(\) \{[\s\S]*?\n    \};/);
+  assert.ok(createBlock, 'TestScene create not found');
+  var posterAt = createBlock[0].indexOf("add.image(WORLD_W / 2, WORLD_H / 2, 'poc9-main')");
+  var shapesAt = createBlock[0].indexOf('redrawShapes()');
+  assert.ok(posterAt !== -1 && shapesAt !== -1, 'poster or shapes draw missing from create');
+  assert.ok(posterAt < shapesAt, 'poster is drawn after the shapes — it would cover them');
+  // Tap hit-testing is still coordinate-based, not object-based.
+  assert.ok(code.indexOf('shapeAt(pointer.worldX, pointer.worldY)') !== -1, 'tap hit-testing is no longer coordinate-based');
+  assert.strictEqual(RT.TEST_SHAPES.length, 5, 'POC-9 must keep exactly five tappable shapes');
+});
+
+test('poc9: HTML poster uses the alley art; figures strip lists the same 7 figures as the engine', function () {
+  assert.ok(stylesSrc.indexOf('url("img/poc9-test-poster-alley.webp")') !== -1, 'poster CSS does not use the alley art');
+  assert.ok(stylesSrc.indexOf('.figures-strip') !== -1, 'no figures-strip styling');
+  assert.ok(stylesSrc.indexOf('overflow-x: auto') !== -1, 'figures strip does not scroll horizontally');
+  assert.ok(indexSrc.indexOf('id="figures-strip"') !== -1, 'no figures strip in the page');
+  assert.ok(indexSrc.indexOf('Community review M-09 is blank') !== -1, 'M-09 blank gap is not stated in the page');
+  var strip = indexSrc.match(/<div id="figures-strip"[\s\S]*?<\/div>/);
+  assert.ok(strip, 'figures strip block not found');
+  var srcs = [];
+  var re = /<img src="([^"]+)"[^>]*>/g;
+  var m;
+  while ((m = re.exec(strip[0])) !== null) { srcs.push(m[1]); }
+  assert.strictEqual(srcs.length, 7, 'figures strip must show 7 figures, found ' + srcs.length);
+  assert.deepStrictEqual(srcs.sort(), RT.TEST_FIGURES.map(function (f) { return f.file; }).sort(),
+    'figures strip and engine TEST_FIGURES disagree on the figure list');
+  assert.ok(strip[0].indexOf('<figcaption>Test figure — MST-02</figcaption>') !== -1, 'MST-02 figure caption missing');
+  assert.ok(strip[0].indexOf('<figcaption>Test figure — MST-10</figcaption>') !== -1, 'MST-10 figure caption missing');
+});
+
+test('poc9: poster art is a layer only — no new scene, no story, no names in code or page', function () {
+  var code = [engineSrc, liffSrc, appSrc, indexSrc, stylesSrc,
+    read('flex-poc5-test.json'), read('rich-menu-poc5-test.json')
+  ].map(stripComments).join('\n');
+  // The POC-9 additions must not smuggle in scene content: the same
+  // banned list as the POC-5 clean test, plus the figure files must
+  // not carry a name.
+  ['Chofu', 'locker', 'tunnel', 'mission', 'district', 'field',
+   'Soma', 'Tokyo', 'job', 'Miki', 'Jiro', 'Aya'
+  ].forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, 'scene content in the POC-9 build: ' + w);
+  });
+  assert.ok(indexSrc.indexOf('TEST — shell only') !== -1, 'page lost its TEST label');
+  assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
+});
+
+/* ================= summary ================= */
+(async function () {
+  for (var i = 0; i < pendingAsync.length; i++) {
+    var t = pendingAsync[i];
+    try {
+      await t.fn();
+      passed += 1;
+      console.log('PASS  ' + t.name);
+    } catch (e) {
+      failed += 1;
+      failures.push(t.name + ': ' + e.message);
+      console.log('FAIL  ' + t.name + ' — ' + e.message);
+    }
+  }
+  console.log('\n' + passed + ' passed, ' + failed + ' failed, ' + (passed + failed) + ' total.');
+  if (failed > 0) {
+    console.log('Failures:');
+    failures.forEach(function (f) { console.log(' - ' + f); });
+    process.exit(1);
+  }
+})();

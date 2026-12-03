@@ -18,6 +18,7 @@
 <script defer src="js/surfaces.js"></script>
 <script defer src="js/gaps.js"></script>
 <script defer src="js/welcome.js"></script>
+<script defer src="js/halfcard.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -46,6 +47,7 @@
     <button id="surfaces-open" type="button">Surfaces</button>
     <button id="gaps-open" type="button">Between visits</button>
     <button id="welcome-open" type="button">Welcome</button>
+    <button id="halfcard-open" type="button">Half-card</button>
     <p id="feed-status" class="feed-status" role="status"></p>
   </div>
 
@@ -265,6 +267,50 @@
   <p id="welcome-commitment" class="sheet-note">Nothing here is a commitment, a partnership, or an offer — this is a test view only.</p>
   <p id="welcome-no-send" class="sheet-note">Nothing is sent from this screen — no push, no broadcast, no notification, no message. Everything here stays inside this test app.</p>
   <button id="welcome-close" class="sheet-close" type="button">Close</button>
+</div>
+
+<!-- Half-card screen (Spinoff Agenda item 1, 2026-12-03): a
+     half-height sheet over chat, in two sizes — Tall about 75%,
+     Compact about 50% — with a 45-second tap-in-order run inside
+     and a preview card after it. Tools only, generic test only:
+     no place, no person, no scene, no story. The sheet sizes are
+     a preview: in this test shell there is no real LINE chat above
+     the sheet, and the sheet says so. The preview card is NOT sent. -->
+<div id="halfcard-sheet" class="sheet halfcard-tall" hidden>
+  <h2>Half-card — TEST</h2>
+  <p class="line-explainer">A half-height sheet over chat, in two sizes. Tap shapes in order inside 45 seconds, then see the preview card.</p>
+  <p class="sheet-note">Preview of the sheet sizes — in this test shell there is no real LINE chat above the sheet. In LINE the chat stays visible above it; here there is no chat above it, and this does not claim there is.</p>
+  <p id="halfcard-resume" class="status" role="status"></p>
+  <h3>Sheet size</h3>
+  <p id="halfcard-mode-line" class="status" role="status">Sheet size: Tall — about 75% of the screen.</p>
+  <button type="button" data-halfcard-mode="tall" aria-pressed="true">Tall — about 75%</button>
+  <button type="button" data-halfcard-mode="compact" aria-pressed="false">Compact — about 50%</button>
+  <h3>Tap in order</h3>
+  <p id="halfcard-title-line" class="status" role="status"></p>
+  <p id="halfcard-timer" class="status" role="status"></p>
+  <p id="halfcard-progress" class="status" role="status"></p>
+  <div class="halfcard-steps">
+    <button type="button" data-halfcard-step="A">Shape A</button>
+    <button type="button" data-halfcard-step="B">Shape B</button>
+    <button type="button" data-halfcard-step="C">Shape C</button>
+    <button type="button" data-halfcard-step="D">Shape D</button>
+    <button type="button" data-halfcard-step="E">Shape E</button>
+  </div>
+  <div id="halfcard-done" hidden>
+    <h3>What happened</h3>
+    <p id="halfcard-result" class="status" role="status"></p>
+    <div id="halfcard-flex-preview" class="flex-preview"></div>
+    <p class="sheet-note">Nothing is sent from this sheet — no push, no broadcast, no notification, no message. The consequence card above is a preview only, NOT sent.</p>
+    <button id="halfcard-share" type="button">Share</button>
+    <button id="halfcard-talk" type="button">Talk back</button>
+    <button id="halfcard-return" type="button">Return to chat</button>
+    <p id="halfcard-action-status" class="status" role="status"></p>
+  </div>
+  <div id="halfcard-timeout" hidden>
+    <p class="status" role="status">Time ran out — the 45 seconds ended before Shape E. Try again.</p>
+    <button id="halfcard-restart" type="button">Try again</button>
+  </div>
+  <button id="halfcard-close" class="sheet-close" type="button">Close</button>
 </div>
 
 <!-- How-to sheet: first-tap guidance, opened from the "?" button. -->

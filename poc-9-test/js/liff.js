@@ -53,8 +53,8 @@
   'use strict';
 
   // Rising Together LIFF app (LINE Login channel 2012800911).
-  var LIFF_ID = '2012800911-7BPP3dHp';
-  var LIFF_URL = 'https://liff.line.me/2012800911-7BPP3dHp';
+  var LIFF_ID = '2012800911-VpZqOIqB';
+  var LIFF_URL = 'https://liff.line.me/2012800911-VpZqOIqB';
 
   // chat_message.write scope: OPEN, claimed neither way. Console
   // record 2026-11-25 says enabled; line-legacy pack 2026-11-26 says

@@ -6,7 +6,7 @@
  *   behind the five shapes, under a translucent scrim so the shapes
  *   stay legible and tappable;
  * - a test-figures strip (HTML, in the How-to sheet) listing the
- *   thirteen test figures, unnamed, with skin-tone labels only.
+ *   fifteen test figures, unnamed, with skin-tone labels only.
  * No scene content was added: no place, no person, no name, no
  * locker, no tunnel, no field, no job, no mission, no district.
  * The five generic shapes are unchanged and still tappable; tap
@@ -108,11 +108,16 @@
   var SCENE_POSTER = 'img/poc9-test-main-on-street.webp';
   var POSTER_SCRIM_ALPHA = 0.35;
 
-  // Test figures strip: the thirteen anime test figures in this build.
+  // Test figures strip: the fifteen anime test figures in this build.
   // Unnamed; the only label is the skin-tone band (Monk scale).
   // The three POC-9 originals show one tone, warm deep-brown skin
-  // (MST-08 approx., not measured). The ten tone figures cover the
-  // full range MST-01 to MST-10, one per tone, in this anime style:
+  // (MST-08 approx., not measured). The two Phase 2 Path 2 figures
+  // (actual build, 2026-12-03) show the same Path 2 test figure, a
+  // young Japanese man, light skin (MST-03 approx., not measured):
+  // the separate Path 2 character image and its five-face emotion
+  // strip, the two images not made in POC-8. The ten tone figures
+  // cover the full range MST-01 to MST-10, one per tone, in this
+  // anime style:
   // Japanese (MST-01 to MST-04), mixed Japanese and other heritage
   // (MST-05, MST-07, MST-08), other heritage (MST-06, MST-09,
   // MST-10), per Carl's balance rule (2026-12-03). No figure is a
@@ -123,6 +128,8 @@
     { file: 'img/poc9-test-character-streetwear.webp', tone: 'MST-08 approx.', origin: 'poc-9 original' },
     { file: 'img/poc9-test-emotion-strip.webp', tone: 'MST-08 approx.', origin: 'poc-9 original' },
     { file: 'img/poc9-test-main-on-street.webp', tone: 'MST-08 approx.', origin: 'poc-9 original' },
+    { file: 'img/poc9-test-path2-character.webp', tone: 'MST-03 approx.', origin: 'actual build, Phase 2 2026-12-03' },
+    { file: 'img/poc9-test-path2-emotion-strip.webp', tone: 'MST-03 approx.', origin: 'actual build, Phase 2 2026-12-03' },
     { file: 'img/poc9-test-figure-mst01.webp', tone: 'MST-01', origin: 'actual build, new 2026-12-03' },
     { file: 'img/poc9-test-figure-mst02-jp-young-man.webp', tone: 'MST-02', origin: 'poc-9 test, new' },
     { file: 'img/poc9-test-figure-mst03.webp', tone: 'MST-03', origin: 'actual build, new 2026-12-03' },

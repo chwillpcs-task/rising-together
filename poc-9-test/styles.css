@@ -486,3 +486,21 @@ body {
 #mood-talk, #mood-return { color: #111; background: #f3f4f6; }
 #mood-share:disabled, #mood-talk:disabled, #mood-return:disabled { background: #9ca3af; color: #fff; }
 #mood-restart { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }
+/* Stickers / emoji screen (Spinoff Agenda item 4, 2026-12-03):
+ * eight test stickers, zero-cost built-in first. A picker grid,
+ * a preview box, and an attached preview. No new colour —
+ * Shenmue warmth cedar for the preview border, LINE green for
+ * the actions, grey for Close, as elsewhere in this shell. */
+.sticker-picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.sticker-picker button { flex: 1 1 45%; padding: 10px 12px; font: inherit; font-size: 15px; color: #111; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 20px; cursor: pointer; }
+.sticker-picker button[aria-pressed="true"] { color: #fff; background: #06C755; border-color: #06C755; }
+.sticker-preview { margin: 8px 0; padding: 12px; border: 2px solid #8A6B4F; border-radius: 12px; text-align: center; }
+.sticker-preview img { max-width: 160px; width: 100%; height: auto; border-radius: 12px; }
+#sticker-preview-mark { display: block; font-size: 64px; line-height: 1.2; }
+#sticker-attached { margin: 8px 0; padding: 12px; border: 2px solid #8A6B4F; border-radius: 12px; }
+#sticker-attach { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }
+#sticker-attach:disabled { background: #9ca3af; color: #fff; cursor: default; }
+#sticker-share, #sticker-talk, #sticker-return { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; border: 0; border-radius: 20px; cursor: pointer; }
+#sticker-share { color: #fff; background: #06C755; }
+#sticker-talk, #sticker-return { color: #111; background: #f3f4f6; }
+#sticker-share:disabled, #sticker-talk:disabled, #sticker-return:disabled { background: #9ca3af; color: #fff; }

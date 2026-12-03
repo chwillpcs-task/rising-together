@@ -309,7 +309,7 @@ test('resume: save round-trips through the ONE namespace, keyed per visitor when
   assert.strictEqual(RT.saveKeyFor(null), 'rising-together:v2');
   assert.strictEqual(RT.saveKeyFor('U123'), 'rising-together:v2:U123');
   var save = RT.defaultSave();
-  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared' });
+  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null });
   save.lastShape = 'shape-c';
   save.taps = 2;
   RT.writeSave(save);
@@ -1027,6 +1027,144 @@ test('stage2-fix-3: label never sits on a shape — floor below the bottom shape
   assert.strictEqual(RT.TEST_SHAPES.length, 5, 'shape count changed');
   assert.strictEqual(RT.shapeAt(80, 480), 'shape-d', 'shape D moved');
   assert.strictEqual(RT.shapeAt(260, 480), 'shape-e', 'shape E moved');
+});
+
+/* ================= 27. Stage 3: the Today feed screen ================= */
+test('stage3-1: Today screen in the page — sheet, explainer, three TEST cards newest first, Follow + Open per card', function () {
+  assert.ok(indexSrc.indexOf('id="today-open"') !== -1, 'no Today feed button in the strip');
+  assert.ok(indexSrc.indexOf('id="today-sheet"') !== -1, 'no Today sheet in the page');
+  assert.ok(indexSrc.indexOf('id="today-list"') !== -1, 'no Today list in the sheet');
+  assert.ok(indexSrc.indexOf('id="today-detail"') !== -1, 'no moment detail view in the sheet');
+  assert.ok(indexSrc.indexOf('id="today-resume"') !== -1, 'no resume line in the Today sheet');
+  assert.ok(indexSrc.indexOf('id="today-status"') !== -1, 'no status line in the Today sheet');
+  assert.ok(indexSrc.indexOf('A feed inside the app, not a tab in LINE') !== -1, 'filed one-line feed explainer is missing');
+  assert.ok(indexSrc.indexOf('id="today-detail-open"') !== -1, 'no Open in shell button in the moment detail');
+  assert.ok(indexSrc.indexOf('id="today-detail-share"') !== -1, 'no Share this moment button in the moment detail');
+  assert.ok(indexSrc.indexOf('id="today-detail-talk"') !== -1, 'no Talk back button in the moment detail');
+  assert.ok(indexSrc.indexOf('id="today-detail-back"') !== -1, 'no Back to the feed button in the moment detail');
+  assert.ok(indexSrc.indexOf('id="today-detail-status"') !== -1, 'no status line in the moment detail');
+  assert.ok(indexSrc.indexOf('id="today-close"') !== -1, 'no Close button on the Today sheet');
+  // Three cards, newest first in the DOM: C (2026-12-01), B, A.
+  var cards = [];
+  var re = /data-card="(moment-[abc])"/g;
+  var m;
+  while ((m = re.exec(indexSrc)) !== null) { cards.push(m[1]); }
+  assert.deepStrictEqual(cards, ['moment-c', 'moment-b', 'moment-a'], 'Today cards are not newest first: ' + cards);
+  ['moment-a', 'moment-b', 'moment-c'].forEach(function (id) {
+    assert.ok(indexSrc.indexOf('data-feed-moment="' + id + '"') !== -1, 'no Open button for ' + id);
+    assert.ok(indexSrc.indexOf('data-follow="' + id + '"') !== -1, 'no Follow button for ' + id);
+  });
+  // Every card is labelled TEST, and the detail says plainly that no
+  // scene is built behind the moment.
+  assert.strictEqual((indexSrc.match(/<p class="moment-test">TEST<\/p>/g) || []).length, 4, 'expected a TEST label on each of the 3 cards plus the detail');
+  assert.ok(indexSrc.indexOf('No scene is built behind this moment') !== -1, 'detail does not say plainly that no scene is built behind the moment');
+  assert.ok(stylesSrc.indexOf('.moment-card') !== -1, 'no moment-card styling');
+  assert.ok(stylesSrc.indexOf('.today-sheet') !== -1 || stylesSrc.indexOf('#today-detail') !== -1, 'no Today screen styling');
+});
+
+test('stage3-2: feed order — newest first, followed first within each group', function () {
+  assert.deepStrictEqual(RTfeed.orderFeedNewest(RTfeed.MOMENTS, []).map(function (m) { return m.id; }),
+    ['moment-c', 'moment-b', 'moment-a'], 'feed is not newest first');
+  assert.deepStrictEqual(RTfeed.orderFeedNewest(RTfeed.MOMENTS, ['moment-a']).map(function (m) { return m.id; }),
+    ['moment-a', 'moment-c', 'moment-b'], 'a followed moment did not come first');
+  assert.deepStrictEqual(RTfeed.orderFeedNewest(RTfeed.MOMENTS, ['moment-a', 'moment-c']).map(function (m) { return m.id; }),
+    ['moment-c', 'moment-a', 'moment-b'], 'followed moments are not newest first among themselves');
+  assert.deepStrictEqual(RTfeed.feedList(RTfeed.MOMENTS, [], '2026-11-29').map(function (m) { return m.id; }),
+    ['moment-a'], 'feed list on 2026-11-29 shows a moment that is not available yet');
+  assert.deepStrictEqual(RTfeed.feedList(RTfeed.MOMENTS, ['moment-a'], '2026-12-03').map(function (m) { return m.id; }),
+    ['moment-a', 'moment-c', 'moment-b'], 'feed list on 2026-12-03 is not followed-first, newest-first');
+  // The old ascending order is unchanged — Stage 3 adds, it does not rewrite.
+  assert.deepStrictEqual(RTfeed.orderFeed(RTfeed.MOMENTS, []).map(function (m) { return m.id; }),
+    ['moment-a', 'moment-b', 'moment-c']);
+});
+
+test('stage3-3: moment lookup — each shape names its moment, unknown is null', function () {
+  assert.strictEqual(RTfeed.momentForShape('shape-a').id, 'moment-a');
+  assert.strictEqual(RTfeed.momentForShape('shape-b').id, 'moment-b');
+  assert.strictEqual(RTfeed.momentForShape('shape-c').id, 'moment-c');
+  assert.strictEqual(RTfeed.momentForShape('shape-d'), null, 'shape D has no moment — only A–C are deep-linkable');
+  assert.strictEqual(RTfeed.momentForShape('shape-z'), null);
+  assert.strictEqual(RTfeed.momentForId('moment-b').shape, 'shape-b');
+  assert.strictEqual(RTfeed.momentForId('nope'), null);
+});
+
+test('stage3-4: moment deep link — ?moment= reads from one source only, unknown is null, never throws', function () {
+  assert.strictEqual(RTfeed.parseMomentParam('?episode=1&hotspot=shape-a&moment=moment-a', null), 'moment-a');
+  assert.strictEqual(RTfeed.parseMomentParam('', '?episode=1&hotspot=shape-b&moment=moment-b'), 'moment-b');
+  assert.strictEqual(RTfeed.parseMomentParam('?moment=moment-c', null), 'moment-c');
+  assert.strictEqual(RTfeed.parseMomentParam('?moment=nope', null), null, 'an unknown moment id parsed');
+  assert.strictEqual(RTfeed.parseMomentParam('', ''), null);
+  assert.strictEqual(RTfeed.parseMomentParam(null, null), null);
+  // Single source: the page query wins wholly — a query naming
+  // moment-a beats a state naming moment-b, never a merge.
+  assert.strictEqual(RTfeed.parseMomentParam('?moment=moment-a', '?moment=moment-b'), 'moment-a');
+  assert.doesNotThrow(function () {
+    RTfeed.parseMomentParam(undefined, undefined);
+    RTfeed.parseMomentParam(42, {});
+    RTfeed.parseMomentParam('?moment=%', null);
+  });
+  // The shared moment URL round-trips: buildDeepLink + &moment= parses back.
+  var url = RTtalk.buildDeepLink(1, 'shape-b', false) + '&moment=moment-b';
+  assert.strictEqual(url, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&hotspot=shape-b&moment=moment-b');
+  var q = url.slice(url.indexOf('?'));
+  assert.strictEqual(RTfeed.parseMomentParam(q, null), 'moment-b');
+  assert.deepStrictEqual(RTtalk.parseDeepLink(q, null), { episode: 1, hotspot: 'shape-b', talkback: false }, 'the moment param must not change the Stage 2 deep-link parse');
+});
+
+test('stage3-5: return/resume — lastMoment persists in the one save, resume line names it', function () {
+  assert.strictEqual(RT.setLastMoment('moment-b'), 'moment-b');
+  assert.strictEqual(RT.loadSave().lastMoment, 'moment-b', 'lastMoment did not survive the save round-trip');
+  assert.strictEqual(RTfeed.resumeMomentLine('moment-b'), 'Welcome back — last moment opened: TEST Shape B — a square.');
+  assert.strictEqual(RTfeed.resumeMomentLine('moment-c'), 'Welcome back — last moment opened: TEST Shape C — a triangle.');
+  assert.strictEqual(RTfeed.resumeMomentLine(null), null);
+  assert.strictEqual(RTfeed.resumeMomentLine('nope'), null);
+  assert.strictEqual(RT.setLastMoment(null), null);
+  assert.strictEqual(RT.loadSave().lastMoment, null, 'clearing lastMoment did not persist');
+  delete store[RT.SAVE_KEY];
+  RT.setSaveUser(null);
+});
+
+test('stage3-6: app wires the Today screen — open, follow, detail open/share/talk/back, boot moment landing', function () {
+  assert.ok(appSrc.indexOf('wireTodayFeed') !== -1, 'app.js does not wire the Today feed');
+  assert.ok(appSrc.indexOf('wireTodayFeed()') !== -1, 'Today feed is never wired on boot');
+  assert.ok(appSrc.indexOf('today-open') !== -1, 'Today feed open button is not wired');
+  assert.ok(appSrc.indexOf('today-detail-share') !== -1, 'moment Share button is not wired');
+  assert.ok(appSrc.indexOf('today-detail-talk') !== -1, 'moment Talk back button is not wired');
+  assert.ok(appSrc.indexOf('today-detail-back') !== -1, 'Back to the feed button is not wired');
+  assert.ok(appSrc.indexOf('data-feed-moment') !== -1, 'moment Open buttons are not wired');
+  assert.ok(appSrc.indexOf('data-follow') !== -1, 'Follow buttons are not wired');
+  assert.ok(appSrc.indexOf('RTfeed') !== -1, 'app.js does not use the feed module');
+  assert.ok(appSrc.indexOf('parseMomentParam') !== -1, 'boot does not read the ?moment= deep link');
+  assert.ok(appSrc.indexOf('setLastMoment') !== -1, 'opening a moment does not remember it for return/resume');
+  assert.ok(appSrc.indexOf('toggleFollow') !== -1, 'Follow does not toggle through the feed module');
+  assert.ok(appSrc.indexOf('saveFollows') !== -1, 'Follow is not saved to the one namespace');
+  assert.ok(appSrc.indexOf('feedList') !== -1, 'the list is not rendered from the feed module');
+  assert.ok(appSrc.indexOf('resumeMomentLine') !== -1, 'the Today screen shows no resume line');
+});
+
+test('stage3-7: share() carries a moment id on the link; a plain share is unchanged', function () {
+  assert.ok(liffSrc.indexOf("url += '&moment=' + momentId") !== -1, 'share() does not append the moment id');
+  assert.ok(liffSrc.indexOf('momentId') !== -1, 'share() has no moment parameter');
+});
+
+atest('stage3-8: share with a moment id still answers honestly outside LINE', async function () {
+  var sh = await RTtalk.share(1, 'shape-b', 'Shape B — a square.', 'moment-b');
+  assert.strictEqual(sh.ok, false);
+  assert.strictEqual(sh.reason, 'needs-line');
+  assert.ok(sh.message.indexOf('Nothing was shared') !== -1, 'moment share must say nothing was shared outside LINE');
+});
+
+test('stage3-9: Stage 2 pass intact — poster, strip, shapes, scope note, share/return wiring all still there', function () {
+  assert.ok(indexSrc.indexOf('id="poster"') !== -1, 'poster is gone');
+  assert.ok(indexSrc.indexOf('id="poster-play"') !== -1, 'Tap to play is gone');
+  assert.ok(indexSrc.indexOf('data-moment="moment-a"') !== -1, 'Today strip moment-a is gone');
+  assert.ok(indexSrc.indexOf('id="feed-status"') !== -1, 'feed status line is gone');
+  assert.strictEqual(RT.TEST_SHAPES.length, 5, 'shape count changed');
+  assert.strictEqual(RTtalk.SCOPE_STATUS, 'ticked on — test app only (console-verified 2026-12-03)');
+  assert.ok(RTtalk.scopeNote().indexOf('LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way') !== -1, 'live-app open scope wording is gone');
+  assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
+  assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
+  assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
 });
 
 /* ================= summary ================= */

@@ -439,3 +439,50 @@ body {
 #halfcard-talk, #halfcard-return { color: #111; background: #f3f4f6; }
 #halfcard-share:disabled, #halfcard-talk:disabled, #halfcard-return:disabled { background: #9ca3af; color: #fff; }
 #halfcard-restart { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }
+/* Mood / format engine screen (Spinoff Agenda item 2, 2026-12-03):
+ * one test moment in six moods. Each mood re-flows the same five
+ * step buttons through its own layout class on the sheet, and
+ * paints the accent bar in its own Shenmue warmth accent. No new
+ * colour — LINE green for the actions, grey for Close, as
+ * elsewhere in this shell. Shenmue warmth, the one decided
+ * palette. */
+.mood-accent { height: 8px; border-radius: 4px; background: #8A6B4F; margin: 8px 0; }
+#mood-sheet[data-mood="warm-nostalgic"] .mood-accent { background: #8A6B4F; }
+#mood-sheet[data-mood="arcade-excitement"] .mood-accent { background: #FFB85C; }
+#mood-sheet[data-mood="exploratory-diorama"] .mood-accent { background: #3A4A5E; }
+#mood-sheet[data-mood="playful-chat"] .mood-accent { background: #8A9A7B; }
+#mood-sheet[data-mood="steady-handoff"] .mood-accent { background: #6B3A2A; }
+#mood-sheet[data-mood="quiet-focus"] .mood-accent { background: #E8A85C; }
+.mood-picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.mood-picker button { flex: 1 1 45%; padding: 10px 12px; font: inherit; font-size: 15px; color: #111; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 20px; cursor: pointer; }
+.mood-picker button[aria-pressed="true"] { color: #fff; background: #06C755; border-color: #06C755; }
+.mood-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.mood-steps button { flex: 1 1 28%; padding: 12px; font: inherit; font-size: 16px; color: #111; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 12px; cursor: pointer; }
+.mood-steps button:disabled { color: #9ca3af; cursor: default; }
+/* scroll mood: a slow vertical list, one shape per row. */
+.mood-scroll .mood-steps { flex-direction: column; flex-wrap: nowrap; }
+.mood-scroll .mood-steps button { flex: 1 1 auto; text-align: left; }
+/* timed mood: a fast single row, with the clock front and centre. */
+.mood-timed .mood-steps { flex-wrap: nowrap; }
+.mood-timed .mood-steps button { flex: 1 1 18%; padding: 12px 4px; }
+.mood-timed #mood-timer { font-size: 20px; font-weight: bold; }
+/* diorama mood: a small grid to look over. */
+.mood-diorama .mood-steps { display: grid; grid-template-columns: repeat(3, 1fr); }
+.mood-diorama .mood-steps button { flex: none; }
+/* chat mood: the taps read as replies, rounded bubbles. */
+.mood-chat .mood-steps { flex-direction: column; flex-wrap: nowrap; }
+.mood-chat .mood-steps button { flex: 1 1 auto; border-radius: 20px; text-align: left; }
+.mood-chat .mood-steps button:nth-child(odd) { margin-right: 20%; }
+.mood-chat .mood-steps button:nth-child(even) { margin-left: 20%; }
+/* handoff mood: a single row, with the partner tap prominent. */
+.mood-handoff .mood-steps { flex-wrap: nowrap; }
+.mood-handoff .mood-steps button { flex: 1 1 18%; padding: 12px 4px; }
+#mood-partner { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }
+/* quiet mood: one shape at a time, centred, no clock. */
+.mood-quiet .mood-steps { flex-direction: column; flex-wrap: nowrap; align-items: center; }
+.mood-quiet .mood-steps button { flex: 0 0 auto; width: 60%; }
+#mood-share, #mood-talk, #mood-return { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; border: 0; border-radius: 20px; cursor: pointer; }
+#mood-share { color: #fff; background: #06C755; }
+#mood-talk, #mood-return { color: #111; background: #f3f4f6; }
+#mood-share:disabled, #mood-talk:disabled, #mood-return:disabled { background: #9ca3af; color: #fff; }
+#mood-restart { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }

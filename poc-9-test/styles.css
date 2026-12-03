@@ -233,6 +233,79 @@ body {
 #today-detail h3 { margin: 0 0 8px; font-size: 18px; color: #111; }
 #today-detail .moment-test { margin: 0 0 4px; }
 #today-detail-status { min-height: 1.4em; }
+/* Surfaces screen (Stage 4): Flex preview, Rich Menu preview, local
+ * ping test. Preview only — nothing here is sent, set, or deployed. */
+.flex-preview {
+  margin: 0 0 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.flex-hero { padding: 16px 14px; background: #06C755; color: #fff; }
+.flex-hero-title { margin: 0; font-size: 20px; font-weight: bold; }
+.flex-hero-sub { margin: 4px 0 0; font-size: 14px; color: #eafff0; }
+.flex-body { padding: 12px 14px; background: #fff; }
+.flex-body p { margin: 0 0 8px; font-size: 14px; color: #333; }
+.flex-footer { padding: 0 14px 12px; background: #fff; }
+.flex-footer button {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  min-height: 44px;
+  margin: 0 0 8px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  color: #fff;
+  background: #06C755;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.flex-not-sent { margin: 0; font-size: 13px; font-weight: bold; color: #b91c1c; }
+.rich-preview { position: relative; margin: 0 0 10px; }
+.rich-preview img {
+  display: block;
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.rich-tile {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 4px 10px;
+  min-height: 44px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  cursor: pointer;
+}
+#surfaces-ping-test,
+#surfaces-talkback {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  min-height: 44px;
+  margin: 0 0 8px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  color: #fff;
+  background: #06C755;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+#surfaces-ping-record { overflow-wrap: anywhere; font-size: 13px; }
 /* Bottom sheets: rounded top corners, slide up over the game. */
 .sheet {
   position: fixed;

@@ -348,6 +348,122 @@
     return { openMoment: openMomentDetail, showList: showList };
   }
 
+  /* The Surfaces screen (Stage 4, filed steps 20–27): Flex and Rich
+   * Menu PREVIEWS plus a local webhook test, inside the shell.
+   * Nothing here is sent, set, or deployed. Flex and Rich Menu taps
+   * open their deep link in this shell only (a shape, or the Talk
+   * back sheet). The ping button runs the webhook stub locally with
+   * fake functions and one fixed fake event id per visit — the
+   * second tap proves dedup (no second reply, no second record).
+   * No network, no send function, no menu created or set. */
+  function wireSurfaces() {
+    var openBtn = document.getElementById('surfaces-open');
+    var sheet = document.getElementById('surfaces-sheet');
+    var closeBtn = document.getElementById('surfaces-close');
+    if (!openBtn || !sheet) { return; }
+    var surfaces = window.RTsurfaces || null;
+    var flexOpen = document.getElementById('surfaces-flex-open');
+    var flexTalk = document.getElementById('surfaces-flex-talk');
+    var flexPing = document.getElementById('surfaces-flex-ping');
+    var flexSendStatus = document.getElementById('surfaces-flex-send-status');
+    var richA = document.getElementById('surfaces-rich-a');
+    var richB = document.getElementById('surfaces-rich-b');
+    var richTalk = document.getElementById('surfaces-rich-talk');
+    var pingBtn = document.getElementById('surfaces-ping-test');
+    var pingResult = document.getElementById('surfaces-ping-result');
+    var pingRecord = document.getElementById('surfaces-ping-record');
+    var talkBtn = document.getElementById('surfaces-talkback');
+    var returnEl = document.getElementById('surfaces-return');
+    var scopeEl = document.getElementById('surfaces-scope');
+    // One stub store for this visit, so the second local ping with
+    // the same event id is a true duplicate, not a fresh store.
+    var pingStore = (window.RTwebhook && window.RTwebhook.createStore)
+      ? window.RTwebhook.createStore() : null;
+
+    function openTalkBack() {
+      sheet.hidden = true;
+      var talkSheet = document.getElementById('talkback-sheet');
+      if (talkSheet) { talkSheet.hidden = false; }
+    }
+    function openShape(shapeId) {
+      if (window.RT && window.RT.jumpToShape) { window.RT.jumpToShape(shapeId); }
+      sheet.hidden = true;
+      var gameStatus = document.getElementById('game-status');
+      if (gameStatus && window.RT && window.RT.shareLineFor) {
+        gameStatus.textContent = 'Opened: ' + window.RT.shareLineFor(shapeId);
+      }
+    }
+    function openSheet() {
+      sheet.hidden = false;
+      // Step 27 line, refreshed on every open: last moment, else last
+      // shape, else a clean start said honestly.
+      if (returnEl && surfaces && window.RTfeed && window.RT) {
+        var save = window.RT.getCurrentSave();
+        returnEl.textContent = surfaces.step27Line(
+          window.RTfeed.MOMENTS, save ? save.lastMoment : null, save ? save.lastShape : null);
+      }
+      // Step 24 scope line, from the one source (RTtalk.scopeNote).
+      if (scopeEl && window.RTtalk && window.RTtalk.scopeNote) {
+        scopeEl.textContent = window.RTtalk.scopeNote();
+      }
+    }
+
+    openBtn.addEventListener('click', openSheet);
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { sheet.hidden = true; });
+    }
+    if (flexOpen) {
+      flexOpen.addEventListener('click', function () { openShape('shape-a'); });
+    }
+    if (flexTalk) {
+      flexTalk.addEventListener('click', openTalkBack);
+    }
+    if (flexPing) {
+      // Preview only: the ping is NOT sent. The tap only shows the
+      // Step 21 status line — no send function, no network call.
+      flexPing.addEventListener('click', function () {
+        if (flexSendStatus && surfaces) { flexSendStatus.textContent = surfaces.STEP21_STATUS; }
+      });
+    }
+    if (richA) {
+      richA.addEventListener('click', function () { openShape('shape-a'); });
+    }
+    if (richB) {
+      richB.addEventListener('click', function () { openShape('shape-b'); });
+    }
+    if (richTalk) {
+      richTalk.addEventListener('click', openTalkBack);
+    }
+    if (talkBtn) {
+      talkBtn.addEventListener('click', openTalkBack);
+    }
+    if (pingBtn) {
+      pingBtn.addEventListener('click', function () {
+        if (!surfaces || !window.RTwebhook || !pingStore) {
+          if (pingResult) { pingResult.textContent = 'Local ping is not available in this build.'; }
+          return;
+        }
+        var nowMs = Date.now();
+        var ev = {
+          id: 'local-ping-1', type: 'postback', data: 'poc5-test=ping',
+          replyToken: 'local-tok-1', timestamp: nowMs - 1000, userId: 'Utest-local'
+        };
+        var out = surfaces.localPing(window.RTwebhook, pingStore, ev, { nowMs: nowMs, salt: 'local-test' });
+        if (out.action === 'handled' && pingResult) {
+          pingResult.textContent = 'Local reply: ' + out.replyText;
+          if (pingRecord && out.record) {
+            pingRecord.textContent = 'Stored record: ' + JSON.stringify(out.record) +
+              ' — hashed user id present, raw user id absent.';
+          }
+        } else if (out.action === 'duplicate' && pingResult) {
+          pingResult.textContent = 'No second reply — duplicate event id. No second record stored.';
+        } else if (pingResult) {
+          pingResult.textContent = 'Local ping did not reply: ' + out.action + '. Nothing was sent.';
+        }
+      });
+    }
+  }
+
   // Poster first, tap to play. The poster hides only on the tap, and
   // sound starts only inside that same tap (RT.playTapTone). Muted
   // until then; nothing sounds on load or on boot.
@@ -399,6 +515,7 @@
     wireTalkBack();
     wireLineActions();
     var todayFeed = wireTodayFeed();
+    wireSurfaces();
     wirePoster();
     wireSaveOnLeave();
     wireMediaProbe();

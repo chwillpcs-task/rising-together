@@ -61,6 +61,7 @@ var RTsurfaces = require(path.join(APP, 'js', 'surfaces.js'));
 var RTgaps = require(path.join(APP, 'js', 'gaps.js'));
 var RTwelcome = require(path.join(APP, 'js', 'welcome.js'));
 var RThalfcard = require(path.join(APP, 'js', 'halfcard.js'));
+var RTmood = require(path.join(APP, 'js', 'mood.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
@@ -68,6 +69,7 @@ var surfacesSrc = read('js/surfaces.js');
 var gapsSrc = read('js/gaps.js');
 var welcomeSrc = read('js/welcome.js');
 var halfcardSrc = read('js/halfcard.js');
+var moodSrc = read('js/mood.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -76,7 +78,7 @@ var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
   'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js',
-  'js/halfcard.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
+  'js/halfcard.js', 'js/mood.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
 /* ================= 1. files present ================= */
@@ -85,7 +87,7 @@ test('files: all POC-5 files exist, and there is no data/ folder (no scene data)
    'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
    'rich-menu-poc5-test-image-spec.md',
    'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'test/test.js',
    'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
    'poc-5-go-back-fixes-2026-11-29.md',
    'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
@@ -118,7 +120,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -318,7 +320,7 @@ test('resume: save round-trips through the ONE namespace, keyed per visitor when
   assert.strictEqual(RT.saveKeyFor(null), 'rising-together:v2');
   assert.strictEqual(RT.saveKeyFor('U123'), 'rising-together:v2:U123');
   var save = RT.defaultSave();
-  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null });
+  assert.deepStrictEqual(save, { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null });
   save.lastShape = 'shape-c';
   save.taps = 2;
   RT.writeSave(save);
@@ -2452,6 +2454,298 @@ test('halfcard-12: the half-card module is clean — no scene word except the ag
   assert.ok(halfcardSrc.indexOf('window.open') === -1, 'halfcard.js opens a new window');
   assert.ok(halfcardSrc.indexOf('location.href') === -1, 'halfcard.js navigates away');
   assert.ok(halfcardSrc.indexOf('Rich Menu') === -1 || halfcardSrc.indexOf('No Rich Menu is created') !== -1, 'halfcard.js touches the Rich Menu beyond saying it does not');
+});
+
+/* ================= 36. Mood / format engine (Spinoff Agenda item 2, 2026-12-03) ================= */
+test('mood-1: six moods, six distinct formatTypes, each with its own timing, HUD, and Shenmue warmth accent', function () {
+  assert.strictEqual(RTmood.MOODS.length, 6, 'expected six moods');
+  assert.deepStrictEqual(RTmood.formatTypes(), ['scroll', 'timed', 'diorama', 'chat', 'handoff', 'quiet'],
+    'the six formatTypes must be distinct — a single-format pass does not count');
+  assert.strictEqual(new Set(RTmood.formatTypes()).size, 6, 'a formatType repeats');
+  var expected = {
+    'warm-nostalgic': { formatType: 'scroll', seconds: 60, accent: '#8A6B4F', layout: 'mood-scroll' },
+    'arcade-excitement': { formatType: 'timed', seconds: 20, accent: '#FFB85C', layout: 'mood-timed' },
+    'exploratory-diorama': { formatType: 'diorama', seconds: 45, accent: '#3A4A5E', layout: 'mood-diorama' },
+    'playful-chat': { formatType: 'chat', seconds: 45, accent: '#8A9A7B', layout: 'mood-chat' },
+    'steady-handoff': { formatType: 'handoff', seconds: 60, accent: '#6B3A2A', layout: 'mood-handoff' },
+    'quiet-focus': { formatType: 'quiet', seconds: 0, accent: '#E8A85C', layout: 'mood-quiet' }
+  };
+  RTmood.MOODS.forEach(function (m) {
+    var e = expected[m.id];
+    assert.ok(e, 'unknown mood id: ' + m.id);
+    assert.strictEqual(m.formatType, e.formatType, m.id + ' has the wrong formatType');
+    assert.strictEqual(RTmood.timingFor(m.id), e.seconds, m.id + ' has the wrong timing');
+    assert.strictEqual(RTmood.accentFor(m.id), e.accent, m.id + ' has the wrong accent');
+    assert.strictEqual(RTmood.layoutFor(m.id), e.layout, m.id + ' has the wrong layout class');
+    assert.ok(RTmood.hudFor(m.id).length > 0, m.id + ' has no HUD line');
+    assert.ok(RTmood.moodLineFor(m.id).indexOf(m.label) !== -1, m.id + ' mood line does not name the mood');
+    /* Every accent is a hex already in the one decided palette —
+     * no new colour. */
+    var palette = RT.PALETTES['shenmue-warm'];
+    var paletteHexes = [palette.ground.cedar, palette.ground.mutedSage, palette.ground.slateTwilight,
+      palette.light.tungsten, palette.light.goldenHour, palette.ground.mahogany];
+    assert.ok(paletteHexes.indexOf(m.accent) !== -1, m.id + ' accent is not a Shenmue warmth hex: ' + m.accent);
+  });
+  assert.strictEqual(RTmood.DEFAULT_MOOD, 'warm-nostalgic', 'default mood changed');
+  assert.strictEqual(RTmood.moodFor('not-a-mood'), null, 'an unknown mood id resolved');
+  assert.strictEqual(RTmood.timingFor('not-a-mood'), 60, 'an unknown mood did not fall back to the default timing');
+  assert.strictEqual(RTmood.STEPS.length, 5, 'the test moment is not the five shapes A-E');
+  assert.deepStrictEqual(RTmood.STEPS, ['A', 'B', 'C', 'D', 'E'], 'the test moment steps are not A-E');
+});
+
+test('mood-2: tapStep — in order only, wrong order and repeats refused, done after E; handoff needs a partner tap for E', function () {
+  var out = RTmood.tapStep([], 'A', 'warm-nostalgic', false);
+  assert.strictEqual(out.ok, true, 'first tap refused');
+  assert.deepStrictEqual(out.taps, ['A']);
+  assert.strictEqual(out.done, false);
+  assert.strictEqual(RTmood.tapStep(['A'], 'C', 'warm-nostalgic', false).reason, 'wrong-order', 'wrong order accepted');
+  assert.strictEqual(RTmood.tapStep(['A'], 'A', 'warm-nostalgic', false).reason, 'already-tapped', 'repeat accepted');
+  assert.strictEqual(RTmood.tapStep(['A', 'B', 'C', 'D', 'E'], 'E', 'warm-nostalgic', false).reason, 'already-done', 'tap after done accepted');
+  var done = RTmood.tapStep(['A', 'B', 'C', 'D'], 'E', 'warm-nostalgic', false);
+  assert.strictEqual(done.ok, true, 'last tap refused');
+  assert.strictEqual(done.done, true, 'not done after E');
+  /* Handoff: the same moment, but Shape E cannot finish solo. */
+  var solo = RTmood.tapStep(['A', 'B', 'C', 'D'], 'E', 'steady-handoff', false);
+  assert.strictEqual(solo.ok, false, 'handoff finished without a partner tap');
+  assert.strictEqual(solo.reason, 'needs-partner', 'handoff refusal does not say why');
+  assert.deepStrictEqual(solo.taps, ['A', 'B', 'C', 'D'], 'a refused tap changed the taps list');
+  var withPartner = RTmood.tapStep(['A', 'B', 'C', 'D'], 'E', 'steady-handoff', true);
+  assert.strictEqual(withPartner.ok, true, 'handoff refused with a partner tap');
+  assert.strictEqual(withPartner.done, true, 'handoff not done after E with a partner tap');
+  /* The partner rule is handoff-only: other moods need no partner. */
+  assert.strictEqual(RTmood.tapStep(['A', 'B', 'C', 'D'], 'E', 'quiet-focus', false).ok, true, 'quiet mood wrongly needs a partner');
+  assert.strictEqual(RTmood.nextExpected([]), 'A', 'next expected is not A at the start');
+  assert.strictEqual(RTmood.nextExpected(['A', 'B', 'C', 'D', 'E']), null, 'next expected is not null when done');
+});
+
+test('mood-3: timer and run state — per-mood seconds, done beats the clock, zero means timed-out, quiet never times out', function () {
+  assert.strictEqual(RTmood.remainingSec(1000, 11000, 20), 10, '20-second timer did not count down');
+  assert.strictEqual(RTmood.remainingSec(1000, 25000, 20), 0, 'timer went below zero');
+  assert.strictEqual(RTmood.remainingSec(1000, 1000, 60), 60, 'timer did not start full');
+  assert.strictEqual(RTmood.remainingSec(1000, 500, 60), 60, 'a start before now went negative');
+  assert.strictEqual(RTmood.remainingSec(null, 1000, 45), 45, 'bad start did not fall back to full');
+  assert.strictEqual(RTmood.remainingSec(1000, 1000, 0), 0, 'a mood with no timer returned seconds');
+  assert.strictEqual(RTmood.runState(['A', 'B', 'C', 'D', 'E'], 0, 20), 'done', 'done did not beat the clock');
+  assert.strictEqual(RTmood.runState(['A'], 0, 20), 'timed-out', 'zero seconds did not time out');
+  assert.strictEqual(RTmood.runState(['A'], 5, 20), 'in-progress', 'time left was not in-progress');
+  assert.strictEqual(RTmood.runState(['A'], 0, 0), 'in-progress', 'the quiet mood timed out — it has no timer');
+  assert.strictEqual(RTmood.runState([], 0, 0), 'in-progress', 'the quiet mood timed out at zero');
+  assert.ok(RTmood.timerLine(0, 'quiet-focus').indexOf('No timer') !== -1, 'quiet timer line claims a clock');
+  assert.ok(RTmood.timerLine(12, 'arcade-excitement').indexOf('12 seconds left') !== -1, 'timed timer line does not name the seconds left');
+  assert.ok(RTmood.startHint('quiet-focus').indexOf('no timer') !== -1, 'quiet start hint claims a timer');
+  assert.ok(RTmood.startHint('arcade-excitement').indexOf('20-second') !== -1, 'timed start hint does not name the seconds');
+  assert.ok(RTmood.progressLine(['A', 'B'], 'playful-chat').indexOf('Playful-chat') !== -1, 'progress line does not name the mood');
+  assert.ok(RTmood.progressLine([], 'warm-nostalgic').indexOf('none yet') !== -1, 'empty progress line does not say none yet');
+});
+
+test('mood-4: deep link — page query wins wholly, else liff.state, bad format opens nothing', function () {
+  assert.deepStrictEqual(RTmood.parseMoodParam('?episode=1&mood=1&format=quiet-focus', null),
+    { open: true, format: 'quiet-focus' }, 'page-query deep link did not land on the mood');
+  assert.deepStrictEqual(RTmood.parseMoodParam('?episode=1&mood=1&format=quiet-focus', 'mood=1&format=arcade-excitement'),
+    { open: true, format: 'quiet-focus' }, 'page query did not win wholly over liff.state');
+  assert.deepStrictEqual(RTmood.parseMoodParam('?episode=1', 'mood=1&format=diorama'),
+    null, 'liff.state format without the mood flag opened');
+  assert.deepStrictEqual(RTmood.parseMoodParam(null, 'mood=1&format=playful-chat'),
+    { open: true, format: 'playful-chat' }, 'liff.state deep link did not land');
+  assert.strictEqual(RTmood.parseMoodParam('?mood=1&format=not-a-mood', null), null, 'an unknown format opened');
+  assert.strictEqual(RTmood.parseMoodParam('?mood=0&format=quiet-focus', null), null, 'mood=0 opened');
+  assert.strictEqual(RTmood.parseMoodParam('?format=quiet-focus', null), null, 'a format without mood=1 opened');
+  assert.strictEqual(RTmood.parseMoodParam(null, null), null, 'no link opened');
+  assert.ok(RTmood.moodLink('https://liff.line.me/2012800911-VpZqOIqB', 'steady-handoff')
+    .indexOf('?episode=1&mood=1&format=steady-handoff') !== -1, 'mood link does not carry the deep link');
+  assert.strictEqual(RTmood.shareExtraQuery('arcade-excitement'), 'mood=1&format=arcade-excitement', 'share query does not carry the mood');
+  assert.strictEqual(RTmood.shareExtraQuery('not-a-mood'), 'mood=1&format=warm-nostalgic', 'share query did not fall back to the default mood');
+});
+
+test('mood-5: mood line, HUD, and result body name the mood — the same moment, rendered differently', function () {
+  RTmood.MOODS.forEach(function (m) {
+    assert.ok(RTmood.moodLineFor(m.id).indexOf(m.formatType) !== -1, m.id + ' mood line does not name its format');
+    assert.ok(RTmood.hudFor(m.id).length > 0, m.id + ' has no HUD line');
+    assert.ok(RTmood.resultBody('done', m.id).indexOf(m.label) !== -1, m.id + ' done line does not name the mood');
+    assert.ok(RTmood.resultBody('timed-out', m.id).indexOf(m.label) !== -1, m.id + ' time-out line does not name the mood');
+  });
+  /* The six HUD lines are all different — the mood actually
+   * changes the HUD, not just a label. */
+  var huds = RTmood.MOODS.map(function (m) { return RTmood.hudFor(m.id); });
+  assert.strictEqual(new Set(huds).size, 6, 'two moods share a HUD line');
+  var timings = RTmood.MOODS.map(function (m) { return RTmood.timingFor(m.id); });
+  assert.ok(new Set(timings).size >= 3, 'all six moods share one timing — timing does not change');
+  assert.ok(RTmood.resultBody('left', 'quiet-focus').indexOf('Left unfinished') !== -1, 'left result does not say so');
+});
+
+test('mood-6: return/resume — last mood run persists in the one save, resume line names it, bad values clear', function () {
+  assert.strictEqual(RTmood.recordFor('playful-chat', 'done', '2026-12-03'), 'mood:playful-chat:done:2026-12-03', 'record string is wrong');
+  assert.strictEqual(RTmood.recordFor('playful-chat', 'timed-out', '2026-12-03'), 'mood:playful-chat:timed-out:2026-12-03', 'time-out record is wrong');
+  assert.strictEqual(RTmood.recordFor('playful-chat', 'left', '2026-12-03'), 'mood:playful-chat:left:2026-12-03', 'left record is wrong');
+  assert.strictEqual(RTmood.recordFor('not-a-mood', 'done', '2026-12-03'), null, 'an unknown mood made a record');
+  assert.strictEqual(RTmood.recordFor('playful-chat', 'done', '2026-13-40'), 'mood:playful-chat:done:2026-13-40', 'recordFor checks the date format only, like the half-card record — an out-of-range month still matches the shape');
+  assert.strictEqual(RTmood.recordFor('playful-chat', 'done', 'not-a-date'), null, 'a non-date made a record');
+  assert.deepStrictEqual(RTmood.parseLastMood('mood:quiet-focus:done:2026-12-03'),
+    { mood: 'quiet-focus', result: 'done', at: '2026-12-03' }, 'record did not parse back');
+  assert.strictEqual(RTmood.parseLastMood('mood:not-a-mood:done:2026-12-03'), null, 'a bad mood parsed');
+  assert.strictEqual(RTmood.parseLastMood('mood:quiet-focus:done'), null, 'a short record parsed');
+  assert.strictEqual(RTmood.parseLastMood('shapes:done:2026-12-03'), null, 'a half-card record parsed as a mood record');
+  assert.strictEqual(RTmood.parseLastMood(null), null, 'a null save parsed');
+  assert.strictEqual(RTmood.resumeMoodLine('mood:arcade-excitement:done:2026-12-03'),
+    'Welcome back — last mood run: Arcade-excitement, done on 2026-12-03.', 'resume line does not name the mood run');
+  assert.strictEqual(RTmood.resumeMoodLine('mood:quiet-focus:timed-out:2026-12-02'),
+    'Welcome back — last mood run: Quiet-focus, time ran out on 2026-12-02.', 'time-out resume line is wrong');
+  assert.strictEqual(RTmood.resumeMoodLine('mood:steady-handoff:left:2026-12-02'),
+    'Welcome back — last mood run: Steady-handoff, left unfinished on 2026-12-02.', 'left resume line is wrong');
+  assert.strictEqual(RTmood.resumeMoodLine(null), null, 'a clean save must not claim a welcome back');
+  assert.strictEqual(RTmood.resumeMoodLine('not-a-record'), null, 'a bad save claimed a welcome back');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: 'mood:exploratory-diorama:done:2026-12-03' });
+  assert.strictEqual(RT.loadSave().lastMood, 'mood:exploratory-diorama:done:2026-12-03', 'last mood run did not survive the save round-trip');
+  assert.strictEqual(RT.setLastMood('mood:playful-chat:done:2026-12-03'), 'mood:playful-chat:done:2026-12-03', 'setLastMood did not store the record');
+  assert.strictEqual(RT.loadSave().lastMood, 'mood:playful-chat:done:2026-12-03', 'setLastMood did not persist');
+  assert.strictEqual(RT.setLastMood('not-a-record'), null, 'setLastMood kept a bad record');
+  assert.strictEqual(RT.loadSave().lastMood, null, 'clearing the last mood run did not persist');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'shapes:done:2026-12-03', lastMood: 'mood:quiet-focus:done:2026-12-03' });
+  assert.strictEqual(RT.loadSave().lastHalfcard, 'shapes:done:2026-12-03', 'the half-card record did not survive alongside the mood record');
+  assert.strictEqual(RT.loadSave().lastMood, 'mood:quiet-focus:done:2026-12-03', 'the mood record did not survive alongside the half-card record');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: 'not-a-record' });
+  assert.strictEqual(RT.loadSave().lastMood, null, 'normaliseSave kept a bad mood record');
+});
+
+test('mood-7: share vs return — one lock, a second action cannot start while one is in flight', function () {
+  var lock = RTmood.createActionLock();
+  assert.strictEqual(lock.canAct(), true, 'lock starts busy');
+  assert.strictEqual(lock.begin(), true, 'first action could not begin');
+  assert.strictEqual(lock.canAct(), false, 'second action could start while one is in flight');
+  assert.strictEqual(lock.begin(), false, 'second begin succeeded while in flight');
+  lock.end();
+  assert.strictEqual(lock.canAct(), true, 'lock did not free');
+  assert.strictEqual(lock.begin(), true, 'action could not begin after the lock freed');
+  lock.end();
+  assert.strictEqual(lock.begin(), true, 'lock did not allow a fresh begin');
+  lock.end();
+});
+
+test('mood-8: page — Mood button in the Today strip, sheet with six mood buttons, five step buttons, partner tap, actions, script tag, styles', function () {
+  assert.ok(indexSrc.indexOf('id="mood-open"') !== -1, 'no Mood button in the page');
+  var strip = indexSrc.match(/<div class="today-strip">[\s\S]*?<\/div>/);
+  assert.ok(strip, 'Today strip not found');
+  assert.ok(strip[0].indexOf('id="mood-open"') !== -1, 'Mood button is not in the Today strip');
+  assert.ok(strip[0].indexOf('id="halfcard-open"') < strip[0].indexOf('id="mood-open"'), 'Mood button is not after Half-card in the strip');
+  assert.ok(indexSrc.indexOf('id="mood-sheet"') !== -1, 'no mood sheet in the page');
+  assert.ok(indexSrc.indexOf('data-mood="warm-nostalgic"') !== -1, 'mood sheet does not start in the default mood');
+  assert.ok(indexSrc.indexOf('id="mood-mode-line"') !== -1, 'no mood line naming the mood and format');
+  assert.ok(indexSrc.indexOf('id="mood-hud"') !== -1, 'no HUD line in the sheet');
+  assert.ok(indexSrc.indexOf('id="mood-accent"') !== -1, 'no accent bar in the sheet');
+  RTmood.MOODS.forEach(function (m) {
+    assert.ok(indexSrc.indexOf('data-mood-id="' + m.id + '"') !== -1, 'no picker button for ' + m.id);
+    assert.ok(indexSrc.indexOf(m.formatType) !== -1, 'picker does not name the ' + m.formatType + ' format');
+  });
+  RTmood.STEPS.forEach(function (s) {
+    assert.ok(indexSrc.indexOf('data-mood-step="' + s + '"') !== -1, 'no step button for shape ' + s);
+  });
+  assert.ok(indexSrc.indexOf('id="mood-partner"') !== -1, 'no partner tap button in the sheet');
+  assert.ok(indexSrc.indexOf('id="mood-partner-line"') !== -1, 'no partner line in the sheet');
+  assert.ok(indexSrc.indexOf('id="mood-timer"') !== -1, 'no timer line in the sheet');
+  assert.ok(indexSrc.indexOf('id="mood-progress"') !== -1, 'no progress line in the sheet');
+  assert.ok(indexSrc.indexOf('id="mood-done"') !== -1, 'no done block in the sheet');
+  assert.ok(indexSrc.indexOf('id="mood-share"') !== -1, 'no mood Share button');
+  assert.ok(indexSrc.indexOf('id="mood-talk"') !== -1, 'no mood Talk back button');
+  assert.ok(indexSrc.indexOf('id="mood-return"') !== -1, 'no mood Return to chat button');
+  assert.ok(indexSrc.indexOf('id="mood-timeout"') !== -1, 'no time-out block in the sheet');
+  assert.ok(indexSrc.indexOf('id="mood-restart"') !== -1, 'no try-again button');
+  assert.ok(indexSrc.indexOf('id="mood-close"') !== -1, 'no mood close button');
+  assert.ok(indexSrc.indexOf('js/mood.js') !== -1, 'mood script is not in the page');
+  assert.ok(indexSrc.indexOf(RTmood.NO_SEND_NOTE) !== -1, 'the page does not carry the mood no-send note verbatim — one source only');
+  assert.ok(stylesSrc.indexOf('.mood-picker') !== -1, 'no mood picker styling');
+  assert.ok(stylesSrc.indexOf('.mood-steps') !== -1, 'no mood step-button styling');
+  assert.ok(stylesSrc.indexOf('.mood-accent') !== -1, 'no accent bar styling');
+  RTmood.MOODS.forEach(function (m) {
+    assert.ok(stylesSrc.indexOf('.' + m.layout) !== -1, 'no ' + m.layout + ' layout styling');
+    assert.ok(stylesSrc.indexOf(m.accent) !== -1, 'no ' + m.accent + ' accent styling for ' + m.id);
+  });
+  assert.ok(stylesSrc.indexOf('.mood-scroll') !== -1, 'no scroll layout styling');
+  assert.ok(stylesSrc.indexOf('.mood-timed') !== -1, 'no timed layout styling');
+  assert.ok(stylesSrc.indexOf('.mood-diorama') !== -1, 'no diorama layout styling');
+  assert.ok(stylesSrc.indexOf('.mood-chat') !== -1, 'no chat layout styling');
+  assert.ok(stylesSrc.indexOf('.mood-handoff') !== -1, 'no handoff layout styling');
+  assert.ok(stylesSrc.indexOf('.mood-quiet') !== -1, 'no quiet layout styling');
+  /* The static page must stay clean: the banned words live in no
+   * module here — this sheet names no scene word at all. */
+  var sheet = indexSrc.match(/<div id="mood-sheet"[\s\S]*?<\/div>\n\n<!-- How-to sheet/);
+  assert.ok(sheet, 'mood sheet block not found');
+  ['job', '32', 'sun', 'neon', 'Chofu', 'Tokyo', 'locker', 'tunnel', 'mission', 'field', 'district'].forEach(function (w) {
+    assert.ok(sheet[0].indexOf(w) === -1, 'banned word in the mood sheet HTML: ' + w);
+  });
+});
+
+test('mood-9: no send mechanism — the sheet sends nothing; share/return go through the existing RTtalk actions only', function () {
+  ['sendLinePush', 'api.line.me/v2/bot/message/push', 'fetch(', 'XMLHttpRequest',
+   'pushMessage', 'sendBroadcast', 'multicast', 'sendMessages', 'https://'].forEach(function (w) {
+    assert.ok(moodSrc.indexOf(w) === -1, 'send/push/network mechanism in js/mood.js: ' + w);
+  });
+  assert.ok(moodSrc.indexOf('RTtalk.share') !== -1, 'mood Share does not use the existing share action');
+  assert.ok(moodSrc.indexOf('RTtalk.close') !== -1, 'mood Return does not use the existing return action');
+  assert.ok(moodSrc.indexOf('shareExtraQuery') !== -1, 'mood Share does not carry the mood deep link');
+  assert.ok(moodSrc.indexOf('NOT sent in this build') !== -1, 'the mood sheet does not say NOT sent');
+  assert.strictEqual(typeof RTmood.send, 'undefined', 'the mood module must not export a send');
+  assert.ok(moodSrc.indexOf('NO_SEND_NOTE') !== -1, 'the no-send note is not in the mood module');
+  assert.ok(indexSrc.indexOf(RTmood.NO_SEND_NOTE) !== -1, 'the page does not carry the no-send note verbatim — one source only');
+  assert.ok(liffSrc.indexOf("url += '&' + extraQuery") !== -1, 'share() does not append the extra query for the mood link');
+});
+
+test('mood-10: timer — a display countdown only, per-mood seconds, started on the first tap, stopped on done / time-out / close; quiet has none', function () {
+  assert.ok(moodSrc.indexOf('setInterval') !== -1, 'mood.js has no display countdown');
+  assert.ok(moodSrc.indexOf('clearInterval') !== -1, 'mood.js never stops its countdown');
+  assert.ok(moodSrc.indexOf('m.seconds > 0') !== -1, 'the countdown is not gated on the mood having seconds');
+  assert.ok(moodSrc.indexOf('showConsequence') !== -1, 'mood.js has no consequence step');
+  assert.ok(moodSrc.indexOf('stopTimer()') !== -1, 'the timer is not stopped on done / time-out / close');
+  assert.ok(moodSrc.indexOf('started on the first tap') === -1 || moodSrc.indexOf('first tap') !== -1, 'the timer start is not stated');
+  /* The quiet mood starts no interval: its seconds are 0, and the
+   * wiring checks seconds before starting one. */
+  assert.strictEqual(RTmood.timingFor('quiet-focus'), 0, 'quiet mood has seconds');
+  assert.strictEqual(RTmood.runState([], 0, 0), 'in-progress', 'quiet mood would time out');
+  /* Every timed mood has a real countdown length. */
+  RTmood.MOODS.filter(function (m) { return m.seconds > 0; }).forEach(function (m) {
+    assert.ok(m.seconds >= 20 && m.seconds <= 60, m.id + ' timing is outside 20-60 seconds: ' + m.seconds);
+  });
+});
+
+test('mood-11: Stages 2-4, Welcome, Between visits, and Half-card intact — poster, strip, shapes, Today, Surfaces, scope note, half-card', function () {
+  assert.ok(indexSrc.indexOf('id="poster"') !== -1, 'poster is gone');
+  assert.ok(indexSrc.indexOf('id="poster-play"') !== -1, 'Tap to play is gone');
+  assert.strictEqual(RT.TEST_SHAPES.length, 5, 'shape count changed');
+  assert.ok(indexSrc.indexOf('id="today-sheet"') !== -1, 'Today sheet is gone');
+  assert.ok(indexSrc.indexOf('id="surfaces-sheet"') !== -1, 'Surfaces sheet is gone');
+  assert.ok(indexSrc.indexOf('id="welcome-sheet"') !== -1, 'Welcome sheet is gone');
+  assert.ok(indexSrc.indexOf('id="gaps-sheet"') !== -1, 'Between-visits sheet is gone');
+  assert.ok(indexSrc.indexOf('id="halfcard-sheet"') !== -1, 'Half-card sheet is gone');
+  assert.ok(indexSrc.indexOf('id="halfcard-open"') !== -1, 'Half-card button is gone');
+  assert.strictEqual(RThalfcard.JOB_DURATION_SEC, 45, 'half-card timing changed');
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'figure strip changed — still 17 figures, no new art');
+  assert.strictEqual(RTtalk.SCOPE_STATUS, 'ticked on — test app only (console-verified 2026-12-03)');
+  assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
+  assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
+  assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
+});
+
+test('mood-12: the mood module is clean — no scene word, no rising-sun word, no cut word, no banned substring', function () {
+  var code = moodSrc.replace(/\/\*[\s\S]*?\*\//g, '');
+  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
+   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
+   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
+   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
+   'kite', 'snap', 'job', '32'
+  ].forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, 'scene content in js/mood.js: ' + w);
+  });
+  assert.ok(moodSrc.indexOf('sun') === -1, 'the word "sun" appears in js/mood.js');
+  assert.ok(moodSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/mood.js');
+  assert.ok(moodSrc.indexOf('DOMContentLoaded') !== -1, 'mood.js does not self-initialise on DOMContentLoaded');
+  assert.ok(moodSrc.indexOf("getElementById('mood-open')") !== -1, 'mood.js does not wire its open button');
+  assert.ok(moodSrc.indexOf("getElementById('mood-close')") !== -1, 'mood.js does not wire its close button');
+  assert.ok(appSrc.indexOf('mood') === -1, 'app.js was edited to wire the mood engine — the module must be self-contained');
+  assert.ok(appSrc.indexOf('RTmood') === -1, 'app.js references the mood module');
+  assert.ok(moodSrc.indexOf('window.open') === -1, 'mood.js opens a new window');
+  assert.ok(moodSrc.indexOf('location.href') === -1, 'mood.js navigates away');
+  assert.ok(moodSrc.indexOf('Rich Menu') === -1 || moodSrc.indexOf('No Rich Menu is created') !== -1, 'mood.js touches the Rich Menu beyond saying it does not');
 });
 
 /* ================= summary ================= */

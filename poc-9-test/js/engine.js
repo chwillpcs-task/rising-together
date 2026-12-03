@@ -381,7 +381,7 @@
     return UNIFIED_KEY;
   }
   function defaultSave() {
-    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null };
+    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0 };
   }
   function defaultDoc() {
     return { version: 1, poc5: defaultSave(), follows: [], poc2: null };
@@ -465,6 +465,8 @@
     if (parsed.sound === 'on') { out.sound = 'on'; }
     if (parsed.owner === 'line-user' || parsed.owner === 'device-shared') { out.owner = parsed.owner; }
     if (typeof parsed.lastMoment === 'string') { out.lastMoment = parsed.lastMoment; }
+    if (typeof parsed.lastVisit === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastVisit)) { out.lastVisit = parsed.lastVisit; }
+    if (typeof parsed.visits === 'number' && parsed.visits >= 0) { out.visits = Math.floor(parsed.visits); }
     return out;
   }
   function loadDoc(key) {
@@ -532,6 +534,30 @@
     return s.lastMoment;
   }
   function getSaveOwner() { return getCurrentSave().owner || 'device-shared'; }
+  // Stamp a visit for the gap-fill screen (Between visits): the
+  // save keeps the last visit date (ISO) and a count of visit days.
+  // Called once on boot, AFTER the save key is set from the LINE
+  // identity, so the stamp lands under the right key. Returns the
+  // previous visit date (null on a first visit), the current date,
+  // the visit count, and whether this is a first visit. The same
+  // calendar date stamps once — reopening later the same day does
+  // not count as a new visit. A missing or bad date stamps nothing
+  // and returns the save as it stands. Never throws.
+  function recordVisit(today) {
+    var s = getCurrentSave();
+    var previous = s.lastVisit || null;
+    var out = { previous: previous, current: s.lastVisit, visits: s.visits, first: !previous };
+    if (typeof today !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(today)) { return out; }
+    if (previous !== today) {
+      s.lastVisit = today;
+      s.visits = (s.visits || 0) + 1;
+      current = s;
+      writeSave(s);
+      out.current = s.lastVisit;
+      out.visits = s.visits;
+    }
+    return out;
+  }
   // Switch the save key to the LINE identity, MIGRATING any progress
   // already written under the previous key (GO BACK §3). If the new
   // key already has a save, the old progress is not overwritten; the
@@ -853,6 +879,7 @@
     loadFollows: loadFollows,
     saveFollows: saveFollows,
     setLastMoment: setLastMoment,
+    recordVisit: recordVisit,
     resumeLine: resumeLine,
     setArrivalHotspot: setArrivalHotspot,
     getCurrentHotspot: getCurrentHotspot,

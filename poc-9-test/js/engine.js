@@ -415,7 +415,7 @@
     return UNIFIED_KEY;
   }
   function defaultSave() {
-    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0 };
+    return { lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null };
   }
   function defaultDoc() {
     return { version: 1, poc5: defaultSave(), follows: [], poc2: null };
@@ -499,6 +499,14 @@
     if (parsed.sound === 'on') { out.sound = 'on'; }
     if (parsed.owner === 'line-user' || parsed.owner === 'device-shared') { out.owner = parsed.owner; }
     if (typeof parsed.lastMoment === 'string') { out.lastMoment = parsed.lastMoment; }
+    /* Last half-card run, as one string 'shapes:<result>:<date>'
+     * (Spinoff Agenda item 1, return/resume). A plain string keeps
+     * this file free of the record's field names; the half-card
+     * module builds and reads the string. Bad values become null. */
+    if (typeof parsed.lastHalfcard === 'string' &&
+        /^shapes:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(parsed.lastHalfcard)) {
+      out.lastHalfcard = parsed.lastHalfcard;
+    }
     if (typeof parsed.lastVisit === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastVisit)) { out.lastVisit = parsed.lastVisit; }
     if (typeof parsed.visits === 'number' && parsed.visits >= 0) { out.visits = Math.floor(parsed.visits); }
     return out;
@@ -566,6 +574,23 @@
     current = s;
     writeSave(s);
     return s.lastMoment;
+  }
+  // Remember the last half-card run on this device (Spinoff Agenda
+  // item 1, return/resume): one string 'shapes:<result>:<date>',
+  // result 'done', 'timed-out', or 'left'. The string is stored in
+  // the same unified save, so it survives the engine's own writes;
+  // a bad value clears it to null. Never throws.
+  function setLastHalfcard(record) {
+    var s = getCurrentSave();
+    if (typeof record === 'string' &&
+        /^shapes:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(record)) {
+      s.lastHalfcard = record;
+    } else {
+      s.lastHalfcard = null;
+    }
+    current = s;
+    writeSave(s);
+    return s.lastHalfcard;
   }
   function getSaveOwner() { return getCurrentSave().owner || 'device-shared'; }
   // Stamp a visit for the gap-fill screen (Between visits): the
@@ -914,6 +939,7 @@
     loadFollows: loadFollows,
     saveFollows: saveFollows,
     setLastMoment: setLastMoment,
+    setLastHalfcard: setLastHalfcard,
     recordVisit: recordVisit,
     resumeLine: resumeLine,
     setArrivalHotspot: setArrivalHotspot,

@@ -59,12 +59,13 @@ Find a balance between Japanese and other people, mixed and otherwise. The four 
 - `node --check` on every JS file including both vendors: **pass** (8 files).
 - `node test/test.js`: **58 passed, 0 failed, 58 total** (53 POC-5 tests kept + 5 new POC-9 tests: poster constants/figures/cover-scale; WebP RIFF headers; scene poster-behind-shapes + scrim + coordinate taps; HTML poster + strip agreement with the engine list; poster-as-layer-only sweep).
 - Re-run after the MST-10 regeneration (2026-12-03): **58 passed, 0 failed, 58 total** — unchanged; the regenerated WebP passes the RIFF-header test.
+- Re-run after the 2026-12-03 Stage 2 fixes below: **61 passed, 0 failed, 61 total** (58 kept, none weakened — 2 tests updated to the corrected wording/geometry, + 3 new section-26 tests).
 - Full-width 100dvh shell, no centred column, no side bars: asserted by the kept POC-5 tests.
 
 ## What is NOT proved
 
 - **No browser, phone, or LINE run.** Proof level is code only, not a LINE pass. Nothing here proves how it looks or behaves on a real phone in LINE's real WebView.
-- **chat_message.write scope: TEST app ticked in console, code still says open.** Live read of the LINE Developers console 2026-12-03 00:16–00:19 CST: the separate test LIFF app `2012800911-VpZqOIqB` has scopes openid, profile, chat_message.write ticked; email not ticked. `js/liff.js` SCOPE_STATUS is unchanged ('open — claimed neither way') because the tests assert it and this step changed only the LIFF ID/URL — a follow-up is needed to update the scope status in code and tests before relying on Talk back in LINE. The LIVE app's scope remains open, claimed neither way.
+- **chat_message.write scope: TEST app ticked in console, code now says so — FIXED 2026-12-03.** Live read of the LINE Developers console 2026-12-03 00:16–00:19 CST: the separate test LIFF app `2012800911-VpZqOIqB` has scopes openid, profile, chat_message.write ticked; email not ticked. `js/liff.js` SCOPE_STATUS is now 'ticked on — test app only (console-verified 2026-12-03)' and the Talk back sheet shows that, with the console time. The LIVE app's scope remains open, claimed neither way. A tick is not a guarantee a send works — a 403 can still come from elsewhere, and the 403 message now says so plainly.
 - **Gate F-0 not passed.** No scene building until it passes; this build adds art layers only, no scenes.
 - No claim that the art is final, approved, or publishable — see M-09 above.
 
@@ -80,6 +81,13 @@ Separate LIFF app created in the LINE Developers console, browser task 2026-12-0
 - Live LIFF app `2012800911-7BPP3dHp` viewed only, not edited, not saved, not deleted
 
 Substituted 2026-12-03 in `js/liff.js` (LIFF_ID, LIFF_URL), `test/test.js` (LIFF assertions), `flex-poc5-test.json` (footer URIs), `rich-menu-poc5-test.json` (tile URIs). No old ID `2012800911-7BPP3dHp` remains in code, JSON, or tests. Re-run after substitution: `node test/test.js` **58 passed, 0 failed, 58 total**; `node --check` passes on all JS. Redeployed to the same endpoint above, poc-9-test/ subpath only; live root Chofu untouched.
+
+## Stage 2 fixes — 2026-12-03 (Carl's screenshots 12:26, 12:29, 12:30, LINE real WebView)
+
+Carl: "I don't understand the testing and the shapes." Two defects named plainly in chat, fixed here, in `poc-9-test/` only:
+
+1. **Talk back sheet said the scope was "open — claimed neither way" after the console tick.** Stale text in `js/liff.js`. Fixed: SCOPE_STATUS is now 'ticked on — test app only (console-verified 2026-12-03)', the sheet shows the console time 00:16–00:19 CST and that email was not ticked, and the 403 message now says a 403 is not a missing scope tick. Live app scope still open, claimed neither way, named as such in the note.
+2. **Bottom shapes D and E cut off, label on top of the ring (screenshot 12:29).** Root cause: the camera zoomed to fill the width only, so when the game area was ~560 px tall (top bar + Today strip + bottom actions on a 390-wide phone) the camera centred on the top half of the 640-tall world and the bottom was never shown; the label, placed 30 px above the live viewport bottom, landed at world y ~470, inside the shape row. Fixed in `js/engine.js`: new `fitZoomFor(w, h)` fits the WHOLE world, width and height (390×560 → 0.875), `layoutScene` centres on the whole world, and `labelYFor` has a floor below the bottom shape plus 28 px clearance, so the label can never sit on a shape again. Shapes A–E are unchanged — same five generic shapes, same spots, same tap behaviour. Tests updated: the old label expectation at 844×zoom 2 (407, inside the shape row) is now 560, and the old scope test now asserts the tick; + 3 new section-26 tests. Re-run: **61 passed, 0 failed, 61 total**; `node --check` passes on all JS. Redeployed to the same endpoint above, poc-9-test/ subpath only; live root Chofu untouched. Stage 2 re-test is NOT started — the LIFF URL goes to Carl only after this fix is done.
 
 ## Folder
 

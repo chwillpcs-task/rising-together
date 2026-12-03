@@ -57,16 +57,18 @@ require(path.join(APP, 'js', 'liff.js'));
 var RTtalk = global.RTtalk;
 var RTfeed = require(path.join(APP, 'js', 'feed.js'));
 var RTwebhook = require(path.join(APP, 'js', 'webhook-stub.js'));
+var RTsurfaces = require(path.join(APP, 'js', 'surfaces.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
+var surfacesSrc = read('js/surfaces.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var toolsSrc = read('TOOLS.md');
 var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
-  'js/feed.js', 'js/webhook-stub.js',
+  'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js',
   'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
@@ -76,7 +78,7 @@ test('files: all POC-5 files exist, and there is no data/ folder (no scene data)
    'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
    'rich-menu-poc5-test-image-spec.md',
    'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'test/test.js',
    'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
    'poc-5-go-back-fixes-2026-11-29.md',
    'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
@@ -109,7 +111,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -1165,6 +1167,308 @@ test('stage3-9: Stage 2 pass intact — poster, strip, shapes, scope note, share
   assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
   assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
   assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
+});
+
+/* ================= 28. Stage 4: the Surfaces screen (steps 20–27) ================= */
+test('stage4-1: Surfaces screen in the page — open button, sheet, every step section, close', function () {
+  assert.ok(indexSrc.indexOf('id="surfaces-open"') !== -1, 'no Surfaces button in the strip');
+  assert.ok(indexSrc.indexOf('id="surfaces-sheet"') !== -1, 'no Surfaces sheet in the page');
+  assert.ok(indexSrc.indexOf('Surfaces — TEST') !== -1, 'Surfaces sheet is not labelled TEST');
+  assert.ok(indexSrc.indexOf('Nothing here is sent, set, or deployed.') !== -1, 'Surfaces sheet does not say plainly that nothing is sent, set, or deployed');
+  ['Step 20 — Flex card (preview only)', 'Step 21 — Flex test send',
+   'Step 22 — Rich Menu (preview only)', 'Step 23 — Webhook round trip (local test only)',
+   'Step 24 — Talk back scope', 'Step 25 — Talk back round trip',
+   'Step 26 — Keep Memo trap', 'Step 27 — Return, come back tomorrow'
+  ].forEach(function (h) {
+    assert.ok(indexSrc.indexOf(h) !== -1, 'Surfaces sheet is missing section: ' + h);
+  });
+  ['surfaces-flex-status', 'surfaces-flex-preview', 'surfaces-flex-open',
+   'surfaces-flex-talk', 'surfaces-flex-ping', 'surfaces-flex-send-status',
+   'surfaces-rich-status', 'surfaces-rich-a', 'surfaces-rich-b', 'surfaces-rich-talk',
+   'surfaces-ping-status', 'surfaces-ping-test', 'surfaces-ping-result', 'surfaces-ping-record',
+   'surfaces-scope', 'surfaces-talkback', 'surfaces-return', 'surfaces-close'
+  ].forEach(function (id) {
+    assert.ok(indexSrc.indexOf('id="' + id + '"') !== -1, 'missing Surfaces element id: ' + id);
+  });
+  assert.ok(indexSrc.indexOf(RTsurfaces.STEP20_STATUS) !== -1, 'Step 20 status line is not in the page');
+  assert.ok(indexSrc.indexOf(RTsurfaces.STEP21_STATUS) !== -1, 'Step 21 status line is not in the page');
+  assert.ok(indexSrc.indexOf(RTsurfaces.STEP22_STATUS) !== -1, 'Step 22 status line is not in the page');
+  assert.ok(indexSrc.indexOf(RTsurfaces.STEP23_STATUS) !== -1, 'Step 23 status line is not in the page');
+  assert.ok(indexSrc.indexOf(RTsurfaces.STEP25_NOTE) !== -1, 'Step 25 note is not in the page');
+  assert.ok(indexSrc.indexOf(RTsurfaces.STEP26_DESIGN_NOTE) !== -1, 'Step 26 design-only note is not in the page');
+  assert.ok(indexSrc.indexOf('js/surfaces.js') !== -1, 'page does not load js/surfaces.js');
+  assert.ok(indexSrc.indexOf('js/surfaces.js') < indexSrc.indexOf('js/app.js'), 'surfaces.js must load before app.js');
+  assert.ok(stylesSrc.indexOf('.flex-preview') !== -1, 'no Flex preview styling');
+  assert.ok(stylesSrc.indexOf('.rich-preview') !== -1, 'no Rich Menu preview styling');
+  assert.ok(stylesSrc.indexOf('.rich-tile') !== -1, 'no Rich Menu tile styling');
+});
+
+test('stage4-2: Flex preview in HTML matches the JSON — hero, body lines, footer labels/URIs, postback data, draft-only + not-sent labels', function () {
+  var p = RTsurfaces.flexPreview(flexJson);
+  assert.strictEqual(p.hero, 'Platform test');
+  assert.strictEqual(p.heroSub, 'A placeholder card — format only.');
+  assert.deepStrictEqual(p.bodyLines, [
+    'This card tests the Flex Message format with the tools themselves. It names no place, no person, and no scene.',
+    'Draft only. Never send this card to a visitor. Delete it before any real card is built.'
+  ]);
+  assert.deepStrictEqual(p.buttons.map(function (b) { return b.label; }),
+    ['Open the test app', 'Talk back', 'Send a test ping']);
+  assert.strictEqual(p.buttons[0].uri, RTtalk.buildDeepLink(1, 'shape-a', false));
+  assert.strictEqual(p.buttons[1].uri, RTtalk.buildDeepLink(1, null, true));
+  assert.strictEqual(p.buttons[2].data, 'poc5-test=ping');
+  // The HTML preview carries the same values, not a rewrite.
+  assert.ok(indexSrc.indexOf('Platform test') !== -1, 'Flex hero text is not in the page');
+  assert.ok(indexSrc.indexOf('A placeholder card — format only.') !== -1, 'Flex hero sub is not in the page');
+  p.bodyLines.forEach(function (line) {
+    assert.ok(indexSrc.indexOf(line) !== -1, 'Flex body line is not in the page: ' + line);
+  });
+  assert.ok(indexSrc.indexOf(RTtalk.buildDeepLink(1, 'shape-a', false)) === -1, 'a live deep link must not sit in the preview HTML as a link — the preview buttons open in-shell only');
+  assert.ok(indexSrc.indexOf('id="surfaces-flex-open"') !== -1, 'no in-shell Flex Open button');
+  assert.ok(indexSrc.indexOf('NOT sent in this build') !== -1, 'Flex preview has no NOT-sent label');
+  assert.ok(indexSrc.indexOf('Draft only. Never send this card to a visitor.') !== -1, 'Flex preview lost its draft-only label');
+});
+
+test('stage4-3: flexLinksMatch — true for the real card, false when a footer URI is tampered with', function () {
+  assert.strictEqual(RTsurfaces.flexLinksMatch(flexJson, RTtalk.buildDeepLink), true);
+  var tampered = JSON.parse(JSON.stringify(flexJson));
+  tampered.contents.footer.contents[0].action.uri = 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&hotspot=shape-b';
+  assert.strictEqual(RTsurfaces.flexLinksMatch(tampered, RTtalk.buildDeepLink), false, 'a tampered Flex URI still matched');
+  var badPing = JSON.parse(JSON.stringify(flexJson));
+  badPing.contents.footer.contents[2].action.data = 'poc5-test=nope';
+  assert.strictEqual(RTsurfaces.flexLinksMatch(badPing, RTtalk.buildDeepLink), false, 'a tampered postback still matched');
+  assert.strictEqual(RTsurfaces.flexLinksMatch(null, RTtalk.buildDeepLink), false);
+  assert.strictEqual(RTsurfaces.flexLinksMatch(flexJson, null), false);
+});
+
+test('stage4-4: Rich Menu preview in HTML matches the JSON — image, 3 tiles, geometry 833+833+834, URIs match, not-set status', function () {
+  var p = RTsurfaces.richMenuPreview(richJson);
+  assert.strictEqual(p.image, 'rich-menu-poc5-test.png');
+  assert.strictEqual(p.width, 2500);
+  assert.strictEqual(p.height, 1686);
+  assert.deepStrictEqual(p.tiles.map(function (t) { return t.label; }),
+    ['Test shape A', 'Test shape B', 'Talk back']);
+  assert.deepStrictEqual(p.tiles.map(function (t) { return t.width; }), [833, 833, 834]);
+  assert.strictEqual(p.totalWidth, 2500, 'tile widths do not sum to the image width');
+  assert.strictEqual(p.tiles[0].uri, RTtalk.buildDeepLink(1, 'shape-a', false));
+  assert.strictEqual(p.tiles[1].uri, RTtalk.buildDeepLink(1, 'shape-b', false));
+  assert.strictEqual(p.tiles[2].uri, RTtalk.buildDeepLink(1, null, true));
+  assert.ok(indexSrc.indexOf('src="rich-menu-poc5-test.png"') !== -1, 'Rich Menu image is not in the Surfaces screen');
+  assert.ok(indexSrc.indexOf('menu not set') !== -1, 'Rich Menu image alt does not say the menu is not set');
+  p.tiles.forEach(function (t) {
+    assert.ok(indexSrc.indexOf('>' + t.label + '<') !== -1, 'Rich Menu tile label is not in the page: ' + t.label);
+  });
+  assert.ok(indexSrc.indexOf(RTsurfaces.STEP22_STATUS) !== -1, 'Rich Menu not-set status is not in the page');
+  assert.ok(indexSrc.indexOf('Tapping a tile opens that deep link in this shell only') !== -1, 'tile tap behaviour is not stated in the page');
+  assert.ok(fs.existsSync(path.join(APP, 'rich-menu-poc5-test.png')), 'rich menu image is missing');
+});
+
+test('stage4-5: richMenuLinksMatch — true for the real menu, false when a tile URI is tampered with', function () {
+  assert.strictEqual(RTsurfaces.richMenuLinksMatch(richJson, RTtalk.buildDeepLink), true);
+  var tampered = JSON.parse(JSON.stringify(richJson));
+  tampered.areas[2].action.uri = 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&hotspot=shape-a';
+  assert.strictEqual(RTsurfaces.richMenuLinksMatch(tampered, RTtalk.buildDeepLink), false, 'a tampered tile URI still matched');
+  var badWidth = JSON.parse(JSON.stringify(richJson));
+  badWidth.areas[2].bounds.width = 800;
+  assert.strictEqual(RTsurfaces.richMenuLinksMatch(badWidth, RTtalk.buildDeepLink), false, 'tile widths no longer summing to 2500 still matched');
+  assert.strictEqual(RTsurfaces.richMenuLinksMatch(null, RTtalk.buildDeepLink), false);
+});
+
+test('stage4-6: local ping — exact reply text, one reply, one record, hashed id present, raw id absent', function () {
+  var storeW = RTwebhook.createStore();
+  var ev = { id: 'ev-local-1', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-local-1', timestamp: 999000, userId: 'Utest-local' };
+  var out = RTsurfaces.localPing(RTwebhook, storeW, ev, { nowMs: 1000000, salt: 'test-salt' });
+  assert.strictEqual(out.action, 'handled');
+  assert.strictEqual(out.replyText, RTsurfaces.PING_REPLY_TEXT);
+  assert.strictEqual(out.replyText, 'POC test received — this was a platform test, nothing was stored about you beyond the test record below.');
+  assert.strictEqual(out.replies, 1, 'local ping did not reply exactly once');
+  assert.strictEqual(out.stored, 1, 'local ping did not store exactly once');
+  assert.ok(out.record, 'no stored record on the local ping');
+  assert.strictEqual(out.record.event, 'poc5-ping');
+  assert.strictEqual(out.record.data, 'poc5-test=ping');
+  assert.strictEqual(out.record.hashedUserId, RTwebhook.hashUserId('Utest-local', 'test-salt'));
+  assert.ok(!('userId' in out.record), 'raw user id leaked into the stored record');
+  assert.ok(JSON.stringify(out.record).indexOf('Utest-local') === -1, 'raw user id appears in the stored record text');
+  assert.ok(out.steps[0].indexOf('reply-first') === 0, 'first step is not the reply: ' + out.steps[0]);
+  assert.strictEqual(out.record.timestamp, new Date(1000000).toISOString(), 'record timestamp is not the event time as ISO');
+});
+
+test('stage4-7: local ping duplicate — same event id gives no second reply and no second record', function () {
+  var storeW = RTwebhook.createStore();
+  var ev = { id: 'ev-local-2', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-local-2', timestamp: 999000, userId: 'Utest-local' };
+  var first = RTsurfaces.localPing(RTwebhook, storeW, ev, { nowMs: 1000000, salt: 'test-salt' });
+  assert.strictEqual(first.action, 'handled');
+  assert.strictEqual(first.replies, 1);
+  var second = RTsurfaces.localPing(RTwebhook, storeW, ev, { nowMs: 1001000, salt: 'test-salt' });
+  assert.strictEqual(second.action, 'duplicate');
+  assert.strictEqual(second.replies, 0, 'duplicate re-replied');
+  assert.strictEqual(second.stored, 0, 'duplicate re-stored');
+  assert.strictEqual(second.replyText, null);
+  assert.strictEqual(second.record, null);
+  assert.strictEqual(storeW.records.length, 1, 'duplicate left a second record in the store');
+});
+
+test('stage4-8: local ping token reused or expired — no reply, nothing stored', function () {
+  var storeW = RTwebhook.createStore();
+  var first = RTsurfaces.localPing(RTwebhook, storeW,
+    { id: 'ev-tok-1', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-shared', timestamp: 999000, userId: 'Utest-local' },
+    { nowMs: 1000000, salt: 'test-salt' });
+  assert.strictEqual(first.action, 'handled');
+  var reused = RTsurfaces.localPing(RTwebhook, storeW,
+    { id: 'ev-tok-2', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-shared', timestamp: 999500, userId: 'Utest-local' },
+    { nowMs: 1000000, salt: 'test-salt' });
+  assert.strictEqual(reused.action, 'token-unusable');
+  assert.strictEqual(reused.replies, 0, 'a reused replyToken replied again');
+  assert.strictEqual(reused.stored, 0, 'a reused replyToken stored');
+  var expired = RTsurfaces.localPing(RTwebhook, storeW,
+    { id: 'ev-tok-3', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-old', timestamp: 900000, userId: 'Utest-local' },
+    { nowMs: 1000000, salt: 'test-salt' });
+  assert.strictEqual(expired.action, 'token-unusable');
+  assert.strictEqual(expired.replies, 0, 'an expired replyToken replied');
+});
+
+test('stage4-9: local ping bad signature rejects before parsing — nothing handled, replied, or stored', function () {
+  var storeW = RTwebhook.createStore();
+  var body = JSON.stringify({ events: [{ id: 'ev-sig-1' }] });
+  var bad = RTsurfaces.localPing(RTwebhook, storeW,
+    { id: 'ev-sig-1', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-sig-1', timestamp: 999000, userId: 'Utest-local' },
+    { nowMs: 1000000, salt: 'test-salt', body: body, signature: 'not-a-signature', secret: 's3cret' });
+  assert.strictEqual(bad.action, 'rejected');
+  assert.strictEqual(bad.replies, 0);
+  assert.strictEqual(bad.stored, 0);
+  assert.strictEqual(bad.record, null);
+  assert.ok(bad.steps.join(' ').indexOf('bad signature') !== -1, 'rejection does not name the bad signature');
+  assert.deepStrictEqual(Object.keys(storeW.seenEventIds), [], 'a rejected event was marked seen');
+  assert.strictEqual(storeW.records.length, 0, 'a rejected event was stored');
+  // A good signature passes the gate and the ping is handled.
+  var goodSig = RTwebhook.signBody(body, 's3cret');
+  var good = RTsurfaces.localPing(RTwebhook, storeW,
+    { id: 'ev-sig-1', type: 'postback', data: 'poc5-test=ping', replyToken: 'tok-sig-1', timestamp: 999000, userId: 'Utest-local' },
+    { nowMs: 1000000, salt: 'test-salt', body: body, signature: goodSig, secret: 's3cret' });
+  assert.strictEqual(good.action, 'handled');
+  assert.strictEqual(good.replies, 1);
+});
+
+test('stage4-10: local ping unrecognised text is passthrough, no reply; broadcast cap is one per month', function () {
+  var storeW = RTwebhook.createStore();
+  var out = RTsurfaces.localPing(RTwebhook, storeW,
+    { id: 'ev-u-1', type: 'message', text: 'hello there', replyToken: 'tok-u-1', timestamp: 999000, userId: 'Utest-local' },
+    { nowMs: 1000000, salt: 'test-salt' });
+  assert.strictEqual(out.action, 'passthrough');
+  assert.strictEqual(out.replies, 0, 'unrecognised text auto-replied');
+  assert.strictEqual(out.replyText, null);
+  var b = RTwebhook.planBroadcast(500, 1, 0);
+  assert.strictEqual(b.allowed, true);
+  assert.strictEqual(b.cost, 500, 'broadcast cost is not recipients x message objects');
+  var b2 = RTwebhook.planBroadcast(500, 1, 1);
+  assert.strictEqual(b2.allowed, false, 'a second broadcast in the same month was allowed');
+  assert.strictEqual(b2.reason, 'monthly-cap');
+});
+
+test('stage4-11: Step 24 scope line in the Surfaces screen names both apps and the console time', function () {
+  var scopeEl = indexSrc.match(/<p id="surfaces-scope"[^>]*>([\s\S]*?)<\/p>/);
+  assert.ok(scopeEl, 'no surfaces-scope element in the page');
+  var line = scopeEl[1];
+  assert.ok(line.indexOf('ticked ON for this test app 2012800911-VpZqOIqB') !== -1, 'scope line does not name the test app tick');
+  assert.ok(line.indexOf('2026-12-03 00:16–00:19 CST') !== -1, 'scope line does not carry the console-verification time');
+  assert.ok(line.indexOf('openid, profile, chat_message.write') !== -1, 'scope line does not list the ticked scopes');
+  assert.ok(line.indexOf('email not ticked') !== -1, 'scope line does not say email was not ticked');
+  assert.ok(line.indexOf('LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way') !== -1, 'scope line does not keep the live app open, claimed neither way');
+  assert.strictEqual(line, RTtalk.scopeNote(), 'the Surfaces scope line is not the same text as RTtalk.scopeNote() — one source only');
+  assert.ok(appSrc.indexOf('surfaces-scope') !== -1, 'app.js does not refresh the Surfaces scope line');
+  assert.ok(appSrc.indexOf('scopeNote') !== -1, 'app.js does not fill the scope line from RTtalk.scopeNote()');
+});
+
+test('stage4-12: Step 26 Keep Memo — exact shipped pre-send wording is present; no code can detect Keep Memo (design only)', function () {
+  // The exact wording SHIPPED in the Talk back sheet note (index.html
+  // Talk back sheet). Do NOT change it: this test pins it verbatim.
+  assert.ok(indexSrc.indexOf(RTsurfaces.KEEP_MEMO_PRESEND) !== -1, 'exact Keep Memo pre-send wording is not in the Talk back sheet');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  // The same defence is in send() success text.
+  assert.ok(liffSrc.indexOf('Sent to the chat you opened this from') !== -1, 'Keep Memo success wording is not in liff.js send()');
+  assert.ok(liffSrc.indexOf('If you opened this from Keep Memo') !== -1, 'Keep Memo warning is not in liff.js send()');
+  // Design-only, recorded as such in code: no code can detect Keep Memo.
+  assert.ok(liffSrc.indexOf('no code can detect Keep Memo') !== -1, 'liff.js does not record that no code can detect Keep Memo');
+  assert.ok(indexSrc.indexOf(RTsurfaces.STEP26_DESIGN_NOTE) !== -1, 'Surfaces screen does not say the Keep Memo defence is design only');
+  // Plainly recorded: the filed Step 26 sentence is NOT verbatim in
+  // the build — the shipped note above carries the same defence in
+  // different words. This test pins that gap instead of hiding it.
+  assert.ok(indexSrc.indexOf('This message goes to the chat you opened this app from. To reach the Rising Together team, open this app from your chat with TASK (@664ickdm).') === -1,
+    'the filed Step 26 sentence is now verbatim in the page — if the wording was aligned, update this test and the record to say so');
+});
+
+test('stage4-13: Step 27 welcome-back line names the last moment or shape; a clean start says so honestly', function () {
+  assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, 'moment-b', null),
+    'Welcome back — last moment opened: TEST Shape B — a square.');
+  assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, 'moment-c', null),
+    'Welcome back — last moment opened: TEST Shape C — a triangle.');
+  assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, null, 'shape-c'),
+    'Welcome back — last time you tapped shape C.');
+  assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, null, null),
+    'Clean start — nothing opened yet on this device. Come back tomorrow and this line will say what you opened last.');
+  assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, 'nope', null).indexOf('Clean start'), 0,
+    'an unknown moment id did not fall back to an honest clean start');
+  // The moment line agrees with the feed's own resume line.
+  assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, 'moment-b', null),
+    RTfeed.resumeMomentLine('moment-b'));
+  // The shape line agrees with the engine's own resume line.
+  assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, null, 'shape-b'),
+    RT.resumeLine({ lastShape: 'shape-b' }));
+  assert.strictEqual(RT.resumeLine(RT.defaultSave()), null, 'a clean save must not claim a welcome back');
+  assert.ok(indexSrc.indexOf('id="surfaces-return"') !== -1, 'no Step 27 line in the Surfaces screen');
+  assert.ok(indexSrc.indexOf('Clean start — nothing opened yet on this device.') !== -1, 'Surfaces screen has no honest clean-start line');
+  assert.ok(appSrc.indexOf('step27Line') !== -1, 'app.js does not refresh the Step 27 line when the Surfaces screen opens');
+});
+
+test('stage4-14: app wires the Surfaces screen — open, Flex buttons, Rich tiles, local ping, Talk back (Step 25)', function () {
+  assert.ok(appSrc.indexOf('wireSurfaces') !== -1, 'app.js does not wire the Surfaces screen');
+  assert.ok(appSrc.indexOf('wireSurfaces()') !== -1, 'Surfaces screen is never wired on boot');
+  assert.ok(appSrc.indexOf('surfaces-open') !== -1, 'Surfaces open button is not wired');
+  assert.ok(appSrc.indexOf('surfaces-flex-open') !== -1, 'Flex Open button is not wired');
+  assert.ok(appSrc.indexOf('surfaces-flex-talk') !== -1, 'Flex Talk back button is not wired');
+  assert.ok(appSrc.indexOf('surfaces-flex-ping') !== -1, 'Flex ping button is not wired');
+  assert.ok(appSrc.indexOf('surfaces-rich-a') !== -1, 'Rich Menu tile A is not wired');
+  assert.ok(appSrc.indexOf('surfaces-rich-b') !== -1, 'Rich Menu tile B is not wired');
+  assert.ok(appSrc.indexOf('surfaces-rich-talk') !== -1, 'Rich Menu Talk back tile is not wired');
+  assert.ok(appSrc.indexOf('surfaces-ping-test') !== -1, 'local ping button is not wired');
+  assert.ok(appSrc.indexOf('localPing') !== -1, 'local ping does not run through the surfaces module');
+  assert.ok(appSrc.indexOf('surfaces-talkback') !== -1, 'Talk back (Step 25) button is not wired');
+  assert.ok(appSrc.indexOf("id: 'local-ping-1'") !== -1, 'local ping does not use one fixed fake event id per visit');
+  assert.ok(appSrc.indexOf('createStore') !== -1, 'local ping does not keep one stub store for the visit');
+  // The Flex ping tap only shows the Step 21 status — it never sends.
+  assert.ok(appSrc.indexOf('STEP21_STATUS') !== -1, 'Flex ping tap does not show the Step 21 not-sent status');
+  // No network, no send, in the surfaces module or its wiring.
+  ['fetch(', 'XMLHttpRequest', 'WebSocket', 'sendMessages'].forEach(function (w) {
+    assert.ok(surfacesSrc.indexOf(w) === -1, 'surfaces.js must not contain a network/send mechanism: ' + w);
+  });
+  assert.ok(surfacesSrc.indexOf('PING_REPLY_TEXT') !== -1, 'surfaces.js does not carry the exact ping reply text');
+});
+
+test('stage4-15: Stages 2 and 3 intact — poster, strip, shapes, Today screen, scope note, welcome back', function () {
+  assert.ok(indexSrc.indexOf('id="poster"') !== -1, 'poster is gone');
+  assert.ok(indexSrc.indexOf('id="poster-play"') !== -1, 'Tap to play is gone');
+  assert.ok(indexSrc.indexOf('id="today-sheet"') !== -1, 'Today sheet is gone');
+  assert.ok(indexSrc.indexOf('id="today-open"') !== -1, 'Today feed button is gone');
+  assert.ok(indexSrc.indexOf('data-moment="moment-a"') !== -1, 'Today strip moment-a is gone');
+  assert.ok(indexSrc.indexOf('A feed inside the app, not a tab in LINE') !== -1, 'filed feed explainer is gone');
+  assert.strictEqual(RT.TEST_SHAPES.length, 5, 'shape count changed');
+  assert.strictEqual(RTtalk.SCOPE_STATUS, 'ticked on — test app only (console-verified 2026-12-03)');
+  assert.ok(RTtalk.scopeNote().indexOf('LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way') !== -1, 'live-app open scope wording is gone');
+  assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
+  assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
+  assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
+  assert.ok(appSrc.indexOf('wireTodayFeed()') !== -1, 'Today feed is no longer wired');
+  assert.ok(appSrc.indexOf('wireSurfaces()') !== -1, 'Surfaces screen is no longer wired');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+});
+
+test('stage4-16: no rising-sun text in the new surfaces code or page, and no send/set/deploy claim anywhere in it', function () {
+  [surfacesSrc, indexSrc, stylesSrc].forEach(function (src) {
+    assert.ok(src.indexOf('sun') === -1, 'the word "sun" appears in the Stage 4 code or page');
+  });
+  assert.ok(surfacesSrc.indexOf('Simulator render NOT run') !== -1, 'surfaces.js does not state the Simulator was not run');
+  assert.ok(surfacesSrc.indexOf('NOT deployed') !== -1, 'surfaces.js does not state the webhook is not deployed');
+  assert.ok(surfacesSrc.indexOf('Menu NOT created, NOT set') !== -1, 'surfaces.js does not state the menu is not created or set');
+  assert.ok(surfacesSrc.indexOf('Not sent') !== -1, 'surfaces.js does not state the card was not sent');
 });
 
 /* ================= summary ================= */

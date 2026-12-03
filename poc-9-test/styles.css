@@ -414,3 +414,11 @@ body {
   border-radius: 20px;
   cursor: pointer;
 }
+/* Welcome screen (fresh, friendly Platform view, 2026-12-03):
+ * four plain panels, one next-step button each. No new colour —
+ * LINE green for the next step, grey for Close, as elsewhere in
+ * this shell. Shenmue warmth, the one decided palette. */
+.welcome-panel { padding: 10px 12px; margin-bottom: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; }
+.welcome-panel h3 { margin: 0 0 6px; font-size: 16px; color: #111; }
+.welcome-panel p { margin: 0 0 10px; font-size: 14px; color: #111; }
+.welcome-next { display: block; width: 100%; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }

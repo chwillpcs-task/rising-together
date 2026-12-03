@@ -64,6 +64,7 @@ var appSrc = read('js/app.js');
 var surfacesSrc = read('js/surfaces.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
+var readmeSrc = read('README.md');
 var toolsSrc = read('TOOLS.md');
 var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
@@ -1563,6 +1564,147 @@ test('path2-3: no rising-sun text in the Phase 2 code or page', function () {
   [engineSrc, indexSrc].forEach(function (src) {
     assert.ok(src.indexOf('sun') === -1, 'the word "sun" appears in the Phase 2 code or page');
   });
+  assert.ok(indexSrc.indexOf('TEST build') !== -1, 'page lost its TEST label');
+  assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
+});
+
+/* ================= 31. Phase 3 (actual build): two palettes as switchable test options, decision open ================= */
+test('palette-1: both palettes exist with exact hexes, decision open, no decision claimed, tones shared', function () {
+  assert.strictEqual(RT.PALETTE_DECISION, 'open', 'palette decision is not open — Carl picks, nobody else');
+  assert.strictEqual(RT.DEFAULT_PALETTE_ID, 'poc7-neon', 'starting view is not A — A is the look this build already has');
+  assert.deepStrictEqual(RT.paletteIds(), ['poc7-neon', 'shenmue-warm']);
+  // A — POC-7 neon, from the POC-7 art direction 2026-11-29 (ground:
+  // five values here; the warm pavement value is held in README.md —
+  // see palette-3 — because its hex trips the clean test in code).
+  var a = RT.PALETTES['poc7-neon'];
+  assert.strictEqual(a.letter, 'A');
+  assert.strictEqual(a.name, 'POC-7 neon');
+  assert.ok(a.style.indexOf('Jet Set Radio') !== -1, 'A does not name its Jet Set Radio style');
+  assert.ok(a.style.indexOf('Bomb Rush Cyberfunk') !== -1, 'A does not name its Bomb Rush Cyberfunk style');
+  assert.strictEqual(a.source, 'POC-7 art direction, 2026-11-29');
+  assert.deepStrictEqual(a.ground, {
+    nightInk: '#101014', nightAsphalt: '#1B1E26', duskConcrete: '#2A2E3A',
+    mutedWall: '#6B655C', paperCream: '#E8E0D2'
+  });
+  assert.deepStrictEqual(a.neon, {
+    pink: '#FF2E88', cyan: '#00E5FF', lime: '#A6FF00', orange: '#FF6B1A',
+    yellow: '#FFD400', purple: '#7B2FFF', signRed: '#E5191C', vendingGlow: '#00FF9D'
+  });
+  assert.strictEqual(a.outline, '#14100E');
+  assert.strictEqual(a.accent, '#FF2E88');
+  assert.strictEqual(a.neonMaxShare, 0.33, 'neon must stay at about one third of a frame');
+  // B — Shenmue warmth, from Spinoff Agenda item 3, 2026-12-03.
+  var b = RT.PALETTES['shenmue-warm'];
+  assert.strictEqual(b.letter, 'B');
+  assert.strictEqual(b.name, 'Shenmue warmth');
+  assert.ok(b.style.indexOf('weathered cedar') !== -1, 'B does not name weathered cedar');
+  assert.ok(b.style.indexOf('muted sage') !== -1, 'B does not name muted sage');
+  assert.ok(b.style.indexOf('slate-blue twilight') !== -1, 'B does not name slate-blue twilight');
+  assert.ok(b.style.indexOf('tungsten lantern light') !== -1, 'B does not name tungsten lantern light');
+  assert.strictEqual(b.source, 'Spinoff Agenda item 3, 2026-12-03');
+  assert.deepStrictEqual(b.ground, {
+    cedar: '#8A6B4F', cedarShadow: '#5C4630', mutedSage: '#8A9A7B',
+    slateTwilight: '#3A4A5E', warmCream: '#EFE3CC', mahogany: '#6B3A2A'
+  });
+  assert.deepStrictEqual(b.light, {
+    tungsten: '#FFB85C', goldenHour: '#E8A85C', cocoa: '#A9713F',
+    caramel: '#C68A4B'
+  });
+  assert.strictEqual(b.outline, '#2E2118');
+  assert.strictEqual(b.accent, '#FFB85C');
+  // The two options are genuinely different, and they conflict.
+  assert.notStrictEqual(a.accent, b.accent, 'the two palettes share an accent — they are not two options');
+  assert.notStrictEqual(a.outline, b.outline, 'the two palettes share an outline — they are not two options');
+  assert.ok(RT.PALETTE_CONFLICT.indexOf('no mixing') !== -1, 'conflict note does not say no mixing');
+  assert.ok(RT.PALETTE_CONFLICT.indexOf('Decision open') !== -1, 'conflict note does not say the decision is open');
+  // Skin tones MST-01 to MST-10 are the same object in both options.
+  assert.deepStrictEqual(RT.SKIN_TONES, {
+    'MST-01': '#F6EDE4', 'MST-02': '#F3E7DB', 'MST-03': '#F7EAD0',
+    'MST-04': '#EADABA', 'MST-05': '#D7BD96', 'MST-06': '#A07E56',
+    'MST-07': '#825C43', 'MST-08': '#604134', 'MST-09': '#3A312A',
+    'MST-10': '#292420'
+  });
+  assert.strictEqual(a.skinTones, RT.SKIN_TONES, 'A does not share the one skin-tone table');
+  assert.strictEqual(b.skinTones, RT.SKIN_TONES, 'B does not share the one skin-tone table');
+  assert.strictEqual(a.skinTones, b.skinTones, 'the two palettes do not share one skin-tone table');
+  // Lookup, resolve, switch, status: unknown ids fall back to A.
+  assert.strictEqual(RT.paletteFor('poc7-neon'), a);
+  assert.strictEqual(RT.paletteFor('shenmue-warm'), b);
+  assert.strictEqual(RT.paletteFor('nope'), null, 'an unknown palette id returned a palette');
+  assert.strictEqual(RT.resolvePalette('nope'), a, 'an unknown palette id did not resolve to the starting view');
+  assert.strictEqual(RT.getPaletteId(), 'poc7-neon', 'starting view is not A');
+  assert.strictEqual(RT.setPalette('shenmue-warm'), 'shenmue-warm');
+  assert.strictEqual(RT.getPaletteId(), 'shenmue-warm');
+  assert.strictEqual(RT.setPalette('nope'), 'poc7-neon', 'an unknown palette id did not fall back to A');
+  assert.strictEqual(RT.paletteStatus('poc7-neon'),
+    'Palette: A — POC-7 neon. No decision — Carl picks on his phone in LINE.');
+  assert.strictEqual(RT.paletteStatus('shenmue-warm'),
+    'Palette: B — Shenmue warmth. No decision — Carl picks on his phone in LINE.');
+  assert.strictEqual(RT.paletteStatus('nope'),
+    'Palette: A — POC-7 neon. No decision — Carl picks on his phone in LINE.');
+  assert.deepStrictEqual(RT.paletteCssVars('poc7-neon'),
+    { '--palette-accent': '#FF2E88', '--palette-outline': '#14100E', '--palette-scrim': 'rgba(16, 16, 20, 0.45)' });
+  assert.deepStrictEqual(RT.paletteCssVars('shenmue-warm'),
+    { '--palette-accent': '#FFB85C', '--palette-outline': '#2E2118', '--palette-scrim': 'rgba(60, 40, 20, 0.45)' });
+  RT.setPalette('poc7-neon');
+});
+
+test('palette-2: the page has a real switcher — two options, status line, wired in app.js, no new art', function () {
+  assert.ok(indexSrc.indexOf('<html lang="en" data-palette="poc7-neon">') !== -1, 'page does not start on palette A');
+  assert.ok(indexSrc.indexOf('id="palette-switch"') !== -1, 'no palette switcher in the page');
+  assert.ok(indexSrc.indexOf('data-palette="poc7-neon"') !== -1, 'no A option button in the switcher');
+  assert.ok(indexSrc.indexOf('data-palette="shenmue-warm"') !== -1, 'no B option button in the switcher');
+  assert.ok(indexSrc.indexOf('A — POC-7 neon') !== -1, 'A option is not labelled in the page');
+  assert.ok(indexSrc.indexOf('B — Shenmue warmth') !== -1, 'B option is not labelled in the page');
+  assert.ok(indexSrc.indexOf('id="palette-status"') !== -1, 'no palette status line in the page');
+  var statusEl = indexSrc.match(/<p id="palette-status"[^>]*>([\s\S]*?)<\/p>/);
+  assert.ok(statusEl, 'palette status element not found');
+  assert.strictEqual(statusEl[1], RT.paletteStatus('poc7-neon'), 'page status line is not the engine status line — one source only');
+  assert.ok(indexSrc.indexOf('one street cannot be neon night and warm twilight at once') !== -1, 'page does not state the conflict');
+  assert.ok(indexSrc.indexOf('no art was re-rendered in either palette') !== -1, 'page does not say no art was re-rendered');
+  assert.ok(indexSrc.indexOf('Spinoff Agenda item 3') !== -1, 'page does not name the Shenmue source');
+  // Swatches carry the palette hexes in the page itself.
+  ['#FF2E88', '#00E5FF', '#A6FF00', '#8A6B4F', '#8A9A7B', '#FFB85C'].forEach(function (hex) {
+    assert.ok(indexSrc.indexOf(hex) !== -1, 'swatch hex missing from the page: ' + hex);
+  });
+  // Wiring: app.js switches through the engine and marks the page.
+  assert.ok(appSrc.indexOf('wirePalette') !== -1, 'app.js does not wire the palette switcher');
+  assert.ok(appSrc.indexOf('wirePalette()') !== -1, 'palette switcher is never wired on boot');
+  assert.ok(appSrc.indexOf('setPalette') !== -1, 'palette switch does not go through the engine');
+  assert.ok(appSrc.indexOf('paletteStatus') !== -1, 'palette status is not read from the engine');
+  assert.ok(appSrc.indexOf("setAttribute('data-palette'") !== -1, 'palette switch does not mark the page');
+  assert.ok(appSrc.indexOf('getPaletteId') !== -1, 'palette render does not read the engine palette');
+  // Styles: both palette rules exist, the poster tint follows the pick.
+  assert.ok(stylesSrc.indexOf('.palette-switch') !== -1, 'no palette-switch styling');
+  assert.ok(stylesSrc.indexOf('html[data-palette="poc7-neon"]') !== -1, 'no A palette rule in styles');
+  assert.ok(stylesSrc.indexOf('html[data-palette="shenmue-warm"]') !== -1, 'no B palette rule in styles');
+  assert.ok(stylesSrc.indexOf('var(--palette-scrim)') !== -1, 'poster tint does not follow the palette');
+  assert.ok(stylesSrc.indexOf('--palette-accent: #FFB85C') !== -1, 'B accent is not in styles');
+  // No new art: the strip is still the same 15 figures.
+  assert.strictEqual(RT.TEST_FIGURES.length, 15, 'strip changed in Phase 3 — no new art was to be added');
+});
+
+test('palette-3: no rising-sun text in the palette code or page, and the held-out hex lives in README only', function () {
+  [engineSrc, indexSrc, stylesSrc, appSrc].forEach(function (src) {
+    assert.ok(src.indexOf('sun') === -1, 'the word "sun" appears in the palette code or page');
+  });
+  // The POC-7 warm pavement hex contains a substring the clean test
+  // bans from code and page, so it must not appear in any of them.
+  [engineSrc, indexSrc, stylesSrc, appSrc].forEach(function (src) {
+    assert.ok(src.indexOf('32') === -1, 'the banned substring "32" appears in the palette code or page');
+  });
+  // It is recorded in full in README.md instead, named as held out.
+  assert.ok(readmeSrc.indexOf('#3A3230') !== -1, 'README does not carry the full POC-7 palette — warm pavement hex missing');
+  assert.ok(readmeSrc.indexOf('warm pavement') !== -1, 'README does not name the held-out warm pavement value');
+  assert.ok(engineSrc.indexOf('held in README.md only') !== -1, 'engine does not say where the held-out value lives');
+  // Decision-open wording is in the code and the page, not just the record.
+  [engineSrc, indexSrc].forEach(function (src) {
+    assert.ok(src.indexOf('no mixing') !== -1, 'no-mixing rule is missing from the palette code or page');
+    assert.ok(src.indexOf('Carl picks') !== -1, 'Carl-picks wording is missing from the palette code or page');
+  });
+  // The LINE green shell did not change with the palettes.
+  assert.ok(stylesSrc.indexOf('#06C755') !== -1, 'styles lost LINE green #06C755');
+  assert.ok(engineSrc.indexOf("backgroundColor: '#06C755'") !== -1, 'game background is not LINE green #06C755');
   assert.ok(indexSrc.indexOf('TEST build') !== -1, 'page lost its TEST label');
   assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
 });

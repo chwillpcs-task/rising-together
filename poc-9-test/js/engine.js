@@ -142,49 +142,27 @@
     { file: 'img/poc9-test-figure-mst10.webp', tone: 'MST-10', origin: 'poc-9 test, new' }
   ];
 
-  // Phase 3 palettes (actual build, 2026-12-03): two named test options.
-  // Decision OPEN — Carl picks on his phone in LINE. Neither option is
-  // decided here, and the starting view (A, below) is not a decision:
-  // A is the look this build already has, so starting there changes
-  // nothing visible. The two options conflict: one street cannot be
-  // neon night and warm twilight at once. One named palette, no
-  // mixing by accident. Skin tones MST-01 to MST-10 are the same in
-  // both options — the palettes change ground, light and outline,
-  // never a tone. No art was re-rendered in either palette: the 15
-  // figures are the same art files in both views; the switcher
-  // compares the named values, and the chosen palette is rendered
-  // after Carl picks. Full hex tables are in README.md. One value,
-  // the POC-7 warm pavement, is held in README.md only: its hex
-  // contains a substring the clean test bans from code and page, so
-  // it is recorded there, not here. No disc, no rays, no beams, no
-  // radial fan, no glow behind any figure in either option.
+  // Palette, decided (actual build, 2026-12-03): ONE palette only —
+  // Shenmue warmth. Decided by Carl 2026-12-03 13:44 CST. The other
+  // test option is CUT, permanently: not a test option, not a
+  // fallback, and no switcher is left in the build. Skin tones
+  // MST-01 to MST-10 are unchanged — the palette changes ground,
+  // light and outline, never a tone. No art was re-rendered: the 15
+  // figures are the same art files as before. Full hex table is in
+  // README.md. No disc, no rays, no beams, no radial fan, no glow
+  // behind any figure.
   var SKIN_TONES = {
     'MST-01': '#F6EDE4', 'MST-02': '#F3E7DB', 'MST-03': '#F7EAD0',
     'MST-04': '#EADABA', 'MST-05': '#D7BD96', 'MST-06': '#A07E56',
     'MST-07': '#825C43', 'MST-08': '#604134', 'MST-09': '#3A312A',
     'MST-10': '#292420'
   };
-  var PALETTE_DECISION = 'open';
-  var DEFAULT_PALETTE_ID = 'poc7-neon';
+  var PALETTE_DECISION = 'Shenmue warmth';
+  var DEFAULT_PALETTE_ID = 'shenmue-warm';
   var PALETTES = {
-    'poc7-neon': {
-      id: 'poc7-neon', letter: 'A', name: 'POC-7 neon',
-      style: 'Neon-drenched cel-shading, Jet Set Radio / Bomb Rush Cyberfunk style',
-      source: 'POC-7 art direction, 2026-11-29',
-      ground: {
-        nightInk: '#101014', nightAsphalt: '#1B1E26', duskConcrete: '#2A2E3A',
-        mutedWall: '#6B655C', paperCream: '#E8E0D2'
-      },
-      neon: {
-        pink: '#FF2E88', cyan: '#00E5FF', lime: '#A6FF00', orange: '#FF6B1A',
-        yellow: '#FFD400', purple: '#7B2FFF', signRed: '#E5191C', vendingGlow: '#00FF9D'
-      },
-      outline: '#14100E', accent: '#FF2E88', neonMaxShare: 0.33,
-      scrim: 'rgba(16, 16, 20, 0.45)', skinTones: SKIN_TONES
-    },
     'shenmue-warm': {
-      id: 'shenmue-warm', letter: 'B', name: 'Shenmue warmth',
-      style: 'Warmth over neon — weathered cedar, muted sage, slate-blue twilight, warm tungsten lantern light, golden-hour light',
+      id: 'shenmue-warm', name: 'Shenmue warmth',
+      style: 'Weathered cedar, muted sage, slate-blue twilight, warm tungsten lantern light, golden-hour light',
       source: 'Spinoff Agenda item 3, 2026-12-03',
       ground: {
         cedar: '#8A6B4F', cedarShadow: '#5C4630', mutedSage: '#8A9A7B',
@@ -198,14 +176,13 @@
       scrim: 'rgba(60, 40, 20, 0.45)', skinTones: SKIN_TONES
     }
   };
-  var PALETTE_CONFLICT = 'These two conflict: one street cannot be neon night and warm twilight at once. One named palette, no mixing. Decision open — Carl picks on his phone in LINE.';
-  function paletteIds() { return ['poc7-neon', 'shenmue-warm']; }
+  function paletteIds() { return ['shenmue-warm']; }
   function paletteFor(id) {
     return (typeof id === 'string' && PALETTES[id]) ? PALETTES[id] : null;
   }
   function resolvePalette(id) { return paletteFor(id) || PALETTES[DEFAULT_PALETTE_ID]; }
-  // In-memory view only, for this visit: the palette pick is Carl's,
-  // on his phone, and is not saved as a decision anywhere.
+  // One palette only. The id is fixed: there is no pick, no switch,
+  // and nothing to save.
   var currentPaletteId = DEFAULT_PALETTE_ID;
   function getPaletteId() { return currentPaletteId; }
   function setPalette(id) {
@@ -214,7 +191,7 @@
   }
   function paletteStatus(id) {
     var p = resolvePalette(id);
-    return 'Palette: ' + p.letter + ' — ' + p.name + '. No decision — Carl picks on his phone in LINE.';
+    return 'Palette: ' + p.name + '. Decided by Carl 2026-12-03 13:44 CST.';
   }
   function paletteCssVars(id) {
     var p = resolvePalette(id);
@@ -834,7 +811,6 @@
     PALETTE_DECISION: PALETTE_DECISION,
     DEFAULT_PALETTE_ID: DEFAULT_PALETTE_ID,
     PALETTES: PALETTES,
-    PALETTE_CONFLICT: PALETTE_CONFLICT,
     paletteIds: paletteIds,
     paletteFor: paletteFor,
     resolvePalette: resolvePalette,

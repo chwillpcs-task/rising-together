@@ -19,10 +19,13 @@
  *   opened it before. Nothing here frames LINE as for one side only.
  *
  * GO BACK fixes 2026-11-29 (see poc-5-go-back-fixes-2026-11-29.md):
- * - chat_message.write scope: OPEN, claimed neither way. Named as
- *   open in SCOPE_STATUS and in the talk-back sheet; never claimed
- *   enabled, never claimed disabled. Only a live read of the LINE
- *   Developers console resolves it.
+ * - chat_message.write scope: TICKED ON for this TEST app only.
+ *   Live read of the LINE Developers console 2026-12-03 00:16–00:19
+ *   CST verified the separate test LIFF app 2012800911-VpZqOIqB has
+ *   scopes openid, profile, chat_message.write ticked; email not
+ *   ticked. SCOPE_STATUS names that, test-app only. The LIVE app
+ *   2012800911-7BPP3dHp scope is still OPEN, claimed neither way —
+ *   never claimed enabled, never claimed disabled here.
  * - Keep Memo wording defence is IN the code now: send() success says
  *   where the message went (the chat it was opened from), and the
  *   state line no longer promises the team received it. The entry-path
@@ -56,13 +59,17 @@
   var LIFF_ID = '2012800911-VpZqOIqB';
   var LIFF_URL = 'https://liff.line.me/2012800911-VpZqOIqB';
 
-  // chat_message.write scope: OPEN, claimed neither way. Console
-  // record 2026-11-25 says enabled; line-legacy pack 2026-11-26 says
-  // not enabled, sends fail 403. Only a live read of the LINE
-  // Developers console resolves it (parent agent, live browser).
-  var SCOPE_STATUS = 'open — claimed neither way';
-  var SCOPE_NOTE = 'Talk back scope (chat_message.write): open — claimed neither way. ' +
-    'Only a live read of the LINE Developers console resolves it; until then Talk back cannot be relied on in the real client.';
+  // chat_message.write scope: TICKED ON for this TEST app only.
+  // Live read of the LINE Developers console 2026-12-03 00:16–00:19
+  // CST (browser task, signed in as Carl) verified the separate test
+  // LIFF app 2012800911-VpZqOIqB has scopes openid, profile,
+  // chat_message.write ticked; email not ticked. A tick is not a
+  // guarantee a send works — a 403 can still come from elsewhere —
+  // but the scope itself is no longer open for this test app.
+  // The LIVE app 2012800911-7BPP3dHp scope is still open — claimed
+  // neither way; nothing here claims anything about the live app.
+  var SCOPE_STATUS = 'ticked on — test app only (console-verified 2026-12-03)';
+  var SCOPE_NOTE = 'Talk back scope (chat_message.write): ticked ON for this test app 2012800911-VpZqOIqB — verified in the LINE Developers console 2026-12-03 00:16–00:19 CST (scopes openid, profile, chat_message.write; email not ticked). The LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way.';
 
   // Test shapes a shared deep link may name. Anything else is not a shape.
   var HOTSPOTS = ['shape-a', 'shape-b', 'shape-c'];
@@ -256,7 +263,7 @@
       }).catch(function (err) {
         var msg = 'LINE could not send that just now. Nothing was sent — please try again.';
         if (err && (err.code === 403 || (err.message && String(err.message).indexOf('403') !== -1))) {
-          msg = 'LINE refused to send that (403). Talk back may need the chat_message.write scope, which is still open — claimed neither way. Nothing was sent. Please open this from your TASK chat and try again.';
+          msg = 'LINE refused to send that (403). The chat_message.write scope is ticked on for this test app, so a 403 here is not a missing scope tick — something else blocked the send. Nothing was sent. Please open this from your TASK chat and try again.';
         }
         return { ok: false, reason: 'send-failed', message: msg };
       });

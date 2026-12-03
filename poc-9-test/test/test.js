@@ -564,16 +564,30 @@ test('goback-1: detection is transparent — getDetection reports isInClient, OS
 });
 
 /* ================= 17. GO BACK §2: send vs share, scope, Keep Memo ================= */
-test('goback-2: chat_message.write named OPEN, claimed neither way — never enabled, never disabled', function () {
-  assert.strictEqual(RTtalk.SCOPE_STATUS, 'open — claimed neither way');
-  assert.ok(liffSrc.indexOf("SCOPE_STATUS = 'open — claimed neither way'") !== -1, 'scope status constant is gone');
+test('goback-2: chat_message.write ticked ON for this TEST app only (console-verified 2026-12-03); LIVE app still open, claimed neither way', function () {
+  // 2026-12-03 fix: the separate test LIFF app 2012800911-VpZqOIqB
+  // was verified in the LINE Developers console (browser task,
+  // 00:16–00:19 CST) with scopes openid, profile, chat_message.write
+  // ticked; email not ticked. The old 'open — claimed neither way'
+  // status for the TEST app was stale — Carl's Stage 2 screenshot
+  // 12:30 showed it in the Talk back sheet after the tick.
+  assert.strictEqual(RTtalk.SCOPE_STATUS, 'ticked on — test app only (console-verified 2026-12-03)');
+  assert.ok(liffSrc.indexOf("SCOPE_STATUS = 'ticked on — test app only (console-verified 2026-12-03)'") !== -1, 'scope status constant is gone');
   assert.ok(typeof RTtalk.scopeNote === 'function', 'no scopeNote export');
-  assert.ok(RTtalk.scopeNote().indexOf('claimed neither way') !== -1, 'scope note does not say claimed neither way');
+  assert.ok(RTtalk.scopeNote().indexOf('ticked ON for this test app 2012800911-VpZqOIqB') !== -1, 'scope note does not say ticked ON for this test app');
+  assert.ok(RTtalk.scopeNote().indexOf('2026-12-03 00:16–00:19 CST') !== -1, 'scope note does not carry the console-verification time');
+  assert.ok(RTtalk.scopeNote().indexOf('email not ticked') !== -1, 'scope note does not say email not ticked');
+  // The LIVE app is still open, claimed neither way — named as such
+  // in the note, never claimed enabled or disabled.
+  assert.ok(RTtalk.scopeNote().indexOf('LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way') !== -1, 'scope note does not keep the live app open, claimed neither way');
   assert.ok(indexSrc.indexOf('id="talk-scope"') !== -1, 'talk sheet has no scope note element');
   assert.ok(appSrc.indexOf('scopeNote') !== -1, 'app.js does not show the scope note');
-  // No code in this build claims the scope is enabled.
+  // No code in this build claims the LIVE scope is enabled, and the
+  // old test-app status must not survive anywhere in liff.js.
   var code = [engineSrc, liffSrc, appSrc, indexSrc].join('\n');
   assert.ok(code.indexOf('scope is enabled') === -1, 'code claims the scope is enabled');
+  assert.ok(liffSrc.indexOf("SCOPE_STATUS = 'open — claimed neither way'") === -1, 'stale test-app scope status still in liff.js');
+  assert.ok(liffSrc.indexOf('which is still open — claimed neither way') === -1, 'stale 403 scope wording still in liff.js');
 });
 
 test('goback-2: "Sent to the team" is gone; Keep Memo wording is IN the code', function () {
@@ -694,7 +708,11 @@ test('goback-7: camera zoom fills the width; label Y comes from the live height,
   // Label sits 30 screen px above the bottom of the LIVE height.
   assert.strictEqual(RT.labelYFor(844, 1), 814);
   assert.strictEqual(RT.labelYFor(700, 1), 670, 'label Y still uses a stale 844 height');
-  assert.strictEqual(RT.labelYFor(844, 2), 407, 'label Y does not divide by the zoom');
+  // 2026-12-03 fix: the old value at 844 x zoom 2 was 407 — inside
+  // the bottom shape row, on top of the ring (Stage 2 screenshot
+  // 12:29). The label now has a floor below the bottom shape plus
+  // clearance (LABEL_MIN_Y = 560), so it can never sit on a shape.
+  assert.strictEqual(RT.labelYFor(844, 2), 560, 'label Y floor did not hold at high zoom — it would sit on the ring again');
   assert.ok(engineSrc.indexOf('setZoom') !== -1, 'no camera setZoom in the engine');
   assert.ok(engineSrc.indexOf('layoutScene') !== -1, 'no layoutScene in the engine');
   assert.ok(engineSrc.indexOf('VIEW_H') === -1, 'stale VIEW_H still in the engine');
@@ -959,6 +977,56 @@ test('poc9: poster art is a layer only — no new scene, no story, no names in c
   });
   assert.ok(indexSrc.indexOf('TEST — shell only') !== -1, 'page lost its TEST label');
   assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
+});
+
+/* ================= 26. 2026-12-03 Stage 2 fixes: scope tick + whole-world layout ================= */
+test('stage2-fix-1: scope status is the console-verified tick for the TEST app, live app untouched in code', function () {
+  assert.ok(liffSrc.indexOf('2012800911-VpZqOIqB') !== -1, 'test LIFF ID missing from liff.js');
+  assert.ok(liffSrc.indexOf('console-verified 2026-12-03') !== -1, 'console verification not recorded in liff.js');
+  assert.ok(liffSrc.indexOf('open — claimed neither way') !== -1, 'live-app open status wording lost — it must still be named, for the live app');
+  // The 403 message must not blame a missing scope tick any more.
+  assert.ok(liffSrc.indexOf('is not a missing scope tick') !== -1, '403 message still blames a missing scope tick');
+});
+
+test('stage2-fix-2: fit zoom shows the whole 390x640 world — no clipping at Carl\'s 390x560 game height', function () {
+  assert.ok(typeof RT.fitZoomFor === 'function', 'fitZoomFor is not exported');
+  assert.strictEqual(RT.fitZoomFor(390, 560), 0.875, '390x560 must fit-zoom to 0.875 — the whole world fits, nothing clipped');
+  assert.strictEqual(RT.fitZoomFor(390, 844), 1, '390x844 must fit-zoom to 1');
+  assert.strictEqual(RT.fitZoomFor(390, 500), 0.78125, '390x500 must fit-zoom to 0.78125');
+  assert.strictEqual(RT.fitZoomFor(780, 844), 844 / 640, '780x844 is height-limited, not width-limited');
+  assert.strictEqual(RT.fitZoomFor(390, null), 1, 'fit zoom without a height must fall back to the width zoom');
+  assert.strictEqual(RT.fitZoomFor(null, 560), 0.875, 'fit zoom without a width must fall back to the height zoom');
+  // At every tested viewport the fitted world fits inside it.
+  [[390, 560], [390, 500], [390, 844], [780, 844], [430, 600]].forEach(function (wh) {
+    var z = RT.fitZoomFor(wh[0], wh[1]);
+    assert.ok(z * RT.WORLD_W <= wh[0] + 0.001, 'fitted world is wider than the viewport: ' + wh);
+    assert.ok(z * RT.WORLD_H <= wh[1] + 0.001, 'fitted world is taller than the viewport: ' + wh);
+  });
+  // layoutScene uses the fit zoom and centres on the WHOLE world.
+  assert.ok(engineSrc.indexOf('fitZoomFor(w, h)') !== -1, 'layoutScene does not use fitZoomFor');
+  assert.ok(engineSrc.indexOf('cam.centerOn(WORLD_W / 2, WORLD_H / 2)') !== -1, 'layoutScene does not centre on the whole world');
+  assert.ok(engineSrc.indexOf('Math.min(WORLD_H / 2, (h / zoom) / 2)') === -1, 'old top-half camera centre still in layoutScene — that is what clipped shapes D and E');
+});
+
+test('stage2-fix-3: label never sits on a shape — floor below the bottom shape plus clearance, at every size', function () {
+  assert.strictEqual(RT.SHAPE_BOTTOM, 532, 'bottom shape extent changed — ring E is y 480 + outer radius 52');
+  assert.strictEqual(RT.LABEL_MIN_Y, 560, 'label floor must be bottom shape + 28 px clearance');
+  [[500, 1], [560, 1], [844, 2], [560, 0.875], [500, 0.78125], [844, 1]].forEach(function (hz) {
+    var y = RT.labelYFor(hz[0], hz[1]);
+    assert.ok(y >= RT.LABEL_MIN_Y, 'label Y ' + y + ' is above the floor at ' + hz);
+    assert.ok(y - RT.SHAPE_BOTTOM >= 28, 'label Y ' + y + ' is less than 28 px below the bottom shape at ' + hz);
+  });
+  // At Carl's 390x560 game height, in screen pixels: the ring's
+  // bottom edge sits well above the label's top edge — no overlap.
+  var z = RT.fitZoomFor(390, 560);
+  var labelScreenY = RT.labelYFor(560, z) * z;
+  var ringBottomScreenY = RT.SHAPE_BOTTOM * z;
+  assert.ok(labelScreenY - ringBottomScreenY >= 20, 'label still overlaps the ring on screen at 390x560: gap ' + (labelScreenY - ringBottomScreenY));
+  assert.ok(Math.abs(labelScreenY - (560 - 30)) < 1.5, 'label is not 30 px above the viewport bottom at 390x560: ' + labelScreenY);
+  // Shapes themselves are unchanged: still five, generic, same spots.
+  assert.strictEqual(RT.TEST_SHAPES.length, 5, 'shape count changed');
+  assert.strictEqual(RT.shapeAt(80, 480), 'shape-d', 'shape D moved');
+  assert.strictEqual(RT.shapeAt(260, 480), 'shape-e', 'shape E moved');
 });
 
 /* ================= summary ================= */

@@ -64,19 +64,22 @@ Find a balance between Japanese and other people, mixed and otherwise. The four 
 ## What is NOT proved
 
 - **No browser, phone, or LINE run.** Proof level is code only, not a LINE pass. Nothing here proves how it looks or behaves on a real phone in LINE's real WebView.
-- **chat_message.write scope: open — claimed neither way.** Only a live read of the LINE Developers console resolves it (see `js/liff.js`).
+- **chat_message.write scope: TEST app ticked in console, code still says open.** Live read of the LINE Developers console 2026-12-03 00:16–00:19 CST: the separate test LIFF app `2012800911-VpZqOIqB` has scopes openid, profile, chat_message.write ticked; email not ticked. `js/liff.js` SCOPE_STATUS is unchanged ('open — claimed neither way') because the tests assert it and this step changed only the LIFF ID/URL — a follow-up is needed to update the scope status in code and tests before relying on Talk back in LINE. The LIVE app's scope remains open, claimed neither way.
 - **Gate F-0 not passed.** No scene building until it passes; this build adds art layers only, no scenes.
 - No claim that the art is final, approved, or publishable — see M-09 above.
 
-## LIFF ID — substitution still needed
+## LIFF ID — substituted 2026-12-03
 
-The code still carries the OLD live LIFF ID `2012800911-7BPP3dHp` as a placeholder (`js/liff.js`, Flex JSON, Rich Menu JSON). **A separate LIFF app for this test does not exist yet — do NOT invent a new LIFF ID.** After the separate LIFF app is created in the LINE Developers console, substitute its real ID in:
+Separate LIFF app created in the LINE Developers console, browser task 2026-12-03 00:16–00:19 CST, verified:
 
-1. `js/liff.js` — `LIFF_ID` and `LIFF_URL` (2 places).
-2. `flex-poc5-test.json` — footer URI(s).
-3. `rich-menu-poc5-test.json` — tile URIs.
+- LIFF ID: `2012800911-VpZqOIqB`
+- LIFF URL: https://liff.line.me/2012800911-VpZqOIqB
+- Name: Rising Together POC-9 TEST, Size: Full, Module mode: off, Add friend option: Off
+- Endpoint URL: https://chwillpcs-task.github.io/rising-together/poc-9-test/
+- Scopes ticked: openid, profile, chat_message.write; email NOT ticked
+- Live LIFF app `2012800911-7BPP3dHp` viewed only, not edited, not saved, not deleted
 
-Then re-run `node test/test.js` (the LIFF tests assert the ID) and update this README with the new ID and the date it was substituted.
+Substituted 2026-12-03 in `js/liff.js` (LIFF_ID, LIFF_URL), `test/test.js` (LIFF assertions), `flex-poc5-test.json` (footer URIs), `rich-menu-poc5-test.json` (tile URIs). No old ID `2012800911-7BPP3dHp` remains in code, JSON, or tests. Re-run after substitution: `node test/test.js` **58 passed, 0 failed, 58 total**; `node --check` passes on all JS. Redeployed to the same endpoint above, poc-9-test/ subpath only; live root Chofu untouched.
 
 ## Folder
 

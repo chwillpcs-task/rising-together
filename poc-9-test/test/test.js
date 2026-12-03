@@ -2026,7 +2026,7 @@ test('mascots-5: mascot code and page are clean — no rising-sun word, no cut w
   assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
 });
 
-/* ================= 33. Welcome: the fresh, friendly Platform view (2026-12-03) =================
+/* ================= 34. Welcome: the fresh, friendly Platform view (2026-12-03) =================
  * Carl's words, quoted in the record (see js/welcome.js header and
  * the filed record): the 2026-11-24 directive ("Japan Centered LINE
  * Experience, Commercial Opportunity, and Public Benefit"), "We

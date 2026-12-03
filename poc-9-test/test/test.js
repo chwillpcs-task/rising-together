@@ -354,7 +354,7 @@ test('talkback: clampMessage keeps short text, trims 501+ chars to 500', functio
 
 /* ================= 12. LIFF shell ================= */
 test('liff: guarded init, in-client check, all calls present, honest needs-LINE state', function () {
-  assert.ok(liffSrc.indexOf('2012800911-7BPP3dHp') !== -1, 'LIFF ID missing');
+  assert.ok(liffSrc.indexOf('2012800911-VpZqOIqB') !== -1, 'LIFF ID missing');
   assert.ok(liffSrc.indexOf('isInClient') !== -1, 'isInClient missing');
   assert.ok(liffSrc.indexOf('sendMessages') !== -1, 'sendMessages missing');
   assert.ok(liffSrc.indexOf('shareTargetPicker') !== -1, 'shareTargetPicker missing');
@@ -369,7 +369,7 @@ test('liff: guarded init, in-client check, all calls present, honest needs-LINE 
   assert.ok(typeof RTtalk.parseDeepLink === 'function', 'RTtalk.parseDeepLink is not a function');
   assert.ok(typeof RTtalk.getFriendship === 'function', 'RTtalk.getFriendship is not a function');
   assert.ok(typeof RTtalk.getDeepLink === 'function', 'RTtalk.getDeepLink is not a function');
-  assert.strictEqual(RTtalk.LIFF_ID, '2012800911-7BPP3dHp');
+  assert.strictEqual(RTtalk.LIFF_ID, '2012800911-VpZqOIqB');
 });
 
 test('liff: parseDeepLink reads ?episode=&hotspot= and liff.state; generic hotspots only, unknown is null, never throws', function () {
@@ -461,7 +461,7 @@ test('flex: valid JSON, generic placeholder, altText within limit, LIFF deep lin
     if (c.action && c.action.uri) { footerUris.push(c.action.uri); }
   });
   assert.ok(footerUris.length >= 2, 'no footer URI button');
-  assert.ok(footerUris[0].indexOf('https://liff.line.me/2012800911-7BPP3dHp?episode=1&hotspot=shape-a') === 0,
+  assert.ok(footerUris[0].indexOf('https://liff.line.me/2012800911-VpZqOIqB?episode=1&hotspot=shape-a') === 0,
     'footer URI is not the test deep link: ' + footerUris[0]);
   // GO BACK §5: every URI in the card must equal a buildDeepLink output.
   assert.strictEqual(footerUris[0], RTtalk.buildDeepLink(1, 'shape-a', false));
@@ -491,7 +491,7 @@ test('rich menu: valid JSON, 2500x1686, three tiles 833+833+834, full height, no
     assert.strictEqual(a.bounds.height, 1686, 'tile height is not 1686');
     assert.strictEqual(a.bounds.y, 0, 'tile y is not 0');
     assert.ok(a.action && a.action.type === 'uri', 'tile action is not a URI action');
-    assert.ok(a.action.uri.indexOf('https://liff.line.me/2012800911-7BPP3dHp') === 0, 'tile URI is not the LIFF URL');
+    assert.ok(a.action.uri.indexOf('https://liff.line.me/2012800911-VpZqOIqB') === 0, 'tile URI is not the LIFF URL');
   });
   // GO BACK §5: one deep-link source — every tile URI equals a
   // buildDeepLink output; tile 3 is the ?talkback=1 landing.
@@ -652,9 +652,9 @@ test('goback-3: saveNow persists the in-memory save; owner is marked, never sile
 });
 
 test('goback-3: buildDeepLink is the one deep-link source; talkback param parses', function () {
-  assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-a', false), 'https://liff.line.me/2012800911-7BPP3dHp?episode=1&hotspot=shape-a');
-  assert.strictEqual(RTtalk.buildDeepLink(1, null, true), 'https://liff.line.me/2012800911-7BPP3dHp?episode=1&talkback=1');
-  assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-d', false), 'https://liff.line.me/2012800911-7BPP3dHp?episode=1', 'shape-d must not build a hotspot link');
+  assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-a', false), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&hotspot=shape-a');
+  assert.strictEqual(RTtalk.buildDeepLink(1, null, true), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&talkback=1');
+  assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-d', false), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1', 'shape-d must not build a hotspot link');
   assert.deepStrictEqual(RTtalk.parseQuery('?episode=1&talkback=1'), { episode: 1, hotspot: null, talkback: true });
 });
 

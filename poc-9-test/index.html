@@ -16,6 +16,7 @@
 <script defer src="js/feed.js"></script>
 <script defer src="js/webhook-stub.js"></script>
 <script defer src="js/surfaces.js"></script>
+<script defer src="js/gaps.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -42,6 +43,7 @@
     <button type="button" data-moment="moment-c">Shape C</button>
     <button id="today-open" type="button">Today feed</button>
     <button id="surfaces-open" type="button">Surfaces</button>
+    <button id="gaps-open" type="button">Between visits</button>
     <p id="feed-status" class="feed-status" role="status"></p>
   </div>
 
@@ -207,6 +209,26 @@
   <p class="sheet-note">The day-two run is the phone run, not this build’s.</p>
 
   <button id="surfaces-close" class="sheet-close" type="button">Close</button>
+</div>
+
+<!-- Between-visits screen (gap-fill, 2026-12-03): what changed since
+     the last visit, what is next, and one gentle next step. Pull only:
+     it shows only when the visitor returns and opens it. Nothing is
+     sent from this screen — no push, no broadcast, no notification.
+     Generic test only: no place, no person, no scene, no story. -->
+<div id="gaps-sheet" class="sheet" hidden>
+  <h2>Between visits — TEST</h2>
+  <p class="line-explainer">What changed since your last visit, what is next, and one gentle next step.</p>
+  <p id="gaps-welcome" class="status" role="status"></p>
+  <h3>What changed</h3>
+  <p id="gaps-changed" class="status" role="status"></p>
+  <ul id="gaps-changed-list" class="gap-list"></ul>
+  <h3>What is next</h3>
+  <p id="gaps-next" class="status" role="status"></p>
+  <button id="gaps-next-step" type="button" hidden></button>
+  <p id="gaps-no-push" class="sheet-note">Nothing is sent from this screen — no push, no broadcast, no notification, no message. The gap is filled only when the visitor returns and opens it.</p>
+  <button id="gaps-talk" type="button">Talk back about this</button>
+  <button id="gaps-close" class="sheet-close" type="button">Close</button>
 </div>
 
 <!-- How-to sheet: first-tap guidance, opened from the "?" button. -->

@@ -103,6 +103,22 @@ Stage 3, filed steps 17–19, built in `poc-9-test/` only, slowly, one component
 - Tests: **70 passed, 0 failed, 70 total** (61 kept, 2 assertions extended with the new `lastMoment` save field, + 9 new section-27 Stage 3 tests). No test weakened. `node --check` passes on all JS.
 - No rising sun, no sun/disc/rays/beams/fan/glow in code or page (sweep 2026-12-03); TASK logo text-only only, not in this build. Stage 3 test is NOT started — the LIFF URL goes to Carl only after this build is done.
 
+## Stage 4 — Surfaces screen — 2026-12-03 (Carl: "Continue please", after Stage 3 PASSED 01:32 CST)
+
+Stage 4, filed steps 20–27, built in `poc-9-test/` only, slowly, one component at a time, tools only, no scenes, no new content. A "Surfaces — TEST" screen inside the shell (opened by a "Surfaces" button in the strip), generic test only:
+
+- **Step 20 Flex (preview only):** HTML rendering of `flex-poc5-test.json` — green hero "Platform test", two body lines, footer buttons "Open the test app" and "Talk back" (open in-shell only) and "Send a test ping" with a "NOT sent in this build" label. Labelled "Preview only — this card has NOT been sent. Simulator render NOT run (desktop, held)." No Simulator was run.
+- **Step 21 Flex test send:** BLOCKED, NOT SENT. Status line: "Not sent — needs Step 20 to pass first, and Carl's separate go for that send." No send function, no network call.
+- **Step 22 Rich Menu (preview only):** the image `rich-menu-poc5-test.png` (2500×1686) with three tiles (Shape A / Shape B / Talk back); tapping a tile opens that deep link in this shell only. Status: "Menu NOT created, NOT set — preview of the image only. Current TASK chat menu unchanged."
+- **Step 23 Webhook round trip (local test only):** design + stub only, NOT deployed; the live webhook was not touched. A "Test ping (local only)" button runs `js/webhook-stub.js` in-page with fake functions and one fixed fake event id per visit, showing the exact reply text "POC test received — this was a platform test, nothing was stored about you beyond the test record below." plus the stored record (hashed user id present, raw user id absent). A second tap with the same event id shows no second reply and no second record. No network.
+- **Step 24 scope:** settled for the TEST app — console-verified 2026-12-03 00:16–00:19 CST, test LIFF app 2012800911-VpZqOIqB scopes openid, profile, chat_message.write ticked, email not ticked. The LIVE app 2012800911-7BPP3dHp scope is still open, claimed neither way. The same scope line is shown in the Surfaces screen, from `RTtalk.scopeNote()`.
+- **Step 25 Talk back:** nothing new built — a "Talk back (Step 25)" button opens the existing Talk back sheet. The send + arrival in the TASK chat is Carl's phone run.
+- **Step 26 Keep Memo trap:** no wording changed. The exact shipped pre-send wording is pinned by a test. Recorded plainly: the filed Step 26 sentence is NOT verbatim in the build — the shipped Talk back sheet note carries the same defence in different words. No code can detect Keep Memo — design only, as `js/liff.js` already records.
+- **Step 27 Return, come back tomorrow:** save/resume already exists (Stage 2 + Stage 3 lastMoment). The Surfaces screen shows the welcome-back line naming the last moment/shape, or an honest clean start. The day-two run is Carl's.
+- New pure-logic file `js/surfaces.js` (Flex/Rich Menu preview data, step status lines, local ping, Step 27 line), following the `js/feed.js` pattern, wired in `js/app.js`, HTML in `index.html`, styles in `styles.css`.
+- Tests: **86 passed, 0 failed, 86 total** (70 kept, + 16 new section-28 Stage 4 tests). No test weakened. `node --check` passes on all JS.
+- No rising sun, no sun/disc/rays/beams/fan/glow in code or page (sweep 2026-12-03); TASK logo text-only only, not in this build. Stage 4 test is NOT started — the LIFF URL goes to Carl only after this build is done.
+
 ## Folder
 
 `~/workspace/goals/rising-together/v2/platform/poc-9-test/`

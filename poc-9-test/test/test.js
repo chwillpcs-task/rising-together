@@ -63,6 +63,7 @@ var RTwelcome = require(path.join(APP, 'js', 'welcome.js'));
 var RThalfcard = require(path.join(APP, 'js', 'halfcard.js'));
 var RTmood = require(path.join(APP, 'js', 'mood.js'));
 var RTsticker = require(path.join(APP, 'js', 'sticker.js'));
+var RTrespond = require(path.join(APP, 'js', 'respond.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
@@ -72,6 +73,7 @@ var welcomeSrc = read('js/welcome.js');
 var halfcardSrc = read('js/halfcard.js');
 var moodSrc = read('js/mood.js');
 var stickerSrc = read('js/sticker.js');
+var respondSrc = read('js/respond.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -80,7 +82,7 @@ var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
   'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js',
-  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
+  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
 /* ================= 1. files present ================= */
@@ -89,7 +91,7 @@ test('files: all POC-5 files exist, and there is no data/ folder (no scene data)
    'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
    'rich-menu-poc5-test-image-spec.md',
    'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'test/test.js',
    'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
    'poc-5-go-back-fixes-2026-11-29.md',
    'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
@@ -122,7 +124,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -3191,6 +3193,186 @@ test('welcome-first-6: Welcome sits above every sheet, and every specific destin
   // welcome module or the page.
   assert.ok(welcomeSrc.indexOf('welcome-seen') === -1, 'a seen flag in the welcome module could skip Welcome on return');
   assert.ok(welcomeSrc.indexOf('localStorage') === -1, 'the welcome module must not keep a seen flag in storage');
+});
+
+/* ================= 38. Respond choices — Your Tell / Your Question / Your Town / Meet (2026-12-03) =================
+ * Carl, 2026-12-03 23:25 CST, his words, ideas only: "What does
+ * respond open up to? Your Tell, Your Question, Your Town / Meet:
+ * New Friends or / Invite- networking, meet up, event". Respond
+ * opens to five choices; each opens the same composer (500 chars,
+ * tick, Send). Meet choices are test choices only — no real friend
+ * matched, no real meet up or event booked, no real invite sent. */
+test('respond-1: five choices, in order, three Respond + two Meet, titles exact', function () {
+  assert.strictEqual(RTrespond.RESPOND_CHOICES.length, 5, 'expected five Respond choices');
+  assert.deepStrictEqual(RTrespond.RESPOND_CHOICES.map(function (c) { return c.id; }),
+    ['tell', 'question', 'town', 'friends', 'invite']);
+  assert.deepStrictEqual(RTrespond.RESPOND_CHOICES.map(function (c) { return c.title; }),
+    ['Your Tell', 'Your Question', 'Your Town', 'New Friends', 'Invite']);
+  assert.deepStrictEqual(RTrespond.RESPOND_CHOICES.map(function (c) { return c.group; }),
+    ['respond', 'respond', 'respond', 'meet', 'meet']);
+  assert.strictEqual(RTrespond.RESPOND_CHOICES.filter(function (c) { return c.group === 'meet'; }).length, 2, 'Meet must hold exactly two choices');
+});
+
+test('respond-2: every choice has a full plain sentence saying what it is for — no placeholder label alone', function () {
+  RTrespond.RESPOND_CHOICES.forEach(function (c) {
+    assert.ok(typeof c.sentence === 'string' && c.sentence.length >= 40,
+      'choice sentence too short to explain what it is for: ' + c.id);
+    assert.ok(c.sentence !== c.title, 'choice has its title only, no explaining sentence: ' + c.id);
+    assert.ok(c.sentence.charAt(c.sentence.length - 1) === '.', 'choice sentence is not a full sentence: ' + c.id);
+    assert.ok(typeof c.placeholder === 'string' && c.placeholder.length > 0, 'choice has no composer placeholder: ' + c.id);
+    ['placeholder', 'coming soon', 'TODO', 'lorem', 'TBD'].forEach(function (w) {
+      assert.ok(c.sentence.toLowerCase().indexOf(w.toLowerCase()) === -1, 'placeholder word in a choice sentence: ' + w + ' (' + c.id + ')');
+      assert.ok(c.placeholder.toLowerCase().indexOf(w.toLowerCase()) === -1, 'placeholder word in a choice placeholder: ' + w + ' (' + c.id + ')');
+    });
+  });
+  // The three Tell / Question / Town sentences name what Carl named.
+  assert.ok(RTrespond.choiceById('tell').sentence.indexOf('what you saw') !== -1, 'Your Tell sentence does not say what you saw');
+  assert.ok(RTrespond.choiceById('tell').sentence.indexOf('what it meant to you') !== -1, 'Your Tell sentence does not say what it meant to you');
+  assert.ok(RTrespond.choiceById('question').sentence.indexOf('about the place, the story, or the art') !== -1, 'Your Question sentence does not name place, story, art');
+  assert.ok(RTrespond.choiceById('town').sentence.indexOf('your town') !== -1, 'Your Town sentence does not say your town');
+  assert.ok(RTrespond.choiceById('town').sentence.indexOf('your community') !== -1, 'Your Town sentence does not say your community');
+  assert.ok(RTrespond.choiceById('friends').sentence.indexOf('people who like the same places and stories') !== -1, 'New Friends sentence does not say who they are');
+  assert.ok(RTrespond.choiceById('invite').sentence.indexOf('networking') !== -1, 'Invite sentence does not say networking');
+  assert.ok(RTrespond.choiceById('invite').sentence.indexOf('meet up') !== -1, 'Invite sentence does not say meet up');
+  assert.ok(RTrespond.choiceById('invite').sentence.indexOf('event') !== -1, 'Invite sentence does not say event');
+});
+
+test('respond-3: choiceById finds each choice; unknown, empty, and non-string ids are null, never throws', function () {
+  assert.strictEqual(RTrespond.choiceById('tell').title, 'Your Tell');
+  assert.strictEqual(RTrespond.choiceById('invite').title, 'Invite');
+  assert.strictEqual(RTrespond.choiceById('nowhere'), null);
+  assert.strictEqual(RTrespond.choiceById(''), null);
+  assert.strictEqual(RTrespond.choiceById(null), null);
+  assert.strictEqual(RTrespond.choiceById(42), null);
+  assert.doesNotThrow(function () {
+    RTrespond.choiceById(undefined);
+    RTrespond.choiceById({});
+    RTrespond.choiceLabel(null);
+    RTrespond.prefixedText(null, null);
+  });
+  assert.strictEqual(RTrespond.choiceLabel('nowhere'), '');
+});
+
+test('respond-4: composer label names the choice and what it is for; prefixed text carries the choice title', function () {
+  assert.strictEqual(RTrespond.choiceLabel('tell'), 'Your Tell — Tell your story here — what you saw, and what it meant to you.');
+  assert.ok(RTrespond.choiceLabel('invite').indexOf('Invite — ') === 0, 'Invite composer label does not start with the choice title');
+  RTrespond.RESPOND_CHOICES.forEach(function (c) {
+    assert.ok(RTrespond.choiceLabel(c.id).indexOf(c.title) === 0, 'composer label does not start with the title: ' + c.id);
+    assert.ok(RTrespond.choiceLabel(c.id).indexOf(c.sentence) !== -1, 'composer label does not carry the explaining sentence: ' + c.id);
+  });
+  assert.strictEqual(RTrespond.prefixedText('tell', '  hello team  '), 'Your Tell: hello team');
+  assert.strictEqual(RTrespond.prefixedText('invite', 'a picnic'), 'Invite: a picnic');
+  assert.strictEqual(RTrespond.prefixedText('nowhere', 'hello'), 'hello', 'an unknown choice must not add a prefix');
+  assert.strictEqual(RTrespond.prefixedText(null, 'hello'), 'hello');
+});
+
+test('respond-5: the page shows all five choices with their full sentences, under Respond and Meet, plus the composer', function () {
+  ['talk-choices', 'talk-composer', 'talk-choice-label', 'talk-back-to-choices'].forEach(function (id) {
+    assert.ok(indexSrc.indexOf('id="' + id + '"') !== -1, 'missing Respond choices element id: ' + id);
+  });
+  assert.ok(indexSrc.indexOf('id="talk-choices"') < indexSrc.indexOf('id="talk-composer"'), 'choices view must come before the composer in the sheet');
+  assert.ok(indexSrc.indexOf('<h3>Meet</h3>') !== -1, 'no Meet heading grouping New Friends and Invite');
+  RTrespond.RESPOND_CHOICES.forEach(function (c) {
+    assert.ok(indexSrc.indexOf('data-respond-choice="' + c.id + '"') !== -1, 'no choice button in the page: ' + c.id);
+    assert.ok(indexSrc.indexOf(c.sentence) !== -1, 'choice sentence is not in the page: ' + c.id);
+    assert.ok(indexSrc.indexOf('<strong>' + c.title + '</strong>') !== -1, 'choice title is not in the page: ' + c.id);
+  });
+  // The composer is hidden until a choice is picked; the choices
+  // view is the sheet's first view.
+  assert.ok(indexSrc.indexOf('<div id="talk-composer" hidden>') !== -1, 'composer is not hidden until a choice is picked');
+  assert.ok(indexSrc.indexOf('<div id="talk-choices">') !== -1, 'choices view is not the sheet first view');
+  assert.ok(indexSrc.indexOf('Back to choices') !== -1, 'no Back to choices button in the composer');
+  assert.ok(indexSrc.indexOf('js/respond.js') !== -1, 'page does not load js/respond.js');
+  assert.ok(indexSrc.indexOf('js/respond.js') < indexSrc.indexOf('js/app.js'), 'respond.js must load before app.js');
+});
+
+test('respond-6: the same composer guard is kept — 500 chars, opt-in tick, Send, Keep Memo note', function () {
+  assert.ok(indexSrc.indexOf('maxlength="500"') !== -1, 'composer maxlength is not 500');
+  assert.ok(indexSrc.indexOf('I choose to send this message to the team.') !== -1, 'opt-in tick wording changed');
+  assert.ok(indexSrc.indexOf('>Send to the team<') !== -1, 'Send button wording changed');
+  assert.ok(indexSrc.indexOf('If you opened this from Keep Memo') !== -1, 'Keep Memo note is gone from the Respond sheet');
+  assert.ok(indexSrc.indexOf('Nothing is sent silently') !== -1, 'nothing-sent-silently line is gone from the Respond sheet');
+  assert.ok(indexSrc.indexOf('id="talk-state"') !== -1, 'talk state line is gone');
+  assert.ok(indexSrc.indexOf('id="talk-scope"') !== -1, 'talk scope line is gone');
+  assert.ok(appSrc.indexOf('optin.checked') !== -1, 'send is no longer gated on the opt-in tick');
+  assert.ok(appSrc.indexOf('Write something first') !== -1, 'empty-message guard is gone');
+  assert.ok(appSrc.indexOf('Tick the box to say you choose to send') !== -1, 'opt-in reminder is gone');
+});
+
+test('respond-7: Meet honesty — no real friend matched, no real meet up or event booked, no real invite sent, test choices only', function () {
+  var page = indexSrc;
+  assert.ok(page.indexOf('no real friend is matched') !== -1, 'page does not say no real friend is matched');
+  assert.ok(page.indexOf('no real meet up or event is booked') !== -1, 'page does not say no real meet up or event is booked');
+  assert.ok(page.indexOf('no real invite is sent') !== -1, 'page does not say no real invite is sent');
+  assert.ok(page.indexOf('these are test choices only') !== -1, 'page does not say these are test choices only');
+  assert.ok(respondSrc.indexOf('no real friend is matched') !== -1, 'respond.js does not say no real friend is matched');
+  assert.ok(respondSrc.indexOf('no real meet up or event is booked') !== -1, 'respond.js does not say no real meet up or event is booked');
+  assert.ok(respondSrc.indexOf('no real invite is sent') !== -1, 'respond.js does not say no real invite is sent');
+  // No outside step is claimed anywhere in the new code or page:
+  // no booking, no matching, no invite sent, no event created.
+  ['booked a meet', 'matched a friend', 'invite sent', 'event created', 'meet up booked'].forEach(function (w) {
+    assert.ok(respondSrc.indexOf(w) === -1, 'an outside step is claimed in respond.js: ' + w);
+  });
+});
+
+test('respond-8: the sent message is the visitor words prefixed with the choice title, still clamped to 500', function () {
+  assert.ok(appSrc.indexOf('RTrespond.prefixedText') !== -1, 'app.js does not prefix the sent message with the choice title');
+  assert.ok(appSrc.indexOf('RTrespond.currentChoice') !== -1, 'app.js does not read the current Respond choice at send time');
+  assert.ok(appSrc.indexOf('RT.clampMessage(fullText)') !== -1, 'the prefixed message is not clamped to 500');
+  var long = RTrespond.prefixedText('invite', new Array(600).join('x'));
+  var clamped = RT.clampMessage(long);
+  assert.strictEqual(clamped.text.length, 500, 'prefixed long message is not clamped to 500: ' + clamped.text.length);
+  assert.strictEqual(clamped.truncated, true);
+  assert.ok(clamped.text.indexOf('Invite: ') === 0, 'clamped message lost the choice prefix');
+  var short = RT.clampMessage(RTrespond.prefixedText('tell', 'hello'));
+  assert.strictEqual(short.text, 'Your Tell: hello');
+  assert.strictEqual(short.truncated, false);
+  // The empty check still runs on the visitor's own words, before
+  // the prefix — a bare choice title must never be sent alone.
+  assert.ok(appSrc.indexOf('RT.clampMessage(box.value)') !== -1, 'empty check no longer runs on the visitor words before prefixing');
+});
+
+test('respond-9: every Respond opener resets the sheet to the choices view; ?talkback=1 opens choices, not the composer', function () {
+  assert.ok(typeof RTrespond.showChoices === 'function', 'no showChoices export');
+  assert.ok(typeof RTrespond.showComposer === 'function', 'no showComposer export');
+  assert.ok(typeof RTrespond.currentChoice === 'function', 'no currentChoice export');
+  assert.ok(respondSrc.indexOf('showChoices()') !== -1, 'respond.js never resets to the choices view');
+  assert.ok(respondSrc.indexOf('[id$="-talk"]') !== -1, 'the delegated opener listener does not cover the sheet Respond buttons');
+  assert.ok(respondSrc.indexOf('#surfaces-talkback') !== -1, 'the delegated opener listener misses the Surfaces Respond button');
+  assert.ok(respondSrc.indexOf('[data-welcome-next="talk"]') !== -1, 'the delegated opener listener misses the Welcome Respond step');
+  assert.ok(respondSrc.indexOf("closest('#talkback-sheet')") !== -1, 'the opener listener does not exclude buttons inside the sheet itself');
+  assert.ok(appSrc.indexOf('RTrespond.showChoices') !== -1, '?talkback=1 boot does not reset to the choices view');
+  assert.strictEqual(RTrespond.currentChoice(), null, 'a fresh load must start with no choice open');
+});
+
+test('respond-10: "Respond" stays the label everywhere — no "Talk back", no "Get involved" as a label', function () {
+  var code = [indexSrc, appSrc, respondSrc, stylesSrc].join('\n');
+  assert.ok(code.indexOf('Talk back') === -1, '"Talk back" is back in the app');
+  assert.ok(code.indexOf('Get involved') === -1, '"Get involved" is used as a label');
+  assert.ok(indexSrc.indexOf('>Respond<') !== -1, 'bottom action bar lost the Respond label');
+  assert.ok(indexSrc.indexOf('Respond to the team') !== -1, 'Respond sheet heading changed');
+  // The other labels are untouched.
+  assert.ok(indexSrc.indexOf('>Share<') !== -1, 'Share label is gone');
+  assert.ok(indexSrc.indexOf('>Return to chat<') !== -1, 'Return to chat label is gone');
+  assert.ok(indexSrc.indexOf('Start exploring — TEST') !== -1, 'Start exploring — TEST label is gone');
+});
+
+test('respond-11: new code and page are clean — no banned, sun, or neon word in the Respond work', function () {
+  ['job', '32', 'sun', 'neon', 'Chofu', 'Tokyo', 'locker', 'tunnel', 'mission', 'field', 'district'].forEach(function (w) {
+    assert.ok(respondSrc.indexOf(w) === -1, 'banned word in js/respond.js: ' + w);
+  });
+  assert.ok(respondSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/respond.js');
+  // The new choice HTML in the page carries the same sweep: the
+  // choice sentences name places and stories, never a banned word.
+  var choicesHtml = indexSrc.slice(indexSrc.indexOf('<div id="talk-choices">'), indexSrc.indexOf('<div id="talk-composer"'));
+  ['job', '32', 'sun', 'neon', 'Chofu', 'Tokyo', 'locker', 'tunnel', 'mission', 'field', 'district'].forEach(function (w) {
+    assert.ok(choicesHtml.indexOf(w) === -1, 'banned word in the Respond choices HTML: ' + w);
+  });
+  // Shenmue warmth only in the new styles: cedar and warm cream
+  // already in the palette, no new colour, no cut hex.
+  assert.ok(stylesSrc.indexOf('.respond-choice-list') !== -1, 'no Respond choice styles');
+  assert.ok(stylesSrc.indexOf('#talk-back-to-choices') !== -1, 'no Back to choices style');
+  assert.ok(stylesSrc.indexOf('#talk-choice-label') !== -1, 'no choice label style');
 });
 
 /* ================= summary ================= */

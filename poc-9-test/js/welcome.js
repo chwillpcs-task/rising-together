@@ -61,14 +61,18 @@
  * investor, or sponsor; no name is named; no amount is shown; no
  * commitment, partnership, or offer is claimed. Every panel ends
  * with one plain next step, all inside this test app — open the
- * shell, open Today, tap to play, or respond. Nothing is sent
+ * shell, open Today, tap to explore, or respond. Nothing is sent
  * from this screen, and nothing leaves this test app.
+ *
+ * The TASK logo identifies this test: it sits at the top of the
+ * Welcome screen and in the app header, replacing the old "?"
+ * button. The logo file is img/task-logo.png (see LOGO_IMG).
  *
  * First card (Carl, 2026-12-03 18:17 CST, his words): "How about
  * the first card or window as a welcome instead of going directly
  * into 'play'" — the Welcome screen is the first card on load, not
  * the poster. One clear button, "Start exploring — TEST", goes into
- * Playing / shapes.
+ * Exploring / the five places.
  *
  * First card, unconditional (Carl, 2026-12-03 18:48 CST, his words:
  * "I don't see any welcome first" — Welcome showed once, at 6:41 PM,
@@ -111,6 +115,10 @@
 var NO_SEND_NOTE = 'Nothing is sent from this screen — no push, no broadcast, no notification, no message. Everything here stays inside this test app.';
 var COMMITMENT_LINE = 'Nothing here is a commitment, a partnership, or an offer — this is a test view only.';
 
+/* The TASK logo file, identifying this test. The page shows it at
+ * the top of the Welcome screen and in the app header. */
+var LOGO_IMG = 'img/task-logo.png';
+
 /* The four panels. Each has one body in plain language and one
  * next step, inside this test app only. The page carries the same
  * lines verbatim — one source only, this list. */
@@ -118,8 +126,8 @@ var PANELS = [
   {
     id: 'visitor',
     title: 'For a visitor',
-    body: 'This is a test of a small app inside LINE. You tap shapes, look at test moments, and tell us what you think.',
-    nextLabel: 'Tap to play',
+    body: 'This is a test of a small app inside LINE. You visit five places — a snowy fence in Chofu in 1971, a lost ball in Chofu today, a tailor\u2019s shop and a caf\u00e9 on Dobuita Street in Yokosuka, and the high ground in Ishinomaki — meet one neighbour in each place, and tell us what you think.',
+    nextLabel: 'Tap to explore',
     nextTarget: 'play'
   },
   {
@@ -148,8 +156,8 @@ var PANELS = [
 var NEXT_TARGETS = ['play', 'shell', 'today', 'talk'];
 
 /* The one clear first button on the Welcome screen: it closes the
- * Welcome screen and goes into Playing / shapes, through the
- * poster's own tap-to-play button. The page carries this label
+ * Welcome screen and goes into Exploring / the five places, through
+ * the poster's own tap-to-explore button. The page carries this label
  * verbatim — one source only, this constant. */
 var PLAY_LABEL = 'Start exploring — TEST';
 
@@ -237,8 +245,8 @@ function wireWelcome(doc) {
     });
   }
   /* The one clear first button: "Start exploring — TEST" closes
-   * Welcome and goes into Playing / shapes, through the poster's
-   * own tap-to-play button. Respond, Share, and Return to chat
+   * Welcome and goes into Exploring / the five places, through the
+   * poster's own tap-to-explore button. Respond, Share, and Return to chat
    * reach the existing in-app actions: Respond opens the Talk
    * back sheet, Share and Return tap the bottom action bar's own
    * buttons, so this module sends nothing itself. */
@@ -314,6 +322,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 if (typeof window !== 'undefined') {
   window.RTwelcome = {
     PANELS: PANELS,
+    LOGO_IMG: LOGO_IMG,
     NO_SEND_NOTE: NO_SEND_NOTE,
     COMMITMENT_LINE: COMMITMENT_LINE,
     NEXT_TARGETS: NEXT_TARGETS,
@@ -328,6 +337,7 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PANELS: PANELS,
+    LOGO_IMG: LOGO_IMG,
     NO_SEND_NOTE: NO_SEND_NOTE,
     COMMITMENT_LINE: COMMITMENT_LINE,
     NEXT_TARGETS: NEXT_TARGETS,

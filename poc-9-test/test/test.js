@@ -3012,21 +3012,29 @@ test('sticker-12: the sticker module is clean — no scene word, no rising-sun w
 });
 
 /* ================= 36. Welcome first — first card on load (2026-12-03) =================
- * Carl, 2026-12-03 18:17 CST, his words: "How about the first card
  * or window as a welcome instead of going directly into 'play'" —
  * the Welcome screen is the first card on load, not the poster.
- * It opens first unless a specific deep link names a moment, a
- * half-card, a mood, a sticker, or talk-back; then that destination
- * opens and Welcome stays one tap away on the Welcome button. A
- * plain link, a shape link, and a clean load all open Welcome
- * first. The decision waits for LIFF init, so a specific link
- * carried in liff.state is seen too; the page query wins wholly
- * over liff.state, never a merge. One clear button, "Start
- * exploring — TEST", goes into Playing / shapes. The two original
- * mascots greet on the Welcome screen, working labels only, naming
- * is Carl's call. The four panels, Talk back, Share, and Return
- * are unchanged, and every earlier screen still works. */
-test('welcome-first-1: shouldOpenWelcomeFirst — clean, plain, and shape links open Welcome; specific links do not', function () {
+ * UNCONDITIONAL since 2026-12-03 18:48 (Carl: "I don't see any
+ * welcome first" — Welcome showed once, at 6:41 PM, then did not
+ * show on a later open). Cause, found in the code: the 18:17 build
+ * opened Welcome first UNLESS a specific deep link named a moment,
+ * a half-card, a mood, a sticker, or talk-back — and the
+ * destination sheets open synchronously on DOMContentLoaded while
+ * Welcome waited for LIFF init, at the same z-index 50, so a
+ * destination sheet later in the page painted OVER Welcome. Fix:
+ * Welcome is ALWAYS first, on every load, every open, every return,
+ * no exceptions, no specific-link bypass, no resume bypass. A
+ * specific link still goes to its destination AFTER Welcome is
+ * closed or Start exploring is tapped — Welcome first, destination
+ * second, never destination first. Welcome opens at once on
+ * DOMContentLoaded, again after LIFF init, and again on pageshow
+ * (cached / resumed return), and sits at z-index 60 above every
+ * other sheet. One clear button, "Start exploring — TEST", goes
+ * into Playing / shapes. The two original mascots greet on the
+ * Welcome screen, working labels only, naming is Carl's call. The
+ * four panels, Talk back, Share, and Return are unchanged, and
+ * every earlier screen still works. */
+test('welcome-first-1: shouldOpenWelcomeFirst — ALWAYS true, every load, every link, no bypass', function () {
   assert.strictEqual(typeof RTwelcome.shouldOpenWelcomeFirst, 'function', 'no shouldOpenWelcomeFirst export');
   assert.strictEqual(typeof RTwelcome.parseFirstParams, 'function', 'no parseFirstParams export');
   // Clean load, plain link, shape link: Welcome first.
@@ -3035,30 +3043,33 @@ test('welcome-first-1: shouldOpenWelcomeFirst — clean, plain, and shape links 
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1', null), true, 'a plain link must open Welcome first');
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&hotspot=shape-a', null), true, 'a shape link must open Welcome first, not go straight to play');
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&hotspot=shape-c', null), true, 'a shape-c link must open Welcome first');
-  // Specific links: the destination opens, Welcome stays one tap away.
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&hotspot=shape-a&moment=moment-a', null), false, 'a moment link must not open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?moment=moment-b', null), false, 'a bare moment link must not open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&halfcard=1&job=shapes', null), false, 'a half-card link must not open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&mood=1&format=warm-nostalgic', null), false, 'a mood link must not open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&sticker=1&pick=sticker-01', null), false, 'a sticker link must not open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?talkback=1', null), false, 'a talk-back link must not open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&talkback=1', null), false, 'an episode talk-back link must not open Welcome first');
-  // Bad values are not specific links: Welcome first.
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?halfcard=0&job=shapes', null), true, 'halfcard=0 must not count as a half-card link');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?mood=2&format=warm-nostalgic', null), true, 'mood=2 must not count as a mood link');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?sticker=0&pick=sticker-01', null), true, 'sticker=0 must not count as a sticker link');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?talkback=0', null), true, 'talkback=0 must not count as a talk-back link');
-  // liff.state: seen too, page query wins wholly, never a merge.
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', '?episode=1&hotspot=shape-a&moment=moment-a'), false, 'a moment link in liff.state must not open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', '?halfcard=1&job=shapes'), false, 'a half-card link in liff.state must not open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?hotspot=shape-a', '?episode=1&moment=moment-b'), true, 'a shape link in the page query wins wholly over a moment link in liff.state');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1', '?moment=moment-a'), true, 'a plain page query wins wholly over a moment link in liff.state');
+  // Specific links: Welcome STILL first — the destination opens
+  // second, after Welcome closes. No bypass, ever.
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&hotspot=shape-a&moment=moment-a', null), true, 'a moment link must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?moment=moment-b', null), true, 'a bare moment link must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&halfcard=1&job=shapes', null), true, 'a half-card link must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&mood=1&format=warm-nostalgic', null), true, 'a mood link must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&sticker=1&pick=sticker-01', null), true, 'a sticker link must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?talkback=1', null), true, 'a talk-back link must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&talkback=1', null), true, 'an episode talk-back link must still open Welcome first');
+  // Bad values: Welcome first, as before.
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?halfcard=0&job=shapes', null), true, 'halfcard=0 must open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?mood=2&format=warm-nostalgic', null), true, 'mood=2 must open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?sticker=0&pick=sticker-01', null), true, 'sticker=0 must open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?talkback=0', null), true, 'talkback=0 must open Welcome first');
+  // liff.state: a specific link there must not skip Welcome either.
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', '?episode=1&hotspot=shape-a&moment=moment-a'), true, 'a moment link in liff.state must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', '?halfcard=1&job=shapes'), true, 'a half-card link in liff.state must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?hotspot=shape-a', '?episode=1&moment=moment-b'), true, 'a shape link in the page query must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1', '?moment=moment-a'), true, 'a plain page query must still open Welcome first');
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', ''), true, 'an empty state must open Welcome first');
   assert.doesNotThrow(function () {
     RTwelcome.shouldOpenWelcomeFirst(undefined, undefined);
     RTwelcome.shouldOpenWelcomeFirst(42, {});
     RTwelcome.shouldOpenWelcomeFirst('?moment=%', null);
   });
+  // parseFirstParams still parses — it now only names the
+  // destination that opens second; it no longer gates Welcome.
   assert.deepStrictEqual(RTwelcome.parseFirstParams('?episode=1&moment=moment-a'), { names: true, specific: true });
   assert.deepStrictEqual(RTwelcome.parseFirstParams('?episode=1'), { names: true, specific: false });
   assert.deepStrictEqual(RTwelcome.parseFirstParams(''), { names: false, specific: false });
@@ -3094,7 +3105,7 @@ test('welcome-first-2: page — one clear Start exploring button, two mascots, T
   assert.ok(stylesSrc.indexOf('#welcome-play') !== -1, 'no Start exploring button styling');
 });
 
-test('welcome-first-3: wiring — first button goes to play, Talk back / Share / Return reach the existing in-app actions, decision waits for LIFF init', function () {
+test('welcome-first-3: wiring — first button goes to play, Talk back / Share / Return reach the existing in-app actions, Welcome opens at once and again after LIFF init and on pageshow', function () {
   assert.ok(welcomeSrc.indexOf("getElementById('welcome-play')") !== -1, 'welcome.js does not wire the Start exploring button');
   assert.ok(welcomeSrc.indexOf("getElementById('welcome-talk')") !== -1, 'welcome.js does not wire the Welcome Talk back button');
   assert.ok(welcomeSrc.indexOf("getElementById('welcome-share')") !== -1, 'welcome.js does not wire the Welcome Share button');
@@ -3106,11 +3117,16 @@ test('welcome-first-3: wiring — first button goes to play, Talk back / Share /
   // this module sends nothing itself.
   assert.ok(welcomeSrc.indexOf("getElementById('share-btn')") !== -1, 'Welcome Share does not tap the bottom Share button');
   assert.ok(welcomeSrc.indexOf("getElementById('return-btn')") !== -1, 'Welcome Return does not tap the bottom Return button');
-  // The decision waits for LIFF init, so a specific link carried in
-  // liff.state is seen too.
-  assert.ok(welcomeSrc.indexOf('RTtalk.init') !== -1, 'the first-card decision does not wait for LIFF init');
+  // Welcome opens AT ONCE on load — it no longer waits for LIFF
+  // init to open (the wait let the destination sheets paint over
+  // it) — and it opens AGAIN after LIFF init, in case anything hid
+  // it meanwhile, and AGAIN on pageshow, so a cached or resumed
+  // return shows it too.
+  assert.ok(welcomeSrc.indexOf('RTtalk.init') !== -1, 'the first-card re-assert does not wait for LIFF init');
   assert.ok(welcomeSrc.indexOf('getStateString') !== -1, 'the first-card decision does not read liff.state');
   assert.ok(welcomeSrc.indexOf('shouldOpenWelcomeFirst') !== -1, 'the wiring does not use the first-card decision');
+  assert.ok(welcomeSrc.indexOf("'pageshow'") !== -1, 'Welcome does not re-open on pageshow, so a cached or resumed return can skip it');
+  assert.ok(welcomeSrc.indexOf('sheet.hidden = false;') !== -1, 'Welcome does not open at once on load');
   // app.js stays untouched for Welcome — the module is self-contained.
   assert.ok(appSrc.indexOf('welcome-open') === -1, 'app.js was edited to wire Welcome — the welcome module must be self-contained');
   assert.ok(appSrc.indexOf('RTwelcome') === -1, 'app.js references the welcome module');
@@ -3148,6 +3164,33 @@ test('welcome-first-5: every earlier screen still works — Today, Surfaces, Bet
   assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
   assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
   assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
+});
+
+test('welcome-first-6: Welcome sits above every sheet, and every specific destination still opens — second, after Welcome closes', function () {
+  // The stacking fix: every sheet shares z-index 50, so a
+  // destination sheet later in the page painted over Welcome.
+  // Welcome now sits at 60, above them all.
+  assert.ok(stylesSrc.indexOf('#welcome-sheet') !== -1, 'no Welcome sheet rule in the styles');
+  assert.ok(stylesSrc.indexOf('#welcome-sheet { z-index: 60; }') !== -1, 'Welcome does not sit above the other sheets');
+  assert.ok(indexSrc.indexOf('id="welcome-sheet"') !== -1, 'welcome sheet is gone');
+  // Destinations NOT removed: each still opens on its own deep
+  // link, in its own module, and now waits underneath Welcome
+  // until Welcome closes.
+  assert.ok(read('js/halfcard.js').indexOf('parseHalfcardParam') !== -1, 'half-card landing is gone');
+  assert.ok(read('js/mood.js').indexOf('parseMoodParam') !== -1, 'mood landing is gone');
+  assert.ok(read('js/sticker.js').indexOf('parseStickerParam') !== -1, 'sticker landing is gone');
+  assert.ok(appSrc.indexOf('deepLink.talkback') !== -1, 'talk-back boot opening is gone');
+  assert.ok(appSrc.indexOf('openMoment') !== -1, 'moment boot opening is gone');
+  // Return / resume NOT removed: the save still remembers the
+  // last visit, moment, half-card, mood, and sticker.
+  var save = RT.defaultSave();
+  assert.ok('lastHalfcard' in save && 'lastMood' in save && 'lastSticker' in save && 'lastMoment' in save && 'lastVisit' in save,
+    'return/resume save lost a field');
+  // No session flag that could skip Welcome on a return: Welcome
+  // remembers nothing, and no "seen" key exists anywhere in the
+  // welcome module or the page.
+  assert.ok(welcomeSrc.indexOf('welcome-seen') === -1, 'a seen flag in the welcome module could skip Welcome on return');
+  assert.ok(welcomeSrc.indexOf('localStorage') === -1, 'the welcome module must not keep a seen flag in storage');
 });
 
 /* ================= summary ================= */

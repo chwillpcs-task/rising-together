@@ -44,6 +44,8 @@ body {
   height: 44px;
   min-width: 44px;
   min-height: 44px;
+  padding: 0;
+  overflow: hidden;
   border-radius: 50%;
   border: 2px solid #fff;
   background: transparent;
@@ -54,6 +56,12 @@ body {
   line-height: 1;
   cursor: pointer;
 }
+/* The TASK logo inside the header button: the logo identifies this
+ * test, replacing the old "?" button. The round button crops the
+ * logo's white corners. */
+#howto-btn img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* The TASK logo at the top of the Welcome screen. */
+.welcome-logo { display: block; width: 120px; height: 120px; margin: 8px auto; border-radius: 24px; }
 .greeting {
   display: inline-block;
   margin: 8px 0 0;
@@ -239,6 +247,9 @@ body {
 #today-detail h3 { margin: 0 0 8px; font-size: 18px; color: #111; }
 #today-detail .moment-test { margin: 0 0 4px; }
 #today-detail-status { min-height: 1.4em; }
+/* Story library: the sixteen extra test stories in Today. */
+.story-library { margin: 0 0 12px; padding-left: 20px; }
+.story-library li { margin: 0 0 8px; font-size: 14px; color: #333; }
 /* Surfaces screen (Stage 4): Flex preview, Rich Menu preview, local
  * ping test. Preview only — nothing here is sent, set, or deployed. */
 .flex-preview {
@@ -250,7 +261,10 @@ body {
 .flex-hero { padding: 16px 14px; background: #06C755; color: #fff; }
 .flex-hero-title { margin: 0; font-size: 20px; font-weight: bold; }
 .flex-hero-sub { margin: 4px 0 0; font-size: 14px; color: #eafff0; }
-.flex-body { padding: 12px 14px; background: #fff; }
+/* An image hero fills the hero box edge to edge, no green padding. */
+.flex-hero-img { padding: 0; }
+.flex-hero img { display: block; width: 100%; height: auto; }
+.flex-body { padding: 12px 14px; background: #F5EFE6; }
 .flex-body p { margin: 0 0 8px; font-size: 14px; color: #333; }
 .flex-footer { padding: 0 14px 12px; background: #fff; }
 .flex-footer button {

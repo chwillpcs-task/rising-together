@@ -35,7 +35,7 @@
  *   rewritten. No code can detect Keep Memo — design only.
  * - Step 27 Return, come back tomorrow: save/resume already exists
  *   (Stage 2 + Stage 3 lastMoment). step27Line() names the last
- *   moment or shape, or says clean start honestly.
+ *   moment or place, or says clean start honestly.
  *
  * Node: require('./surfaces.js'). Browser: window.RTsurfaces.
  * Pure logic except for the browser export at the bottom.
@@ -53,7 +53,7 @@ var STEP27_NOTE = 'The day-two run is the phone run, not this build\u2019s.';
 
 /* The exact reply text the webhook stub sends for a test ping
  * (Step 23). localPing() returns this as replyText on a handled ping. */
-var PING_REPLY_TEXT = 'POC test received — this was a platform test, nothing was stored about you beyond the test record below.';
+var PING_REPLY_TEXT = 'Test received — this was a platform test, nothing was stored about you beyond the test record below.';
 
 /* The exact pre-send Keep Memo wording shipped in the Respond
  * sheet note (index.html, Respond sheet) — copied verbatim, not
@@ -63,18 +63,29 @@ var PING_REPLY_TEXT = 'POC test received — this was a platform test, nothing w
 var KEEP_MEMO_PRESEND = 'Your message goes to the chat you opened this from — only when you tick the box and tap Send. If you opened this from Keep Memo or a forwarded link, the team did not receive it: open it from your TASK chat and send it again. Nothing is sent silently, and nothing is sent from outside LINE.';
 
 /* ---- Flex preview (Step 20): HTML rendering of the JSON, nothing sent ---- */
-// Turn the parsed Flex JSON into preview data: hero text, body lines,
-// footer buttons with their label, kind, URI or postback data.
-// Returns null when the JSON is not a Flex bubble. Never throws.
+// Turn the parsed Flex JSON into preview data: hero image or hero
+// text, body lines, footer buttons with their label, kind, URI or
+// postback data. Returns null when the JSON is not a Flex bubble.
+// Never throws.
 function flexPreview(flex) {
   if (!flex || !flex.contents) { return null; }
   var c = flex.contents;
-  var hero = (c.hero && Array.isArray(c.hero.contents)) ? c.hero.contents : [];
+  var heroImage = null;
+  var hero = null;
+  var heroSub = null;
+  if (c.hero && c.hero.type === 'image') {
+    heroImage = c.hero.originalContentUrl || c.hero.url || null;
+  } else if (c.hero && Array.isArray(c.hero.contents)) {
+    var heroParts = c.hero.contents;
+    hero = (heroParts[0] && heroParts[0].text) || null;
+    heroSub = (heroParts[1] && heroParts[1].text) || null;
+  }
   var body = (c.body && Array.isArray(c.body.contents)) ? c.body.contents : [];
   var footer = (c.footer && Array.isArray(c.footer.contents)) ? c.footer.contents : [];
   return {
-    hero: (hero[0] && hero[0].text) || null,
-    heroSub: (hero[1] && hero[1].text) || null,
+    hero: hero,
+    heroSub: heroSub,
+    heroImage: heroImage,
     bodyLines: body.map(function (b) { return (b && b.text) || ''; }),
     buttons: footer.map(function (b) {
       var a = (b && b.action) || {};
@@ -85,11 +96,13 @@ function flexPreview(flex) {
 
 // Every footer link in the card must equal a buildDeepLink output
 // (the one deep-link source), and the postback must be poc5-test=ping.
+// The Walk Here button opens Rin's place (episode 2, shape-c); the
+// Respond button opens the Respond sheet (talkback).
 function flexLinksMatch(flex, buildDeepLink) {
   if (typeof buildDeepLink !== 'function') { return false; }
   var p = flexPreview(flex);
   if (!p || p.buttons.length < 3) { return false; }
-  return p.buttons[0].uri === buildDeepLink(1, 'shape-a', false) &&
+  return p.buttons[0].uri === buildDeepLink(2, 'shape-c', false) &&
     p.buttons[1].uri === buildDeepLink(1, null, true) &&
     p.buttons[2].data === 'poc5-test=ping';
 }
@@ -185,17 +198,23 @@ function localPing(webhook, store, event, opts) {
 
 /* ---- Return, come back tomorrow (Step 27) ---- */
 // One honest line for the Surfaces screen: the last moment opened
-// (named), else the last shape tapped (named), else a clean start
+// (named), else the last place opened (named), else a clean start
 // said honestly. moments is the feed MOMENTS list. Never throws.
+var STEP27_TITLES = {
+  'shape-a': 'The fence trade',
+  'shape-b': "Miki's lost ball",
+  'shape-c': 'The jacket that fits nobody',
+  'shape-d': "Mrs. Umi's wall of promises",
+  'shape-e': 'The ridge that gave its soil'
+};
 function step27Line(moments, lastMoment, lastShape) {
   var found = null;
   (moments || []).forEach(function (m) { if (m.id === lastMoment) { found = m; } });
   if (found) {
-    return 'Welcome back — last moment opened: TEST ' + found.title + '.';
+    return 'Welcome back — last moment opened: ' + found.title + '.';
   }
-  if (typeof lastShape === 'string' && lastShape) {
-    return 'Welcome back — last time you tapped shape ' +
-      lastShape.replace('shape-', '').toUpperCase() + '.';
+  if (typeof lastShape === 'string' && STEP27_TITLES[lastShape]) {
+    return 'Welcome back — last place you opened: ' + STEP27_TITLES[lastShape] + '.';
   }
   return 'Clean start — nothing opened yet on this device. Come back tomorrow and this line will say what you opened last.';
 }

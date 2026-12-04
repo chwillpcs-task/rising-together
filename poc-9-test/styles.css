@@ -523,3 +523,13 @@ body {
 #sticker-share { color: #fff; background: #06C755; }
 #sticker-talk, #sticker-return { color: #111; background: #f3f4f6; }
 #sticker-share:disabled, #sticker-talk:disabled, #sticker-return:disabled { background: #9ca3af; color: #fff; }
+/* Respond choices (2026-12-03): five choices first, then the same
+ * composer. No new colour — Shenmue warmth cedar for the choice
+ * borders, warm cream for the choice cards, LINE green for Send,
+ * grey for Back, as elsewhere in this shell. */
+.respond-choice-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.respond-choice-list button { display: block; width: 100%; padding: 12px; font: inherit; text-align: left; color: #111; background: #EFE3CC; border: 2px solid #8A6B4F; border-radius: 12px; cursor: pointer; }
+.respond-choice-list button strong { display: block; font-size: 16px; color: #2E2118; }
+.respond-choice-list button span { display: block; margin-top: 4px; font-size: 14px; color: #374151; }
+#talk-choice-label { font-size: 14px; color: #111; background: #EFE3CC; border: 1px solid #8A6B4F; border-radius: 12px; padding: 10px 12px; }
+#talk-back-to-choices { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #111; background: #f3f4f6; border: 0; border-radius: 20px; cursor: pointer; }

@@ -5,7 +5,7 @@
 <!-- Pinch zoom is ALLOWED: no user-scalable, no maximum-scale. A visitor
      can pinch to zoom; this test does not take that away. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rising Together — TEST shell only</title>
+<title>Rising Together — Chofu</title>
 <link rel="stylesheet" href="styles.css">
 <!-- LIFF SDK and Phaser are vendored locally. No CDN at runtime.
      No manifest, no home-screen icon, no Service Worker: those are CUT. -->
@@ -22,18 +22,20 @@
 <script defer src="js/mood.js"></script>
 <script defer src="js/sticker.js"></script>
 <script defer src="js/stories.js"></script>
+<script defer src="js/first.js"></script>
 <script defer src="js/respond.js"></script>
 <script defer src="js/app.js"></script>
 </head>
-<body>
+<body class="first-view">
 <div class="line-shell">
-  <!-- Slim LINE top bar. TEST label so this build is never mistaken
-       for a live surface or a design example. -->
+  <!-- Slim LINE top bar. First view: Chofu, not five places.
+       Help is one visible button, top left — all informational
+       text lives behind it, never on the first screens. -->
   <div class="line-top">
     <div class="line-top-row">
-      <button id="howto-btn" type="button" aria-label="How it works"><img src="img/task-logo.png" alt="TASK logo — how it works"></button>
-      <h1>Rising Together — TEST</h1>
-      <span class="line-top-place">Five places — TEST</span>
+      <button id="howto-btn" type="button" aria-label="Help"><img src="img/task-logo.png" alt="TASK logo — how it works"><span>Help</span></button>
+      <h1>Rising Together</h1>
+      <span class="line-top-place">Chofu — Kanto Mura</span>
     </div>
     <p id="profile-greeting" class="greeting" role="status"></p>
     <p id="friend-state" class="friend-state" role="status"></p>
@@ -57,6 +59,27 @@
     <button id="mood-open" type="button">Mood</button>
     <button id="sticker-open" type="button">Stickers</button>
     <p id="feed-status" class="feed-status" role="status"></p>
+  </div>
+
+  <!-- First view: Chofu, a visual transformation from Kanto Mura,
+       in four screens, 2026-12-04. One visual, one moment, one
+       thing to do per screen. Screen 1: Kanto Mura, Chofu — 1971,
+       wide. Screen 2: the fence, close. Screen 3: Chofu — today,
+       wide. Screen 4: the field, close. Screens 1-3 have Continue;
+       screen 4 has Respond and a quiet More stories link. The
+       other stories live in the deeper shell, hidden until the
+       visitor taps More stories. No pills, no shapes, no test
+       lines here — the deeper shell keeps them, behind More
+       stories. -->
+  <div id="first-view" class="first-view-panel">
+    <div class="first-transform">
+      <img id="first-image" src="img/poc9-test-fence.webp" alt="Kanto Mura, Chofu — 1971, snow on the fence" data-frame="wide">
+    </div>
+    <p id="first-caption" class="first-caption">Kanto Mura, Chofu — 1971</p>
+    <p id="first-position" class="first-position" role="status">1 / 4</p>
+    <button id="first-next" type="button">Continue</button>
+    <button id="first-respond" type="button" hidden>Respond</button>
+    <button id="first-more" type="button" hidden>More stories</button>
   </div>
 
   <!-- The game fills the rest of the viewport. No scrolling page. -->
@@ -314,53 +337,20 @@
   <button id="gaps-close" class="sheet-close" type="button">Close</button>
 </div>
 
-<!-- Welcome screen (fresh, friendly Platform view, 2026-12-03):
-     what this test is, who it is for, and what comes next — in
-     plain words. First card on load (Carl, 2026-12-03 18:17 CST):
-     the Welcome screen opens first, not the poster — one clear
-     "Start exploring — TEST" button goes into Exploring / the five
-     places. Four panels: visitor, shop or merchant, vendor,
-     investor or sponsor. The TASK logo at the top identifies this
-     test. Generic test only: no real names, no real
-     shops, no amounts, no claims. Nothing is sent from this
-     screen — every next step stays inside this test app. -->
+<!-- Welcome screen, first card on load, 2026-12-04: one line
+     only, for the first user who does not know what Rising
+     Together is — Carl's exact line, 2026-12-04 11:04 CST:
+     "Rising Together, brought to you by TASK. Together,
+     Advocate, Serve & Keep." One button, "Begin in Chofu",
+     starts the Chofu sequence. All informational text — who
+     it is for, how Share / Respond / Return to chat work, the
+     mascots, the commitment and no-send lines — lives behind
+     the Help button, in the Help sheet, never here. -->
 <div id="welcome-sheet" class="sheet" hidden>
-  <h2>Welcome — TEST</h2>
+  <h2>Welcome</h2>
   <img class="welcome-logo" src="img/task-logo.png" alt="TASK logo — this test is identified by the TASK logo">
-  <p class="line-explainer">What this test is, who it is for, and what comes next — in plain words.</p>
-  <div class="welcome-mascots">
-    <img src="img/poc9-test-mascot-01.webp" alt="Original test mascot — MASCOT-01, no name">
-    <img src="img/poc9-test-mascot-02.webp" alt="Original test mascot — MASCOT-02, no name">
-  </div>
-  <p class="sheet-note">Two original test mascots — MASCOT-01 and MASCOT-02, working labels only, naming is Carl's call. No names, no dialogue.</p>
-  <button id="welcome-play" class="welcome-next" type="button">Start exploring — TEST</button>
-  <div class="welcome-actions">
-    <button id="welcome-talk" type="button">Respond</button>
-    <button id="welcome-share" type="button">Share</button>
-    <button id="welcome-return" type="button">Return to chat</button>
-  </div>
-  <div class="welcome-panel" data-panel="visitor">
-    <h3>For a visitor</h3>
-    <p>This is a test of a small app inside LINE. You visit five places — a snowy fence in Chofu in 1971, a lost ball in Chofu today, a tailor’s shop and a café on Dobuita Street in Yokosuka, and the high ground in Ishinomaki — meet one neighbour in each place, and tell us what you think.</p>
-    <button type="button" class="welcome-next" data-welcome-next="play">Tap to explore</button>
-  </div>
-  <div class="welcome-panel" data-panel="merchant">
-    <h3>For a shop or merchant</h3>
-    <p>A shop here would share one test photo, with credit, and only with the shop’s say-so. If the shop asks, the photo comes down right away. No ask is made here, and no shop is named.</p>
-    <button type="button" class="welcome-next" data-welcome-next="shell">Open the shell</button>
-  </div>
-  <div class="welcome-panel" data-panel="vendor">
-    <h3>For a vendor</h3>
-    <p>A vendor gets a different first step than a shop — smaller, or none at all until we know each other. The shop’s small ask does not carry over to a vendor. No ask is made here.</p>
-    <button type="button" class="welcome-next" data-welcome-next="today">Open Today</button>
-  </div>
-  <div class="welcome-panel" data-panel="investor">
-    <h3>For an investor or sponsor</h3>
-    <p>We don’t write grant proposals; we write the deal. A gift here is an investment, and the return is public good. Being an L3C opens the door — it never qualifies a gift on its own. The first step, if there ever is one, is a diligence package and a review by counsel. No name is named, no amount is shown, and no commitment is claimed.</p>
-    <button type="button" class="welcome-next" data-welcome-next="talk">Respond</button>
-  </div>
-  <p id="welcome-commitment" class="sheet-note">Nothing here is a commitment, a partnership, or an offer — this is a test view only.</p>
-  <p id="welcome-no-send" class="sheet-note">Nothing is sent from this screen — no push, no broadcast, no notification, no message. Everything here stays inside this test app.</p>
+  <p id="first-line" class="first-line">Rising Together, brought to you by TASK. Together, Advocate, Serve &amp; Keep.</p>
+  <button id="welcome-play" class="welcome-next" type="button">Begin in Chofu</button>
   <button id="welcome-close" class="sheet-close" type="button">Close</button>
 </div>
 
@@ -506,12 +496,53 @@
   <button id="sticker-close" class="sheet-close" type="button">Close</button>
 </div>
 
-<!-- How-to sheet: first-tap guidance, opened from the "?" button. -->
+<!-- How-to sheet: Help — all informational text lives here,
+     behind the Help button, opened from the Help button in the
+     top bar. Nothing here shows on the first screens. What
+     Rising Together is, who it is for, and how Share / Respond /
+     Return to chat work — all behind Help, only when the
+     visitor asks for it. -->
 <div id="howto-sheet" class="sheet" hidden>
-  <h2>How it works</h2>
+  <h2>Help</h2>
+  <p class="line-explainer">What is Rising Together: a place on LINE where neighbours in Japan and in America meet each other, story by story, place by place — and rise together. Rising Together, brought to you by TASK. Together, Advocate, Serve &amp; Keep.</p>
+  <h3>Who it is for</h3>
+  <div class="welcome-mascots">
+    <img src="img/poc9-test-mascot-01.webp" alt="Original test mascot — MASCOT-01, no name">
+    <img src="img/poc9-test-mascot-02.webp" alt="Original test mascot — MASCOT-02, no name">
+  </div>
+  <p class="sheet-note">Two original test mascots — MASCOT-01 and MASCOT-02, working labels only, naming is Carl's call. No names, no dialogue.</p>
+  <div class="welcome-actions">
+    <button id="welcome-talk" type="button">Respond</button>
+    <button id="welcome-share" type="button">Share</button>
+    <button id="welcome-return" type="button">Return to chat</button>
+  </div>
+  <div class="welcome-panel" data-panel="visitor">
+    <h3>For a visitor</h3>
+    <p>This is a test of a small app inside LINE. You visit five places — a snowy fence in Chofu in 1971, a lost ball in Chofu today, a tailor’s shop and a café on Dobuita Street in Yokosuka, and the high ground in Ishinomaki — meet one neighbour in each place, and tell us what you think.</p>
+    <button type="button" class="welcome-next" data-welcome-next="play">Tap to explore</button>
+  </div>
+  <div class="welcome-panel" data-panel="merchant">
+    <h3>For a shop or merchant</h3>
+    <p>A shop here would share one test photo, with credit, and only with the shop’s say-so. If the shop asks, the photo comes down right away. No ask is made here, and no shop is named.</p>
+    <button type="button" class="welcome-next" data-welcome-next="shell">Open the shell</button>
+  </div>
+  <div class="welcome-panel" data-panel="vendor">
+    <h3>For a vendor</h3>
+    <p>A vendor gets a different first step than a shop — smaller, or none at all until we know each other. The shop’s small ask does not carry over to a vendor. No ask is made here.</p>
+    <button type="button" class="welcome-next" data-welcome-next="today">Open Today</button>
+  </div>
+  <div class="welcome-panel" data-panel="investor">
+    <h3>For an investor or sponsor</h3>
+    <p>We don’t write grant proposals; we write the deal. A gift here is an investment, and the return is public good. Being an L3C opens the door — it never qualifies a gift on its own. The first step, if there ever is one, is a diligence package and a review by counsel. No name is named, no amount is shown, and no commitment is claimed.</p>
+    <button type="button" class="welcome-next" data-welcome-next="talk">Respond</button>
+  </div>
+  <p id="welcome-commitment" class="sheet-note">Nothing here is a commitment, a partnership, or an offer — this is a test view only.</p>
+  <p id="welcome-no-send" class="sheet-note">Nothing is sent from this screen — no push, no broadcast, no notification, no message. Everything here stays inside this test app.</p>
+  <h3>How it works</h3>
   <p class="line-explainer">LINE is a chat app. This test lives inside a LINE chat: you open it from a chat, try it here, share it to a friend in chat, and return to the chat when you leave. You do not need to know LINE already — this is a way in, for anyone, anywhere.</p>
   <ol>
-    <li><strong>Welcome first:</strong> the Welcome card opens first — tap “Start exploring — TEST”, then tap “Tap to explore”. Sound starts only on your tap.</li>
+    <li><strong>Welcome first:</strong> the Welcome card opens first — tap “Begin in Chofu”, then the Chofu sequence begins, four screens, one visual each. Sound starts only on your tap.</li>
+    <li><strong>Chofu first:</strong> the Chofu sequence, four screens — Kanto Mura in 1971, the fence, Chofu today, the field. Tap Continue to go to the next screen. The other stories wait behind More stories, on the last screen.</li>
     <li><strong>Five places:</strong> the fence trade, Miki's lost ball, Rin's jacket, Mrs. Umi's wall, and the ridge. Tap one — it highlights, and the shell remembers which one you opened last on this device.</li>
     <li><strong>Share:</strong> tap Share to send this test to a friend in chat. Outside LINE it says so honestly and shares nothing.</li>
     <li><strong>Respond:</strong> pick a choice — Your Tell, Your Question, Your Town, New Friends, Invite, Your Voice, Your Place, Shared Walk, Host a Gathering, or Respond back — write up to 500 characters, tick the box, tap Send. Outside LINE it sends nothing. New Friends and Invite are test choices only: no real friend is matched, no real meet up or event is booked, and no real invite is sent.</li>

@@ -322,3 +322,20 @@ See the Phase 1 section above. Six new tone figures (MST-01, MST-03, MST-05, MST
 ## Folder
 
 `~/workspace/goals/rising-together/v2/platform/poc-9-test/`
+
+## Respond choices — Your Tell / Your Question / Your Town / Meet — 2026-12-03
+
+Carl, 2026-12-03 23:25 CST, his words, ideas only, not a final spec: "What does respond open up to? Your Tell, Your Question, Your Town / Meet: New Friends or / Invite- networking, meet up, event"
+
+Built, in `poc-9-test/` only. Respond now opens to five choices, in plain adult language. Each choice opens the same Respond composer — up to 500 characters, tick "I choose to send this message to the team", tap Send. The message goes to the chat the visitor opened this from, only when they tick and tap Send. Nothing is sent silently, and nothing is sent from outside LINE. The sent message is the visitor's own words, prefixed with the choice title so the team knows which choice it came from ("Your Tell: ..."); the prefix counts inside the same 500-character clamp.
+
+- **Your Tell** — "Tell your story here — what you saw, and what it meant to you."
+- **Your Question** — "Ask a question here — about the place, the story, or the art."
+- **Your Town** — "Tell about your town here — your place, your community, and what makes it yours."
+- **Meet — New Friends** — "Meet new friends here — say hello to people who like the same places and stories. This is a test choice only — no real friend is matched, and no message goes to anyone but the team."
+- **Meet — Invite** — "Invite someone here — networking, a meet up, or an event. Tell the team what you have in mind. This is a test choice only — no real meet up or event is booked, and no real invite is sent."
+
+No real meet up, event, or networking is booked here, no real friend is matched, and no real invite is sent — these are test choices only, in this test app. No outside step, no outside claim. Every Respond button in the shell (bottom bar, Today, Surfaces, Between visits, Welcome, Half-card, Mood, Stickers) resets the sheet to the choices view first; a `?talkback=1` boot open does the same. A choice shows its full sentence as the composer label; "Back to choices" returns to the list.
+
+- New self-contained file `js/respond.js` (choices data, label/prefix helpers, choices/composer switching, delegated reset on every Respond opener), wired in `index.html`, styles appended at the end of `styles.css`. Small additive edits: `js/app.js` (send prefixes the choice title inside the 500-character clamp; the empty check still runs on the visitor's own words first; `?talkback=1` boot resets to choices). Shenmue warmth, never a neon. No "Talk back", no "Get involved" as a label. Share, Return to chat, and Start exploring — TEST unchanged.
+- Tests: **172 passed, 0 failed, 172 total** (161 kept, none weakened, + 11 new section-38 Respond-choices tests). `node --check` passes on all JS. Code pass only — no LINE pass claimed; Carl has not been asked to test.

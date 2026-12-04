@@ -355,7 +355,7 @@ test('resume: corrupt stored JSON falls back to empty, never throws; resume line
   assert.ok(appSrc.indexOf('loadSave') !== -1, 'app.js does not read the device save on boot');
 });
 
-/* ================= 11. talk-back guard ================= */
+/* ================= 11. respond guard ================= */
 test('talkback: clampMessage keeps short text, trims 501+ chars to 500', function () {
   assert.deepStrictEqual(RT.clampMessage('  hello team  '), { text: 'hello team', truncated: false });
   assert.strictEqual(RT.clampMessage(new Array(602).join('x')).text.length, 500);
@@ -410,10 +410,10 @@ test('liff: parseDeepLink reads ?episode=&hotspot= and liff.state; generic hotsp
   assert.deepStrictEqual(RTtalk.getDeepLink(), { episode: null, hotspot: null, talkback: false });
 });
 
-test('page: share, talk-back and return buttons, how-to button, profile greeting and friend state are wired', function () {
+test('page: share, respond and return buttons, how-to button, profile greeting and friend state are wired', function () {
   assert.ok(appSrc.indexOf('wireLineActions') !== -1, 'app.js does not wire the LINE actions');
   assert.ok(appSrc.indexOf('wireSheets') !== -1, 'app.js does not wire the sheets');
-  assert.ok(appSrc.indexOf('wireTalkBack') !== -1, 'app.js does not wire talk-back');
+  assert.ok(appSrc.indexOf('wireTalkBack') !== -1, 'app.js does not wire respond');
   assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'share button is not wired to RTtalk.share');
   assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'return button is not wired to RTtalk.close');
   assert.ok(appSrc.indexOf('RTtalk.getProfile') !== -1, 'greeting is not wired to RTtalk.getProfile');
@@ -479,7 +479,7 @@ test('flex: valid JSON, generic placeholder, altText within limit, LIFF deep lin
   // GO BACK §5: every URI in the card must equal a buildDeepLink output.
   assert.strictEqual(footerUris[0], RTtalk.buildDeepLink(1, 'shape-a', false));
   assert.ok(footerUris.indexOf(RTtalk.buildDeepLink(1, null, true)) !== -1,
-    'no Talk back (?talkback=1) footer button: ' + footerUris.join(', '));
+    'no Respond (?talkback=1) footer button: ' + footerUris.join(', '));
   var postbacks = [];
   flexJson.contents.footer.contents.forEach(function (c) {
     if (c.action && c.action.type === 'postback') { postbacks.push(c.action.data); }
@@ -511,7 +511,7 @@ test('rich menu: valid JSON, 2500x1686, three tiles 833+833+834, full height, no
   assert.strictEqual(richJson.areas[0].action.uri, RTtalk.buildDeepLink(1, 'shape-a', false));
   assert.strictEqual(richJson.areas[1].action.uri, RTtalk.buildDeepLink(1, 'shape-b', false));
   assert.strictEqual(richJson.areas[2].action.uri, RTtalk.buildDeepLink(1, null, true));
-  assert.strictEqual(richJson.areas[2].action.label, 'Talk back');
+  assert.strictEqual(richJson.areas[2].action.label, 'Respond');
   // GO BACK §5: the menu image exists now (the POC-3 blocker).
   assert.ok(fs.existsSync(path.join(APP, 'rich-menu-poc5-test.png')), 'rich menu image is missing');
   var png = fs.readFileSync(path.join(APP, 'rich-menu-poc5-test.png'));
@@ -583,7 +583,7 @@ test('goback-2: chat_message.write ticked ON for this TEST app only (console-ver
   // 00:16–00:19 CST) with scopes openid, profile, chat_message.write
   // ticked; email not ticked. The old 'open — claimed neither way'
   // status for the TEST app was stale — Carl's Stage 2 screenshot
-  // 12:30 showed it in the Talk back sheet after the tick.
+  // 12:30 showed it in the Respond sheet after the tick.
   assert.strictEqual(RTtalk.SCOPE_STATUS, 'ticked on — test app only (console-verified 2026-12-03)');
   assert.ok(liffSrc.indexOf("SCOPE_STATUS = 'ticked on — test app only (console-verified 2026-12-03)'") !== -1, 'scope status constant is gone');
   assert.ok(typeof RTtalk.scopeNote === 'function', 'no scopeNote export');
@@ -1062,7 +1062,7 @@ test('stage3-1: Today screen in the page — sheet, explainer, three TEST cards 
   assert.ok(indexSrc.indexOf('A feed inside the app, not a tab in LINE') !== -1, 'filed one-line feed explainer is missing');
   assert.ok(indexSrc.indexOf('id="today-detail-open"') !== -1, 'no Open in shell button in the moment detail');
   assert.ok(indexSrc.indexOf('id="today-detail-share"') !== -1, 'no Share this moment button in the moment detail');
-  assert.ok(indexSrc.indexOf('id="today-detail-talk"') !== -1, 'no Talk back button in the moment detail');
+  assert.ok(indexSrc.indexOf('id="today-detail-talk"') !== -1, 'no Respond button in the moment detail');
   assert.ok(indexSrc.indexOf('id="today-detail-back"') !== -1, 'no Back to the feed button in the moment detail');
   assert.ok(indexSrc.indexOf('id="today-detail-status"') !== -1, 'no status line in the moment detail');
   assert.ok(indexSrc.indexOf('id="today-close"') !== -1, 'no Close button on the Today sheet');
@@ -1151,7 +1151,7 @@ test('stage3-6: app wires the Today screen — open, follow, detail open/share/t
   assert.ok(appSrc.indexOf('wireTodayFeed()') !== -1, 'Today feed is never wired on boot');
   assert.ok(appSrc.indexOf('today-open') !== -1, 'Today feed open button is not wired');
   assert.ok(appSrc.indexOf('today-detail-share') !== -1, 'moment Share button is not wired');
-  assert.ok(appSrc.indexOf('today-detail-talk') !== -1, 'moment Talk back button is not wired');
+  assert.ok(appSrc.indexOf('today-detail-talk') !== -1, 'moment Respond button is not wired');
   assert.ok(appSrc.indexOf('today-detail-back') !== -1, 'Back to the feed button is not wired');
   assert.ok(appSrc.indexOf('data-feed-moment') !== -1, 'moment Open buttons are not wired');
   assert.ok(appSrc.indexOf('data-follow') !== -1, 'Follow buttons are not wired');
@@ -1197,7 +1197,7 @@ test('stage4-1: Surfaces screen in the page — open button, sheet, every step s
   assert.ok(indexSrc.indexOf('Nothing here is sent, set, or deployed.') !== -1, 'Surfaces sheet does not say plainly that nothing is sent, set, or deployed');
   ['Step 20 — Flex card (preview only)', 'Step 21 — Flex test send',
    'Step 22 — Rich Menu (preview only)', 'Step 23 — Webhook round trip (local test only)',
-   'Step 24 — Talk back scope', 'Step 25 — Talk back round trip',
+   'Step 24 — Respond scope', 'Step 25 — Respond round trip',
    'Step 26 — Keep Memo trap', 'Step 27 — Return, come back tomorrow'
   ].forEach(function (h) {
     assert.ok(indexSrc.indexOf(h) !== -1, 'Surfaces sheet is missing section: ' + h);
@@ -1232,7 +1232,7 @@ test('stage4-2: Flex preview in HTML matches the JSON — hero, body lines, foot
     'Draft only. Never send this card to a visitor. Delete it before any real card is built.'
   ]);
   assert.deepStrictEqual(p.buttons.map(function (b) { return b.label; }),
-    ['Open the test app', 'Talk back', 'Send a test ping']);
+    ['Open the test app', 'Respond', 'Send a test ping']);
   assert.strictEqual(p.buttons[0].uri, RTtalk.buildDeepLink(1, 'shape-a', false));
   assert.strictEqual(p.buttons[1].uri, RTtalk.buildDeepLink(1, null, true));
   assert.strictEqual(p.buttons[2].data, 'poc5-test=ping');
@@ -1266,7 +1266,7 @@ test('stage4-4: Rich Menu preview in HTML matches the JSON — image, 3 tiles, g
   assert.strictEqual(p.width, 2500);
   assert.strictEqual(p.height, 1686);
   assert.deepStrictEqual(p.tiles.map(function (t) { return t.label; }),
-    ['Test shape A', 'Test shape B', 'Talk back']);
+    ['Test shape A', 'Test shape B', 'Respond']);
   assert.deepStrictEqual(p.tiles.map(function (t) { return t.width; }), [833, 833, 834]);
   assert.strictEqual(p.totalWidth, 2500, 'tile widths do not sum to the image width');
   assert.strictEqual(p.tiles[0].uri, RTtalk.buildDeepLink(1, 'shape-a', false));
@@ -1399,10 +1399,10 @@ test('stage4-11: Step 24 scope line in the Surfaces screen names both apps and t
 });
 
 test('stage4-12: Step 26 Keep Memo — exact shipped pre-send wording is present; no code can detect Keep Memo (design only)', function () {
-  // The exact wording SHIPPED in the Talk back sheet note (index.html
-  // Talk back sheet). Do NOT change it: this test pins it verbatim.
-  assert.ok(indexSrc.indexOf(RTsurfaces.KEEP_MEMO_PRESEND) !== -1, 'exact Keep Memo pre-send wording is not in the Talk back sheet');
-  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  // The exact wording SHIPPED in the Respond sheet note (index.html
+  // Respond sheet). Do NOT change it: this test pins it verbatim.
+  assert.ok(indexSrc.indexOf(RTsurfaces.KEEP_MEMO_PRESEND) !== -1, 'exact Keep Memo pre-send wording is not in the Respond sheet');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Respond sheet is gone');
   // The same defence is in send() success text.
   assert.ok(liffSrc.indexOf('Sent to the chat you opened this from') !== -1, 'Keep Memo success wording is not in liff.js send()');
   assert.ok(liffSrc.indexOf('If you opened this from Keep Memo') !== -1, 'Keep Memo warning is not in liff.js send()');
@@ -1439,19 +1439,19 @@ test('stage4-13: Step 27 welcome-back line names the last moment or shape; a cle
   assert.ok(appSrc.indexOf('step27Line') !== -1, 'app.js does not refresh the Step 27 line when the Surfaces screen opens');
 });
 
-test('stage4-14: app wires the Surfaces screen — open, Flex buttons, Rich tiles, local ping, Talk back (Step 25)', function () {
+test('stage4-14: app wires the Surfaces screen — open, Flex buttons, Rich tiles, local ping, Respond (Step 25)', function () {
   assert.ok(appSrc.indexOf('wireSurfaces') !== -1, 'app.js does not wire the Surfaces screen');
   assert.ok(appSrc.indexOf('wireSurfaces()') !== -1, 'Surfaces screen is never wired on boot');
   assert.ok(appSrc.indexOf('surfaces-open') !== -1, 'Surfaces open button is not wired');
   assert.ok(appSrc.indexOf('surfaces-flex-open') !== -1, 'Flex Open button is not wired');
-  assert.ok(appSrc.indexOf('surfaces-flex-talk') !== -1, 'Flex Talk back button is not wired');
+  assert.ok(appSrc.indexOf('surfaces-flex-talk') !== -1, 'Flex Respond button is not wired');
   assert.ok(appSrc.indexOf('surfaces-flex-ping') !== -1, 'Flex ping button is not wired');
   assert.ok(appSrc.indexOf('surfaces-rich-a') !== -1, 'Rich Menu tile A is not wired');
   assert.ok(appSrc.indexOf('surfaces-rich-b') !== -1, 'Rich Menu tile B is not wired');
-  assert.ok(appSrc.indexOf('surfaces-rich-talk') !== -1, 'Rich Menu Talk back tile is not wired');
+  assert.ok(appSrc.indexOf('surfaces-rich-talk') !== -1, 'Rich Menu Respond tile is not wired');
   assert.ok(appSrc.indexOf('surfaces-ping-test') !== -1, 'local ping button is not wired');
   assert.ok(appSrc.indexOf('localPing') !== -1, 'local ping does not run through the surfaces module');
-  assert.ok(appSrc.indexOf('surfaces-talkback') !== -1, 'Talk back (Step 25) button is not wired');
+  assert.ok(appSrc.indexOf('surfaces-talkback') !== -1, 'Respond (Step 25) button is not wired');
   assert.ok(appSrc.indexOf("id: 'local-ping-1'") !== -1, 'local ping does not use one fixed fake event id per visit');
   assert.ok(appSrc.indexOf('createStore') !== -1, 'local ping does not keep one stub store for the visit');
   // The Flex ping tap only shows the Step 21 status — it never sends.
@@ -1478,7 +1478,7 @@ test('stage4-15: Stages 2 and 3 intact — poster, strip, shapes, Today screen, 
   assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
   assert.ok(appSrc.indexOf('wireTodayFeed()') !== -1, 'Today feed is no longer wired');
   assert.ok(appSrc.indexOf('wireSurfaces()') !== -1, 'Surfaces screen is no longer wired');
-  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Respond sheet is gone');
 });
 
 test('stage4-16: no rising-sun text in the new surfaces code or page, and no send/set/deploy claim anywhere in it', function () {
@@ -1712,7 +1712,7 @@ test('palette-3: the cut option is absent from code and page, its markers absent
  * What already existed (Stages 2–4): return/resume with the last
  * moment/shape named, the welcome-back line, the day-two return
  * line (Step 27), Keep Memo wording, Today feed follow, deep-link
- * landing, talk back / share from a moment. What was missing: a
+ * landing, respond / share from a moment. What was missing: a
  * screen that shows, on return, what changed since the last visit,
  * what is next, and one gentle next step. That is what this section
  * proves. Push is NOT built here: Carl's Gemini p.72 answer leaves
@@ -1876,13 +1876,13 @@ test('gaps-9: recordVisit — first visit stamps once, same day does not count t
   delete store[RT.SAVE_KEY + ':Utest-gap'];
 });
 
-test('gaps-10: app wires the Between-visits screen — open, render, next step, talk back, boot visit stamp', function () {
+test('gaps-10: app wires the Between-visits screen — open, render, next step, respond, boot visit stamp', function () {
   assert.ok(appSrc.indexOf('wireGaps') !== -1, 'app.js does not wire the gaps screen');
   assert.ok(appSrc.indexOf('wireGaps()') !== -1, 'the gaps screen is never wired on boot');
   assert.ok(appSrc.indexOf('gaps-open') !== -1, 'Between visits open button is not wired');
   assert.ok(appSrc.indexOf('gaps-sheet') !== -1, 'gaps sheet is not wired');
   assert.ok(appSrc.indexOf('gaps-next-step') !== -1, 'next-step button is not wired');
-  assert.ok(appSrc.indexOf('gaps-talk') !== -1, 'gaps Talk back button is not wired');
+  assert.ok(appSrc.indexOf('gaps-talk') !== -1, 'gaps Respond button is not wired');
   assert.ok(appSrc.indexOf('RTgaps') !== -1, 'app.js does not use the gaps module');
   assert.ok(appSrc.indexOf('gapSummary') !== -1, 'the screen is not rendered from gapSummary');
   assert.ok(appSrc.indexOf('recordVisit') !== -1, 'boot does not stamp the visit');
@@ -2074,7 +2074,7 @@ test('welcome-2: investor panel — Carl’s deal line verbatim, return is publi
    '$', '¥', '£', '€', 'million', 'billion', 'committed', 'will invest'].forEach(function (w) {
     assert.ok(p.body.indexOf(w) === -1, 'investor panel names or claims what it must not: ' + w);
   });
-  assert.strictEqual(p.nextLabel, 'Talk back');
+  assert.strictEqual(p.nextLabel, 'Respond');
   assert.strictEqual(p.nextTarget, 'talk');
   assert.strictEqual(RTwelcome.COMMITMENT_LINE, 'Nothing here is a commitment, a partnership, or an offer — this is a test view only.');
   assert.ok(indexSrc.indexOf(RTwelcome.COMMITMENT_LINE) !== -1, 'the page does not carry the commitment line verbatim — one source only');
@@ -2188,7 +2188,7 @@ test('welcome-8: self-contained — app.js untouched, wiring is DOMContentLoaded
   assert.ok(welcomeSrc.indexOf("getElementById('welcome-close')") !== -1, 'welcome.js does not wire its close button');
   assert.ok(welcomeSrc.indexOf('data-welcome-next') !== -1, 'welcome.js does not wire the panel next-step buttons');
   // The only outside elements the next steps touch are the poster's
-  // play button, the Today button, and the Talk back sheet — all
+  // play button, the Today button, and the Respond sheet — all
   // inside this test app. No outside link, no outside step.
   ['poster-play', 'today-open', 'talkback-sheet'].forEach(function (id) {
     assert.ok(welcomeSrc.indexOf(id) !== -1, 'welcome next step does not reach its in-app target: ' + id);
@@ -2205,7 +2205,7 @@ test('welcome-8: self-contained — app.js untouched, wiring is DOMContentLoaded
  * the loop, tools only, no scene — Flex card -> Tall sheet ->
  * Compact sheet -> job tap -> close -> consequence card lands in
  * chat -> share -> return/resume. POC proof: tools only, all
- * together, conflicts checked: share vs return, talk-back vs
+ * together, conflicts checked: share vs return, respond vs
  * share, deep links vs return/resume, Flex vs Rich Menu. */
 test('halfcard-1: one generic test job, 45 seconds inside the 30-60 span, five steps A-E, two sizes Tall 75 / Compact 50', function () {
   assert.strictEqual(RThalfcard.JOB_ID, 'shapes');
@@ -2290,14 +2290,14 @@ test('halfcard-5: consequence card — Flex-format preview only, hero/body/foote
   assert.ok(card.contents.body.contents[1].text.indexOf('Never send this card') !== -1, 'consequence card does not say never send it');
   assert.strictEqual(card.contents.footer.contents.length, 3, 'consequence card must have three footer actions');
   assert.strictEqual(card.contents.footer.contents[0].action.uri, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&halfcard=1&job=shapes', 'open action is not the half-card deep link');
-  assert.strictEqual(card.contents.footer.contents[1].action.uri, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&talkback=1', 'talk-back action is not the talk-back deep link');
+  assert.strictEqual(card.contents.footer.contents[1].action.uri, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&talkback=1', 'respond action is not the respond deep link');
   assert.strictEqual(card.contents.footer.contents[2].action.data, 'halfcard-test=done');
   var timedOut = RThalfcard.consequenceFlex('https://liff.line.me/2012800911-VpZqOIqB', 'timed-out');
   assert.strictEqual(timedOut.contents.hero.contents[0].text, 'Time ran out');
   assert.ok(timedOut.contents.body.contents[0].text.indexOf('did not finish') !== -1, 'timed-out body does not say the run ended');
   assert.strictEqual(RThalfcard.consequenceBody('done'), 'Test job done — shapes A to E tapped in order, inside 45 seconds.');
   assert.strictEqual(RThalfcard.consequenceBody('left'), 'Left unfinished — the sheet was closed before the test job was done.');
-  assert.deepStrictEqual(RThalfcard.CONSEQUENCE_ACTIONS.map(function (a) { return a.label; }), ['Share', 'Talk back', 'Return to chat']);
+  assert.deepStrictEqual(RThalfcard.CONSEQUENCE_ACTIONS.map(function (a) { return a.label; }), ['Share', 'Respond', 'Return to chat']);
 });
 
 test('halfcard-6: return/resume — last half-card run persists in the one save, resume line names it, bad values clear', function () {
@@ -2364,7 +2364,7 @@ test('halfcard-8: page — Half-card button in the Today strip, sheet with two s
   assert.ok(indexSrc.indexOf('id="halfcard-done"') !== -1, 'no consequence block in the sheet');
   assert.ok(indexSrc.indexOf('id="halfcard-flex-preview"') !== -1, 'no Flex preview container in the sheet');
   assert.ok(indexSrc.indexOf('id="halfcard-share"') !== -1, 'no consequence Share button');
-  assert.ok(indexSrc.indexOf('id="halfcard-talk"') !== -1, 'no consequence Talk back button');
+  assert.ok(indexSrc.indexOf('id="halfcard-talk"') !== -1, 'no consequence Respond button');
   assert.ok(indexSrc.indexOf('id="halfcard-return"') !== -1, 'no consequence Return to chat button');
   assert.ok(indexSrc.indexOf('id="halfcard-timeout"') !== -1, 'no time-out block in the sheet');
   assert.ok(indexSrc.indexOf('id="halfcard-restart"') !== -1, 'no try-again button');
@@ -2426,7 +2426,7 @@ test('halfcard-11: Stages 2-4, Welcome, and Between visits intact — poster, st
   assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
   assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
   assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
-  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Respond sheet is gone');
   assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
 });
 
@@ -2647,7 +2647,7 @@ test('mood-8: page — Mood button in the Today strip, sheet with six mood butto
   assert.ok(indexSrc.indexOf('id="mood-progress"') !== -1, 'no progress line in the sheet');
   assert.ok(indexSrc.indexOf('id="mood-done"') !== -1, 'no done block in the sheet');
   assert.ok(indexSrc.indexOf('id="mood-share"') !== -1, 'no mood Share button');
-  assert.ok(indexSrc.indexOf('id="mood-talk"') !== -1, 'no mood Talk back button');
+  assert.ok(indexSrc.indexOf('id="mood-talk"') !== -1, 'no mood Respond button');
   assert.ok(indexSrc.indexOf('id="mood-return"') !== -1, 'no mood Return to chat button');
   assert.ok(indexSrc.indexOf('id="mood-timeout"') !== -1, 'no time-out block in the sheet');
   assert.ok(indexSrc.indexOf('id="mood-restart"') !== -1, 'no try-again button');
@@ -2724,7 +2724,7 @@ test('mood-11: Stages 2-4, Welcome, Between visits, and Half-card intact — pos
   assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
   assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
   assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
-  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Respond sheet is gone');
   assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
 });
 
@@ -2909,7 +2909,7 @@ test('sticker-8: page — Stickers button in the Today strip after Mood, sheet w
   assert.ok(indexSrc.indexOf('id="sticker-attached"') !== -1, 'no attached block in the sheet');
   assert.ok(indexSrc.indexOf('id="sticker-attached-line"') !== -1, 'no attached line in the sheet');
   assert.ok(indexSrc.indexOf('id="sticker-share"') !== -1, 'no sticker Share button');
-  assert.ok(indexSrc.indexOf('id="sticker-talk"') !== -1, 'no sticker Talk back button');
+  assert.ok(indexSrc.indexOf('id="sticker-talk"') !== -1, 'no sticker Respond button');
   assert.ok(indexSrc.indexOf('id="sticker-return"') !== -1, 'no sticker Return to chat button');
   assert.ok(indexSrc.indexOf('id="sticker-close"') !== -1, 'no sticker close button');
   assert.ok(indexSrc.indexOf('js/sticker.js') !== -1, 'sticker script is not in the page');
@@ -2975,7 +2975,7 @@ test('sticker-11: Stages 2–4, Welcome, Between visits, Half-card, and Mood int
   assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
   assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
   assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
-  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Talk back sheet is gone');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Respond sheet is gone');
   assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
 });
 
@@ -3018,7 +3018,7 @@ test('sticker-12: the sticker module is clean — no scene word, no rising-sun w
  * welcome first" — Welcome showed once, at 6:41 PM, then did not
  * show on a later open). Cause, found in the code: the 18:17 build
  * opened Welcome first UNLESS a specific deep link named a moment,
- * a half-card, a mood, a sticker, or talk-back — and the
+ * a half-card, a mood, a sticker, or respond — and the
  * destination sheets open synchronously on DOMContentLoaded while
  * Welcome waited for LIFF init, at the same z-index 50, so a
  * destination sheet later in the page painted OVER Welcome. Fix:
@@ -3032,7 +3032,7 @@ test('sticker-12: the sticker module is clean — no scene word, no rising-sun w
  * other sheet. One clear button, "Start exploring — TEST", goes
  * into Playing / shapes. The two original mascots greet on the
  * Welcome screen, working labels only, naming is Carl's call. The
- * four panels, Talk back, Share, and Return are unchanged, and
+ * four panels, Respond, Share, and Return are unchanged, and
  * every earlier screen still works. */
 test('welcome-first-1: shouldOpenWelcomeFirst — ALWAYS true, every load, every link, no bypass', function () {
   assert.strictEqual(typeof RTwelcome.shouldOpenWelcomeFirst, 'function', 'no shouldOpenWelcomeFirst export');
@@ -3050,8 +3050,8 @@ test('welcome-first-1: shouldOpenWelcomeFirst — ALWAYS true, every load, every
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&halfcard=1&job=shapes', null), true, 'a half-card link must still open Welcome first');
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&mood=1&format=warm-nostalgic', null), true, 'a mood link must still open Welcome first');
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&sticker=1&pick=sticker-01', null), true, 'a sticker link must still open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?talkback=1', null), true, 'a talk-back link must still open Welcome first');
-  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&talkback=1', null), true, 'an episode talk-back link must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?talkback=1', null), true, 'a respond link must still open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&talkback=1', null), true, 'an episode respond link must still open Welcome first');
   // Bad values: Welcome first, as before.
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?halfcard=0&job=shapes', null), true, 'halfcard=0 must open Welcome first');
   assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?mood=2&format=warm-nostalgic', null), true, 'mood=2 must open Welcome first');
@@ -3076,11 +3076,11 @@ test('welcome-first-1: shouldOpenWelcomeFirst — ALWAYS true, every load, every
   assert.deepStrictEqual(RTwelcome.parseFirstParams(null), { names: false, specific: false });
 });
 
-test('welcome-first-2: page — one clear Start exploring button, two mascots, Talk back / Share / Return, How-to says Welcome first', function () {
+test('welcome-first-2: page — one clear Start exploring button, two mascots, Respond / Share / Return, How-to says Welcome first', function () {
   assert.strictEqual(RTwelcome.PLAY_LABEL, 'Start exploring — TEST', 'the first button label is not Start exploring — TEST');
   assert.ok(indexSrc.indexOf('id="welcome-play"') !== -1, 'no Start exploring button in the page');
   assert.ok(indexSrc.indexOf(RTwelcome.PLAY_LABEL) !== -1, 'the page does not carry the first button label verbatim — one source only');
-  assert.ok(indexSrc.indexOf('id="welcome-talk"') !== -1, 'no Talk back button on the Welcome screen');
+  assert.ok(indexSrc.indexOf('id="welcome-talk"') !== -1, 'no Respond button on the Welcome screen');
   assert.ok(indexSrc.indexOf('id="welcome-share"') !== -1, 'no Share button on the Welcome screen');
   assert.ok(indexSrc.indexOf('id="welcome-return"') !== -1, 'no Return to chat button on the Welcome screen');
   // The two original mascots greet on the Welcome screen, working
@@ -3105,9 +3105,9 @@ test('welcome-first-2: page — one clear Start exploring button, two mascots, T
   assert.ok(stylesSrc.indexOf('#welcome-play') !== -1, 'no Start exploring button styling');
 });
 
-test('welcome-first-3: wiring — first button goes to play, Talk back / Share / Return reach the existing in-app actions, Welcome opens at once and again after LIFF init and on pageshow', function () {
+test('welcome-first-3: wiring — first button goes to play, Respond / Share / Return reach the existing in-app actions, Welcome opens at once and again after LIFF init and on pageshow', function () {
   assert.ok(welcomeSrc.indexOf("getElementById('welcome-play')") !== -1, 'welcome.js does not wire the Start exploring button');
-  assert.ok(welcomeSrc.indexOf("getElementById('welcome-talk')") !== -1, 'welcome.js does not wire the Welcome Talk back button');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-talk')") !== -1, 'welcome.js does not wire the Welcome Respond button');
   assert.ok(welcomeSrc.indexOf("getElementById('welcome-share')") !== -1, 'welcome.js does not wire the Welcome Share button');
   assert.ok(welcomeSrc.indexOf("getElementById('welcome-return')") !== -1, 'welcome.js does not wire the Welcome Return button');
   // The first button closes Welcome and taps the poster's own play
@@ -3179,7 +3179,7 @@ test('welcome-first-6: Welcome sits above every sheet, and every specific destin
   assert.ok(read('js/halfcard.js').indexOf('parseHalfcardParam') !== -1, 'half-card landing is gone');
   assert.ok(read('js/mood.js').indexOf('parseMoodParam') !== -1, 'mood landing is gone');
   assert.ok(read('js/sticker.js').indexOf('parseStickerParam') !== -1, 'sticker landing is gone');
-  assert.ok(appSrc.indexOf('deepLink.talkback') !== -1, 'talk-back boot opening is gone');
+  assert.ok(appSrc.indexOf('deepLink.talkback') !== -1, 'respond boot opening is gone');
   assert.ok(appSrc.indexOf('openMoment') !== -1, 'moment boot opening is gone');
   // Return / resume NOT removed: the save still remembers the
   // last visit, moment, half-card, mood, and sticker.

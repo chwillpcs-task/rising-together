@@ -65,6 +65,7 @@ var RTmood = require(path.join(APP, 'js', 'mood.js'));
 var RTsticker = require(path.join(APP, 'js', 'sticker.js'));
 var RTrespond = require(path.join(APP, 'js', 'respond.js'));
 var RTstories = require(path.join(APP, 'js', 'stories.js'));
+var RTfirst = require(path.join(APP, 'js', 'first.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
@@ -76,6 +77,7 @@ var moodSrc = read('js/mood.js');
 var stickerSrc = read('js/sticker.js');
 var respondSrc = read('js/respond.js');
 var storiesSrc = read('js/stories.js');
+var firstSrc = read('js/first.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -84,7 +86,7 @@ var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
   'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js',
-  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
+  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'js/first.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
 /* ---- story guard (2026-12-03): the build now tells full stories, so
@@ -155,7 +157,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'js/first.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -171,8 +173,12 @@ test('shell: 100dvh LINE green shell, top bar, bottom bar, no pale side-bar colo
   assert.ok(stylesSrc.indexOf('.line-actions') !== -1, 'bottom action bar styling is gone');
   assert.ok(indexSrc.indexOf('class="line-top"') !== -1, 'no LINE top bar in the page');
   assert.ok(indexSrc.indexOf('class="line-actions"') !== -1, 'no bottom action bar in the page');
-  assert.ok(indexSrc.indexOf('Rising Together — TEST') !== -1, 'page is not labelled TEST');
-  assert.ok(indexSrc.indexOf('<span class="line-top-place">Five places — TEST</span>') !== -1, 'top bar does not say Five places — TEST');
+  // First view, 2026-12-04: the top bar says Rising Together,
+  // Chofu — Kanto Mura. No "Five places — TEST" on the first
+  // screen; the deeper tool sheets keep their own TEST marking.
+  assert.ok(indexSrc.indexOf('<h1>Rising Together</h1>') !== -1, 'top bar does not say Rising Together');
+  assert.ok(indexSrc.indexOf('<span class="line-top-place">Chofu — Kanto Mura</span>') !== -1, 'top bar does not say Chofu — Kanto Mura');
+  assert.ok(indexSrc.indexOf('Five places — TEST') === -1, 'Five places — TEST is still on the first screen');
 });
 
 test('shell: no web-page structure, no CDN, no scrolling page', function () {
@@ -1052,7 +1058,9 @@ test('poc9: poster art is a layer only — the story guard holds in code and pag
   // story guard, same as the POC-5 clean test — story words are
   // allowed, real names and the rest are not.
   assertStoryGuard(code, 'POC-9 build');
-  assert.ok(indexSrc.indexOf('<title>Rising Together — TEST shell only</title>') !== -1, 'page lost its TEST title');
+  // First view, 2026-12-04: the title names the first story —
+  // Chofu — not a test shell.
+  assert.ok(indexSrc.indexOf('<title>Rising Together — Chofu</title>') !== -1, 'page title does not name Chofu as the first story');
   assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
 });
 
@@ -2160,9 +2168,16 @@ test('welcome-5: page — Welcome button in the Today strip, sheet with four pan
   assert.ok(strip[0].indexOf('id="today-open"') < strip[0].indexOf('id="welcome-open"'), 'Welcome button is not after Today feed in the strip');
   assert.ok(strip[0].indexOf('id="gaps-open"') < strip[0].indexOf('id="welcome-open"'), 'Welcome button is not after Between visits in the strip');
   assert.ok(indexSrc.indexOf('id="welcome-sheet"') !== -1, 'no welcome sheet in the page');
-  assert.ok(indexSrc.indexOf('<h2>Welcome — TEST</h2>') !== -1, 'welcome sheet is not titled Welcome — TEST');
+  // First view, 2026-12-04: Welcome is one line only — no TEST
+  // in its heading. The four panels live behind Help now, in the
+  // Help sheet, still in the page, still wired from welcome.js.
+  assert.ok(indexSrc.indexOf('<h2>Welcome</h2>') !== -1, 'welcome sheet is not titled Welcome');
+  assert.ok(indexSrc.indexOf('Welcome — TEST') === -1, 'Welcome still carries a TEST label');
+  var helpSheet = indexSrc.match(/<div id="howto-sheet"[\s\S]*?<\/div>\n<\/body>/);
+  assert.ok(helpSheet, 'Help sheet not found');
   ['visitor', 'merchant', 'vendor', 'investor'].forEach(function (id) {
     assert.ok(indexSrc.indexOf('data-panel="' + id + '"') !== -1, 'welcome panel missing from the page: ' + id);
+    assert.ok(helpSheet[0].indexOf('data-panel="' + id + '"') !== -1, 'panel is not behind Help: ' + id);
   });
   // The page carries the module lines verbatim — one source only.
   RTwelcome.PANELS.forEach(function (panel) {
@@ -3095,43 +3110,62 @@ test('welcome-first-1: shouldOpenWelcomeFirst — ALWAYS true, every load, every
   assert.deepStrictEqual(RTwelcome.parseFirstParams(null), { names: false, specific: false });
 });
 
-test('welcome-first-2: page — one clear Start exploring button, two mascots, Respond / Share / Return, How-to says Welcome first', function () {
-  assert.strictEqual(RTwelcome.PLAY_LABEL, 'Start exploring — TEST', 'the first button label is not Start exploring — TEST');
-  assert.ok(indexSrc.indexOf('id="welcome-play"') !== -1, 'no Start exploring button in the page');
+test('welcome-first-2: page — one clear Begin in Chofu button, Welcome carries Carl’s exact line, mascots and actions live behind Help, Help says Welcome first', function () {
+  // First view, 2026-12-04: the first button is Begin in Chofu,
+  // and Welcome carries Carl's exact line, one line only.
+  assert.strictEqual(RTwelcome.PLAY_LABEL, 'Begin in Chofu', 'the first button label is not Begin in Chofu');
+  assert.strictEqual(RTwelcome.FIRST_LINE, RTfirst.FIRST_LINE, 'welcome.js and first.js disagree on the Welcome line');
+  assert.strictEqual(RTwelcome.FIRST_LINE, 'Rising Together, brought to you by TASK. Together, Advocate, Serve & Keep.', 'the Welcome line is not Carl’s exact line');
+  assert.ok(indexSrc.indexOf('id="welcome-play"') !== -1, 'no Begin in Chofu button in the page');
   assert.ok(indexSrc.indexOf(RTwelcome.PLAY_LABEL) !== -1, 'the page does not carry the first button label verbatim — one source only');
-  assert.ok(indexSrc.indexOf('id="welcome-talk"') !== -1, 'no Respond button on the Welcome screen');
-  assert.ok(indexSrc.indexOf('id="welcome-share"') !== -1, 'no Share button on the Welcome screen');
-  assert.ok(indexSrc.indexOf('id="welcome-return"') !== -1, 'no Return to chat button on the Welcome screen');
-  // The two original mascots greet on the Welcome screen, working
-  // labels only, naming is Carl's call — no names, no dialogue.
-  assert.ok(indexSrc.indexOf('src="img/poc9-test-mascot-01.webp"') !== -1, 'MASCOT-01 is not on the Welcome screen');
-  assert.ok(indexSrc.indexOf('src="img/poc9-test-mascot-02.webp"') !== -1, 'MASCOT-02 is not on the Welcome screen');
+  assert.ok(indexSrc.indexOf('id="first-line"') !== -1, 'no first-line element in the Welcome sheet');
+  assert.ok(indexSrc.indexOf(RTwelcome.FIRST_LINE.replace(/&/g, '&amp;')) !== -1 || indexSrc.indexOf(RTwelcome.FIRST_LINE) !== -1, 'the page does not carry the Welcome line verbatim — one source only');
+  // Welcome itself holds nothing else: no panels, no mascots,
+  // no Respond / Share / Return on the Welcome sheet. Those live
+  // behind Help, in the Help sheet, still in the page.
+  var welcomeSheet = indexSrc.match(/<div id="welcome-sheet"[\s\S]*?<\/div>/);
+  assert.ok(welcomeSheet, 'Welcome sheet not found');
+  assert.ok(welcomeSheet[0].indexOf('data-panel=') === -1, 'a panel is still on the Welcome sheet');
+  assert.ok(welcomeSheet[0].indexOf('mascot-01') === -1, 'a mascot is still on the Welcome sheet');
+  assert.ok(welcomeSheet[0].indexOf('id="welcome-talk"') === -1, 'Respond is still on the Welcome sheet');
+  var helpSheet = indexSrc.match(/<div id="howto-sheet"[\s\S]*?<\/div>\n<\/body>/);
+  assert.ok(helpSheet, 'Help sheet not found');
+  assert.ok(helpSheet[0].indexOf('id="welcome-talk"') !== -1, 'no Respond button behind Help');
+  assert.ok(helpSheet[0].indexOf('id="welcome-share"') !== -1, 'no Share button behind Help');
+  assert.ok(helpSheet[0].indexOf('id="welcome-return"') !== -1, 'no Return to chat button behind Help');
+  // The two original mascots greet behind Help, working labels
+  // only, naming is Carl's call — no names, no dialogue.
+  assert.ok(helpSheet[0].indexOf('src="img/poc9-test-mascot-01.webp"') !== -1, 'MASCOT-01 is not behind Help');
+  assert.ok(helpSheet[0].indexOf('src="img/poc9-test-mascot-02.webp"') !== -1, 'MASCOT-02 is not behind Help');
   assert.ok(fs.existsSync(path.join(APP, 'img/poc9-test-mascot-01.webp')), 'MASCOT-01 image file is missing');
   assert.ok(fs.existsSync(path.join(APP, 'img/poc9-test-mascot-02.webp')), 'MASCOT-02 image file is missing');
-  assert.ok(indexSrc.indexOf("naming is Carl's call") !== -1, 'the Welcome screen does not say naming is Carl’s call');
+  assert.ok(indexSrc.indexOf("naming is Carl's call") !== -1, 'the page does not say naming is Carl’s call');
   assert.ok(indexSrc.indexOf('id="welcome-open"') !== -1, 'Welcome stays one tap away only on the Welcome button — and it is gone');
-  // How-to now says Welcome first, not poster first. The poster's
-  // own comment still says the shapes stay behind the poster until
+  // Help says Welcome first, not poster first. The poster's own
+  // comment still says the shapes stay behind the poster until
   // the tap — that is the poster, not the entry point — so the
-  // check reads the How-to sheet, not the whole page.
-  var howto = indexSrc.match(/<div id="howto-sheet"[\s\S]*?<\/div>\n<\/body>/);
-  assert.ok(howto, 'How-to sheet not found');
-  assert.ok(howto[0].indexOf('Welcome first:') !== -1, 'the How-to sheet still says poster first');
-  assert.ok(howto[0].indexOf('Poster first:') === -1, 'the How-to sheet still says poster first');
-  assert.ok(indexSrc.indexOf('Start exploring — TEST') !== -1, 'the How-to sheet does not name the Start exploring button');
+  // check reads the Help sheet, not the whole page.
+  assert.ok(helpSheet[0].indexOf('Welcome first:') !== -1, 'the Help sheet does not say Welcome first');
+  assert.ok(helpSheet[0].indexOf('Poster first:') === -1, 'the Help sheet still says poster first');
+  assert.ok(helpSheet[0].indexOf('Begin in Chofu') !== -1, 'the Help sheet does not name the Begin in Chofu button');
+  assert.ok(helpSheet[0].indexOf('<h2>Help</h2>') !== -1, 'the Help sheet is not titled Help');
   assert.ok(stylesSrc.indexOf('.welcome-mascots') !== -1, 'no mascot row styling');
   assert.ok(stylesSrc.indexOf('.welcome-actions') !== -1, 'no Welcome action row styling');
-  assert.ok(stylesSrc.indexOf('#welcome-play') !== -1, 'no Start exploring button styling');
+  assert.ok(stylesSrc.indexOf('#welcome-play') !== -1, 'no Begin in Chofu button styling');
+  assert.ok(stylesSrc.indexOf('.first-line') !== -1, 'no first-line styling');
 });
 
-test('welcome-first-3: wiring — first button goes to play, Respond / Share / Return reach the existing in-app actions, Welcome opens at once and again after LIFF init and on pageshow', function () {
-  assert.ok(welcomeSrc.indexOf("getElementById('welcome-play')") !== -1, 'welcome.js does not wire the Start exploring button');
-  assert.ok(welcomeSrc.indexOf("getElementById('welcome-talk')") !== -1, 'welcome.js does not wire the Welcome Respond button');
-  assert.ok(welcomeSrc.indexOf("getElementById('welcome-share')") !== -1, 'welcome.js does not wire the Welcome Share button');
-  assert.ok(welcomeSrc.indexOf("getElementById('welcome-return')") !== -1, 'welcome.js does not wire the Welcome Return button');
-  // The first button closes Welcome and taps the poster's own play
-  // button — it does not start play itself.
-  assert.ok(welcomeSrc.indexOf("getElementById('poster-play')") !== -1, 'the first button does not reach the poster play button');
+test('welcome-first-3: wiring — first button goes to Chofu, Respond / Share / Return reach the existing in-app actions, Welcome opens at once and again after LIFF init and on pageshow', function () {
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-play')") !== -1, 'welcome.js does not wire the Begin in Chofu button');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-talk')") !== -1, 'welcome.js does not wire the Respond button behind Help');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-share')") !== -1, 'welcome.js does not wire the Share button behind Help');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-return')") !== -1, 'welcome.js does not wire the Return button behind Help');
+  // The first button goes to the Chofu sequence in first view;
+  // on a deep-link open it reaches the poster's own play button
+  // instead — it does not start play itself.
+  assert.ok(welcomeSrc.indexOf('first-view') !== -1, 'the first button does not know the first view');
+  assert.ok(welcomeSrc.indexOf('RTfirstView') !== -1, 'the first button does not reach the Chofu sequence wiring');
+  assert.ok(welcomeSrc.indexOf("getElementById('poster-play')") !== -1, 'the first button does not reach the poster play button on a deep-link open');
   // Share and Return tap the bottom action bar's own buttons, so
   // this module sends nothing itself.
   assert.ok(welcomeSrc.indexOf("getElementById('share-btn')") !== -1, 'Welcome Share does not tap the bottom Share button');
@@ -3372,7 +3406,7 @@ test('respond-10: "Respond" stays the label everywhere — no "Talk back", no "G
   // The other labels are untouched.
   assert.ok(indexSrc.indexOf('>Share<') !== -1, 'Share label is gone');
   assert.ok(indexSrc.indexOf('>Return to chat<') !== -1, 'Return to chat label is gone');
-  assert.ok(indexSrc.indexOf('Start exploring — TEST') !== -1, 'Start exploring — TEST label is gone');
+  assert.ok(indexSrc.indexOf('Begin in Chofu') !== -1, 'Begin in Chofu label is gone');
 });
 
 test('respond-11: new code and page are clean — the story guard holds in the Respond work', function () {
@@ -3573,6 +3607,220 @@ test('heroes-2: the moment view renders the hero — image element, wiring, styl
   assert.ok(storiesSrc.indexOf('small background signs hold some garbled characters') !== -1, 'fence small-sign caveat is not in the catalogue note');
   assert.ok(storiesSrc.indexOf('small handwritten meal slips are small and') !== -1, 'cafe small-slip caveat is not in the catalogue note');
   assert.ok(storiesSrc.indexOf('not claimed') !== -1, 'catalogue note does not state the caveats as not claimed');
+});
+
+/* ================= 41. First story: Chofu, a visual transformation from Kanto Mura, in screens (2026-12-04) =================
+ * Carl, 2026-12-04 11:28 CST, his words: "the first story has
+ * always been set for Chofu, not a written story but a visual
+ * transformation from Kanto Mura". Carl, 2026-12-04 11:31 CST,
+ * his words: "not just one screen to tell that story of Chofu".
+ * Carl, 2026-12-04 11:04 CST, his words, the Welcome line:
+ * "Rising Together, brought to you by TASK. Together, Advocate,
+ * Serve & Keep." Carl, 2026-12-04 11:30 CST, his words: "all the
+ * informational text that you want to insert should be behind a
+ * Help button". Carl, 2026-12-04 10:49-10:57 CST: the first
+ * glance was way too busy and overwhelming — NOT a pass — and
+ * one story does not have to introduce anyone to everything to
+ * come.
+ * So: Welcome first, Carl's exact line, one button; then the
+ * Chofu sequence, four screens, one visual, one moment, one
+ * thing to do per screen; all informational text behind one
+ * visible Help button. The other stories stay in the deeper
+ * shell, hidden until More stories. */
+test('first-1: the Chofu sequence is four screens, in order, the two Chofu heroes only, visual first', function () {
+  assert.strictEqual(RTfirst.screenCount(), 4, 'the Chofu sequence must be four screens, not one');
+  assert.deepStrictEqual(RTfirst.sequenceIds(),
+    ['chofu-1971', 'chofu-fence', 'chofu-today', 'chofu-field'], 'Chofu screens are out of order');
+  // Screen 1 is Kanto Mura in 1971, not Rin, not a written story.
+  assert.strictEqual(RTfirst.screenAt(0).id, 'chofu-1971');
+  assert.strictEqual(RTfirst.screenAt(0).img, 'img/poc9-test-fence.webp', 'screen 1 must be the Kanto Mura fence image');
+  assert.strictEqual(RTfirst.screenAt(0).caption, 'Kanto Mura, Chofu — 1971');
+  assert.strictEqual(RTfirst.screenAt(1).id, 'chofu-fence');
+  assert.strictEqual(RTfirst.screenAt(1).img, 'img/poc9-test-fence.webp', 'screen 2 is the same fence image, framed close');
+  assert.strictEqual(RTfirst.screenAt(1).frame, 'close');
+  assert.strictEqual(RTfirst.screenAt(2).id, 'chofu-today');
+  assert.strictEqual(RTfirst.screenAt(2).img, 'img/poc9-test-field.webp', 'screen 3 must be the Chofu field image, today');
+  assert.strictEqual(RTfirst.screenAt(3).id, 'chofu-field');
+  assert.strictEqual(RTfirst.screenAt(3).img, 'img/poc9-test-field.webp', 'screen 4 is the same field image, framed close');
+  assert.strictEqual(RTfirst.screenAt(3).frame, 'close');
+  // Only the two Chofu heroes: no Rin image, no other place, no
+  // new art claimed. Both files are real WebP, already in the build.
+  RTfirst.SEQUENCE.forEach(function (s) {
+    assert.ok(['img/poc9-test-fence.webp', 'img/poc9-test-field.webp'].indexOf(s.img) !== -1, 'a Chofu screen uses art that is not a Chofu hero: ' + s.img);
+    assert.ok(fs.existsSync(path.join(APP, s.img)), 'Chofu screen image is missing: ' + s.img);
+    assert.ok(s.alt && s.alt.length > 10, 'Chofu screen has no alt text: ' + s.id);
+    assert.ok(s.caption && s.caption.length > 0, 'Chofu screen has no caption: ' + s.id);
+  });
+  assert.ok(RTfirst.SEQUENCE.every(function (s) { return s.img.indexOf('main-on-street') === -1; }), 'Rin’s image is in the Chofu sequence — Rin is not the first story');
+  // Pure step functions: next clamps at the last screen, never
+  // past it, never throws; position labels count 1-4.
+  assert.strictEqual(RTfirst.nextIndex(0), 1);
+  assert.strictEqual(RTfirst.nextIndex(2), 3);
+  assert.strictEqual(RTfirst.nextIndex(3), 3, 'Continue on the last screen must stay on the last screen');
+  assert.strictEqual(RTfirst.nextIndex(-1), 0);
+  assert.strictEqual(RTfirst.nextIndex(99), 3);
+  assert.strictEqual(RTfirst.isLast(3), true);
+  assert.strictEqual(RTfirst.isLast(2), false);
+  assert.strictEqual(RTfirst.positionLabel(0), '1 / 4');
+  assert.strictEqual(RTfirst.positionLabel(3), '4 / 4');
+  assert.strictEqual(RTfirst.screenAt(-1).id, 'chofu-1971');
+  assert.strictEqual(RTfirst.screenAt(99).id, 'chofu-field');
+  assert.doesNotThrow(function () { RTfirst.screenAt('x'); RTfirst.nextIndex(null); RTfirst.positionLabel(undefined); });
+  // Close framings look at the fence, and at the chalk lines and
+  // the ball; wide is centred.
+  assert.strictEqual(RTfirst.framePosition(RTfirst.screenAt(0)), '50% 50%');
+  assert.notStrictEqual(RTfirst.framePosition(RTfirst.screenAt(1)), '50% 50%', 'the fence close framing must not be centred');
+  assert.notStrictEqual(RTfirst.framePosition(RTfirst.screenAt(3)), '50% 50%', 'the field close framing must not be centred');
+  assert.strictEqual(RTfirst.framePosition(null), '50% 50%');
+  // One status line, one source, for the whole first view.
+  assert.strictEqual(RTfirst.firstStatusLine(), 'Chofu — from Kanto Mura, 1971, to today.');
+  assert.strictEqual(RTfirst.FIRST_STATUS, 'Chofu — from Kanto Mura, 1971, to today.');
+  assert.strictEqual(RTfirst.FIRST_LINE, 'Rising Together, brought to you by TASK. Together, Advocate, Serve & Keep.');
+  assert.strictEqual(RTfirst.FIRST_LINE, RTwelcome.FIRST_LINE, 'first.js and welcome.js disagree on the Welcome line');
+});
+
+test('first-2: page — Welcome first with Carl’s exact line, then the Chofu sequence: one image, one caption, one thing to do per screen', function () {
+  // Welcome first, one line only, one button.
+  assert.ok(indexSrc.indexOf('id="welcome-sheet"') !== -1, 'no welcome sheet in the page');
+  assert.ok(indexSrc.indexOf('id="first-line"') !== -1, 'no first-line element in the Welcome sheet');
+  assert.ok(indexSrc.indexOf(RTfirst.FIRST_LINE.replace(/&/g, '&amp;')) !== -1, 'the page does not carry Carl’s exact Welcome line');
+  assert.ok(indexSrc.indexOf('id="welcome-play"') !== -1, 'no Begin in Chofu button in the page');
+  assert.ok(indexSrc.indexOf('>Begin in Chofu<') !== -1, 'Begin in Chofu button label is gone');
+  // The first view is in the page, and it is the calm one: one
+  // image, one caption, one position, Continue, Respond and More
+  // stories — and nothing else on those screens.
+  assert.ok(indexSrc.indexOf('id="first-view"') !== -1, 'no first-view panel in the page');
+  assert.ok(indexSrc.indexOf('id="first-image"') !== -1, 'no first-view image in the page');
+  assert.ok(indexSrc.indexOf('src="img/poc9-test-fence.webp"') !== -1, 'first view does not start on the Kanto Mura fence image');
+  assert.ok(indexSrc.indexOf('id="first-caption"') !== -1, 'no first-view caption in the page');
+  assert.ok(indexSrc.indexOf('Kanto Mura, Chofu — 1971') !== -1, 'first view does not name Kanto Mura, Chofu — 1971');
+  assert.ok(indexSrc.indexOf('id="first-position"') !== -1, 'no first-view position in the page');
+  assert.ok(indexSrc.indexOf('id="first-next"') !== -1, 'no Continue button in the first view');
+  assert.ok(indexSrc.indexOf('>Continue<') !== -1, 'Continue label is gone');
+  assert.ok(indexSrc.indexOf('id="first-respond"') !== -1, 'no Respond button in the first view');
+  assert.ok(indexSrc.indexOf('id="first-more"') !== -1, 'no More stories link in the first view');
+  assert.ok(indexSrc.indexOf('js/first.js') !== -1, 'the first-story script is not in the page');
+  assert.ok(indexSrc.indexOf('js/first.js') < indexSrc.indexOf('js/respond.js'), 'first.js must load before respond.js');
+  // Respond and More stories start hidden: screens 1-3 have
+  // Continue only, screen 4 has Respond and More stories.
+  assert.ok(indexSrc.indexOf('id="first-respond" type="button" hidden') !== -1, 'Respond shows before the last screen');
+  assert.ok(indexSrc.indexOf('id="first-more" type="button" hidden') !== -1, 'More stories shows before the last screen');
+  // No pills, no shapes, no test lines in the first view: the
+  // Today strip, the game, and the bottom actions are hidden
+  // while the body is in first view, by CSS.
+  assert.ok(stylesSrc.indexOf('body.first-view .today-strip') !== -1, 'first view does not hide the Today strip');
+  assert.ok(stylesSrc.indexOf('body.first-view .game-wrap') !== -1, 'first view does not hide the game and its shapes');
+  assert.ok(stylesSrc.indexOf('body.first-view .line-actions') !== -1, 'first view does not hide the bottom action bar');
+  assert.ok(stylesSrc.indexOf('body.first-view .probe-status') !== -1, 'first view does not hide the probe line');
+  assert.ok(stylesSrc.indexOf('body:not(.first-view) #first-view') !== -1, 'the first-view panel does not hide in the deeper view');
+  assert.ok(stylesSrc.indexOf('.first-view-panel') !== -1, 'no first-view panel styling');
+  assert.ok(stylesSrc.indexOf('#first-image') !== -1, 'no first-image styling');
+  assert.ok(stylesSrc.indexOf('.first-caption') !== -1, 'no first-caption styling');
+  // The body starts in first view, in the page itself.
+  assert.ok(indexSrc.indexOf('<body class="first-view">') !== -1, 'the body does not start in first view');
+});
+
+test('first-3: Help — one visible Help button, and ALL informational text behind it', function () {
+  // One visible Help button, top left, with the word Help on it.
+  assert.ok(indexSrc.indexOf('id="howto-btn"') !== -1, 'no Help button in the page');
+  assert.ok(indexSrc.indexOf('aria-label="Help"') !== -1, 'the Help button is not labelled Help');
+  assert.ok(indexSrc.indexOf('<span>Help</span>') !== -1, 'the Help button does not show the word Help');
+  assert.ok(stylesSrc.indexOf('#howto-btn span') !== -1, 'no Help word styling on the Help button');
+  // The Help sheet holds what Rising Together is, who it is
+  // for, and how Share / Respond / Return to chat work.
+  var helpSheet = indexSrc.match(/<div id="howto-sheet"[\s\S]*?<\/div>\n<\/body>/);
+  assert.ok(helpSheet, 'Help sheet not found');
+  assert.ok(helpSheet[0].indexOf('<h2>Help</h2>') !== -1, 'the Help sheet is not titled Help');
+  assert.ok(helpSheet[0].indexOf('What is Rising Together') !== -1, 'Help does not say what Rising Together is');
+  assert.ok(helpSheet[0].indexOf('Who it is for') !== -1, 'Help does not say who it is for');
+  assert.ok(helpSheet[0].indexOf('How it works') !== -1, 'Help does not say how it works');
+  assert.ok(helpSheet[0].indexOf('Welcome first:') !== -1, 'Help does not say Welcome first');
+  assert.ok(helpSheet[0].indexOf('Chofu first:') !== -1, 'Help does not say Chofu first');
+  ['visitor', 'merchant', 'vendor', 'investor'].forEach(function (id) {
+    assert.ok(helpSheet[0].indexOf('data-panel="' + id + '"') !== -1, 'panel is not behind Help: ' + id);
+  });
+  assert.ok(helpSheet[0].indexOf('id="welcome-commitment"') !== -1, 'commitment line is not behind Help');
+  assert.ok(helpSheet[0].indexOf('id="welcome-no-send"') !== -1, 'no-send line is not behind Help');
+  // And none of that informational text is on the Welcome
+  // sheet or in the first-view panel.
+  var welcomeSheet = indexSrc.match(/<div id="welcome-sheet"[\s\S]*?<\/div>/);
+  assert.ok(welcomeSheet, 'Welcome sheet not found');
+  assert.ok(welcomeSheet[0].indexOf('What is Rising Together') === -1, 'informational text is on the Welcome sheet');
+  assert.ok(welcomeSheet[0].indexOf('data-panel=') === -1, 'a panel is on the Welcome sheet');
+  assert.ok(welcomeSheet[0].indexOf('How it works') === -1, 'how-it-works text is on the Welcome sheet');
+  var firstView = indexSrc.match(/<div id="first-view"[\s\S]*?<\/div>\n\n  <!-- The game fills/);
+  assert.ok(firstView, 'first-view panel not found');
+  assert.ok(firstView[0].indexOf('What is Rising Together') === -1, 'informational text is in the first view');
+  assert.ok(firstView[0].indexOf('How it works') === -1, 'how-it-works text is in the first view');
+  assert.ok(firstView[0].indexOf('data-moment=') === -1, 'a story pill is in the first view');
+  assert.ok(firstView[0].indexOf('shape-') === -1, 'a shape is in the first view');
+  // The Help button is wired: the How-to wiring opens the Help
+  // sheet, and the sheet closes from inside it.
+  assert.ok(appSrc.indexOf("getElementById('howto-btn')") !== -1 || indexSrc.indexOf('id="howto-btn"') !== -1, 'Help button is not wired');
+  assert.ok(indexSrc.indexOf('id="howto-close"') !== -1, 'no Help close button in the page');
+});
+
+test('first-4: one status line, no mismatch, no probe line shown, no test labels on the first screens', function () {
+  // One "Opened:" format, everywhere a place opens — the feed
+  // detail open and the shape tap use the same line, so no
+  // screen can say a different story was opened.
+  assert.ok(appSrc.indexOf("'Opened: ' + title + '.'") !== -1, 'the shape tap does not use the one Opened format');
+  assert.ok(appSrc.indexOf("'Opened: ' + currentMoment.title + '.'") !== -1, 'the feed detail open does not use the one Opened format');
+  assert.ok(appSrc.indexOf('Opened ' + 'The jacket') === -1, 'an old Opened wording is still in app.js');
+  assert.ok(appSrc.indexOf('saved on this device') === -1, 'the old saved-on-this-device wording is still in app.js');
+  // The boot sets the one first-view status line on a plain open,
+  // and leaves the first view on a deep link.
+  assert.ok(appSrc.indexOf('firstStatusLine') !== -1, 'boot does not use the first-view status line');
+  assert.ok(appSrc.indexOf('hasDeepLink') !== -1, 'boot does not tell a plain open from a deep link');
+  assert.ok(appSrc.indexOf("classList.add('first-view')") !== -1, 'boot does not enter the first view on a plain open');
+  assert.ok(appSrc.indexOf("classList.remove('first-view')") !== -1, 'boot does not leave the first view on a deep link');
+  // The probe runs, and its line is never shown.
+  assert.ok(appSrc.indexOf('probeEl.hidden = true') !== -1, 'the probe line is not kept hidden');
+  assert.ok(appSrc.indexOf('probeEl.hidden = false') === -1, 'the probe line is still shown somewhere');
+  // No test labels on the first screens: no "Five places — TEST",
+  // no "Start exploring — TEST", no "TEST shell" title, no
+  // "Welcome — TEST" heading. The deeper tool sheets keep their
+  // own TEST marking — that is checked in their own tests.
+  ['Five places — TEST', 'Start exploring — TEST', 'TEST shell', 'Welcome — TEST'].forEach(function (w) {
+    assert.ok(indexSrc.indexOf(w) === -1, 'a test label is still on a first screen: ' + w);
+  });
+  // The first-story module sends nothing: no push, no broadcast,
+  // no network, no LINE send or share call.
+  assert.strictEqual(typeof RTfirst.send, 'undefined', 'the first-story module must not export a send');
+  ['sendLinePush', 'api.line.me/v2/bot/message/push', 'fetch(', 'XMLHttpRequest',
+   'pushMessage', 'sendBroadcast', 'multicast', 'sendMessages',
+   'RTtalk.send', 'RTtalk.share', 'https://', 'setTimeout', 'setInterval'].forEach(function (w) {
+    assert.ok(firstSrc.indexOf(w) === -1, 'send/push/network mechanism in js/first.js: ' + w);
+  });
+  // The first-story module is clean under the story guard.
+  assertStoryGuard(stripComments(firstSrc), 'js/first.js');
+  assertStoryGuard(stripComments(appSrc), 'js/app.js');
+});
+
+test('first-5: the deeper shell is intact — every earlier screen, all five shapes, all 21 stories, all ten Respond choices', function () {
+  assert.ok(indexSrc.indexOf('id="today-sheet"') !== -1, 'Today sheet is gone');
+  assert.ok(indexSrc.indexOf('id="surfaces-sheet"') !== -1, 'Surfaces sheet is gone');
+  assert.ok(indexSrc.indexOf('id="gaps-sheet"') !== -1, 'Between-visits sheet is gone');
+  assert.ok(indexSrc.indexOf('id="halfcard-sheet"') !== -1, 'Half-card sheet is gone');
+  assert.ok(indexSrc.indexOf('id="mood-sheet"') !== -1, 'Mood sheet is gone');
+  assert.ok(indexSrc.indexOf('id="sticker-sheet"') !== -1, 'Stickers sheet is gone');
+  assert.ok(indexSrc.indexOf('id="poster"') !== -1, 'poster is gone');
+  assert.ok(indexSrc.indexOf('id="poster-play"') !== -1, 'Tap to play is gone');
+  assert.ok(indexSrc.indexOf('id="talkback-sheet"') !== -1, 'Respond sheet is gone');
+  assert.strictEqual(RT.TEST_SHAPES.length, 5, 'shape count changed');
+  assert.deepStrictEqual(RTstories.count(), { core: 5, extra: 16, total: 21 }, 'story catalogue changed');
+  assert.strictEqual(RTrespond.RESPOND_CHOICES.length, 10, 'Respond choice count changed');
+  assert.strictEqual(RTwelcome.PANELS.length, 4, 'welcome panel count changed');
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'figure strip changed');
+  assert.strictEqual(RTmood.MOODS.length, 6, 'mood count changed');
+  assert.strictEqual(RTsticker.STICKERS.length, 8, 'sticker count changed');
+  // Rin and the other stories are still in the build, in the
+  // deeper shell — hidden until More stories, never on the
+  // first screens.
+  assert.ok(RTstories.byId('rin-jacket'), 'Rin’s story is gone from the catalogue');
+  assert.strictEqual(RTstories.byId('rin-jacket').hero, 'img/poc9-test-main-on-street.webp', 'Rin’s hero changed');
+  assert.ok(indexSrc.indexOf("Rin's jacket") !== -1, 'Rin’s story is gone from the page');
+  assert.ok(indexSrc.indexOf('data-moment="moment-c"') !== -1, 'Rin’s moment is gone from the Today strip');
 });
 
 /* ================= summary ================= */

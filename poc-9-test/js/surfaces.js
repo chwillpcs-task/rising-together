@@ -27,10 +27,10 @@
  *   ticked, email not ticked. The LIVE app 2012800911-7BPP3dHp scope
  *   is still OPEN, claimed neither way. The scope line is read from
  *   RTtalk.scopeNote() in app.js; this file does not restate it.
- * - Step 25 Talk back round trip: build nothing new — the Talk back
+ * - Step 25 Respond round trip: build nothing new — the Respond
  *   sheet already exists. The screen only opens it.
  * - Step 26 Keep Memo trap: the pre-send wording is already in the
- *   Talk back sheet note and in send() success text. KEEP_MEMO_
+ *   Respond sheet note and in send() success text. KEEP_MEMO_
  *   PRESEND below is that exact shipped wording, copied, not
  *   rewritten. No code can detect Keep Memo — design only.
  * - Step 27 Return, come back tomorrow: save/resume already exists
@@ -55,8 +55,8 @@ var STEP27_NOTE = 'The day-two run is the phone run, not this build\u2019s.';
  * (Step 23). localPing() returns this as replyText on a handled ping. */
 var PING_REPLY_TEXT = 'POC test received — this was a platform test, nothing was stored about you beyond the test record below.';
 
-/* The exact pre-send Keep Memo wording shipped in the Talk back
- * sheet note (index.html, Talk back sheet) — copied verbatim, not
+/* The exact pre-send Keep Memo wording shipped in the Respond
+ * sheet note (index.html, Respond sheet) — copied verbatim, not
  * rewritten. The filed Step 26 sentence differs in words from this
  * shipped note; this constant asserts what the build actually says.
  * send() success text in js/liff.js carries the same defence. */

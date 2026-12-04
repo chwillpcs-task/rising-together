@@ -1,18 +1,19 @@
-/* Rising Together POC-9 — anime / modern-gaming TEST shell, 2026-12-03.
- * Built on the POC-5 clean shell (tools only, five generic shapes
- * A–E, GO BACK fixes kept). POC-9 adds ONLY a poster layer:
- * - the alley art as the HTML poster background (see index.html);
- * - the main-on-street art as a background image inside TestScene,
- *   behind the five shapes, under a translucent scrim so the shapes
- *   stay legible and tappable;
- * - a test-figures strip (HTML, in the How-to sheet) listing the
- *   seventeen test figures, unnamed, with skin-tone labels only
- *   (the two mascots carry no tone — mascots are not people).
- * No scene content was added: no place, no person, no name, no
- * locker, no tunnel, no field, no job, no mission, no district.
- * The five generic shapes are unchanged and still tappable; tap
- * hit-testing is coordinate-based (shapeAt), so the poster images
- * cannot block a tap. Proof level: code only, not a LINE pass.
+/* Rising Together — anime / modern-gaming TEST build, 2026-12-03.
+ * Built on the POC-5 clean shell (tools only, GO BACK fixes kept).
+ * This build adds the full story first: five places, one neighbour
+ * each (see js/stories.js) — the fence trade in Chofu 1971, Miki's
+ * lost ball in Chofu today, Rin's jacket and Mrs. Umi's wall on
+ * Dobuita Street in Yokosuka, and the ridge steward in Ishinomaki.
+ * The poster layer stays: the alley art as the HTML poster
+ * background (see index.html), the main-on-street art as a
+ * background image inside TestScene, behind the five places, under
+ * a translucent scrim so the places stay legible and tappable; and
+ * a test-figures strip (HTML, in the How-to sheet) listing the
+ * seventeen test figures, unnamed, with skin-tone labels only
+ * (the two mascots carry no tone — mascots are not people).
+ * The five places are still tappable; tap hit-testing is
+ * coordinate-based (shapeAt), so the poster images cannot block a
+ * tap. Proof level: code only, not a LINE pass.
  *
  * What this file tests, in code:
  * - Phaser 3.80.1 vendored locally boots inside the full-viewport
@@ -24,8 +25,8 @@
  * - Poster first: the shapes sit behind a poster until the visitor
  *   taps. Muted autoplay: no sound starts until that tap. Tap-to-play
  *   sound: one short tone, created only inside the tap handler.
- * - Tap a shape: it highlights, and the shell remembers which shape
- *   was tapped last on this device (localStorage, versioned key).
+ * - Tap a place: it highlights, and the shell remembers which place
+ *   was opened last on this device (localStorage, versioned key).
  * - Return / resume: reopening the test reads the device save and
  *   the deep link, and shows the last shape again. The save is
  *   written on every tap, on poster play, and on leave (pagehide /
@@ -67,16 +68,16 @@
   var saveKey = SAVE_KEY; // switched by setSaveUser when LINE knows the visitor
   var MAX_MESSAGE = 500;
 
-  // The five generic test shapes. Labels are letters, not names.
-  // Coordinates live in a 390-wide test grid by design; the canvas
-  // itself is sized from its container (see gameSizeFor), never 390.
-  // The camera zooms the 390-wide world to fill the viewport width.
+  // The five places. Letters are tap targets only — each place has
+  // a neighbour and a story (see js/stories.js): A the fence trade,
+  // B Miki's lost ball, C Rin's jacket, D Mrs. Umi's wall,
+  // E the ridge in Ishinomaki.
   var WORLD_W = 390;
   var WORLD_H = 640;
   // 2026-12-03 fix, Stage 2 screenshots 12:29 (Carl's phone, LINE):
-  // the bottom shapes D (bar, y 480) and E (ring, y 480, outer
+  // the bottom places D (bar, y 480) and E (ring, y 480, outer
   // radius 52) were cut off at the bottom of the screen, and the
-  // green "TEST — tap a shape (A–E)" label sat on top of the ring.
+  // green "Tap a place" label sat on top of the ring.
   // Root cause: the camera zoomed to fill the WIDTH only, so when
   // the game area was shorter than the 640-tall world (top bar +
   // Today strip + bottom actions leave ~560 px on a 390-wide phone)
@@ -90,21 +91,21 @@
   var SHAPE_BOTTOM = 480 + 44 + 8; // ring E: centre y 480, radius 44, outer ring + 8
   var LABEL_MIN_Y = 560; // SHAPE_BOTTOM + 28 px clearance (label half-height + gap)
   var TEST_SHAPES = [
-    { id: 'shape-a', kind: 'circle', label: 'A', x: 80, y: 140, r: 44, color: 0xffffff },
-    { id: 'shape-b', kind: 'square', label: 'B', x: 240, y: 140, r: 44, color: 0xffffff },
-    { id: 'shape-c', kind: 'triangle', label: 'C', x: 160, y: 300, r: 48, color: 0xffffff },
-    { id: 'shape-d', kind: 'bar', label: 'D', x: 80, y: 480, r: 40, color: 0xffffff },
-    { id: 'shape-e', kind: 'ring', label: 'E', x: 260, y: 480, r: 44, color: 0xffffff }
+    { id: 'shape-a', kind: 'circle', label: 'A', x: 80, y: 140, r: 44, color: 0xffffff, story: 'fence-trade' },
+    { id: 'shape-b', kind: 'square', label: 'B', x: 240, y: 140, r: 44, color: 0xffffff, story: 'miki-lost-ball' },
+    { id: 'shape-c', kind: 'triangle', label: 'C', x: 160, y: 300, r: 48, color: 0xffffff, story: 'rin-jacket' },
+    { id: 'shape-d', kind: 'bar', label: 'D', x: 80, y: 480, r: 40, color: 0xffffff, story: 'umi-wall' },
+    { id: 'shape-e', kind: 'ring', label: 'E', x: 260, y: 480, r: 44, color: 0xffffff, story: 'ishinomaki-ridge' }
   ];
 
-  // POC-9 poster layer (2026-12-03). Two art files only, both from
-  // the POC-9 anime set, used as background/poster layers and nothing
+  // Poster layer (2026-12-03). Two art files only, both from the
+  // POC-9 anime set, used as background/poster layers and nothing
   // else. The alley is the HTML poster background (index.html); the
   // main-on-street art is the TestScene background image, drawn
-  // behind the five shapes under a scrim. Neither image is a scene,
-  // a place, or a person with a name: no story, no labels, no text
-  // is drawn from them. POSTER_SCRIM_ALPHA keeps the white shapes
-  // legible over the art.
+  // behind the five places under a scrim. The art carries the
+  // stories: the street is Rin's street, the field is Miki's field.
+  // No text is drawn from the art. POSTER_SCRIM_ALPHA keeps the
+  // white shapes legible over the art.
   var POSTER_ALLEY = 'img/poc9-test-poster-alley.webp';
   var SCENE_POSTER = 'img/poc9-test-main-on-street.webp';
   var POSTER_SCRIM_ALPHA = 0.35;
@@ -243,18 +244,31 @@
     return Math.max(WORLD_W / imageW, WORLD_H / imageH);
   }
 
-  // One share line per shape, tied to the piece the visitor is on
+  // One share line per place, tied to the story the visitor is on
   // (GO BACK §10: the shared line is the seen piece's line, never a
-  // random interlude picked at tap time).
+  // random interlude picked at tap time). Each line is a full plain
+  // sentence from the story catalogue (js/stories.js).
   var SHARE_LINES = {
-    'shape-a': 'Shape A — a circle.',
-    'shape-b': 'Shape B — a square.',
-    'shape-c': 'Shape C — a triangle.',
-    'shape-d': 'Shape D — a bar.',
-    'shape-e': 'Shape E — a ring.'
+    'shape-a': 'The fence trade — Chofu, 1971. Snow falls on the fence between the base houses and the shopping street, and a baker trades warm nikuman for winter oranges before the last train leaves.',
+    'shape-b': "Miki's lost ball — Chofu today. Miki's ball has rolled away across the open field, and together you trace the faint chalk line of the old field under the new stadium.",
+    'shape-c': "The jacket that fits nobody — Dobuita Street, Yokosuka. Rin the tailor's apprentice has a jacket that fits nobody, and she needs a hand to measure it and fit it.",
+    'shape-d': "Mrs. Umi's wall of promises — Dobuita Street, Yokosuka. Mrs. Umi's café wall holds lunch tabs neither side can read alone, and three matched slips make the café livelier.",
+    'shape-e': 'The ridge that gave its soil — Ishinomaki. The steward walks the high ground above the coast, placing three wayfinding markers so neighbours can meet before any alarm sounds.'
   };
   function shareLineFor(shapeId) {
-    return SHARE_LINES[shapeId] || 'Five painted test shapes in a LINE shell.';
+    return SHARE_LINES[shapeId] || 'Five neighbours, five places — walk them in LINE.';
+  }
+  // One title per place, cross-checked against js/stories.js by the
+  // test suite. Used for the resume line and the place status line.
+  var STORY_TITLES = {
+    'shape-a': 'The fence trade',
+    'shape-b': "Miki's lost ball",
+    'shape-c': 'The jacket that fits nobody',
+    'shape-d': "Mrs. Umi's wall of promises",
+    'shape-e': 'The ridge that gave its soil'
+  };
+  function placeTitleFor(shapeId) {
+    return STORY_TITLES[shapeId] || null;
   }
 
   // Size the game from the #game container. Falls back to the window,
@@ -499,12 +513,12 @@
     if (parsed.sound === 'on') { out.sound = 'on'; }
     if (parsed.owner === 'line-user' || parsed.owner === 'device-shared') { out.owner = parsed.owner; }
     if (typeof parsed.lastMoment === 'string') { out.lastMoment = parsed.lastMoment; }
-    /* Last half-card run, as one string 'shapes:<result>:<date>'
+    /* Last half-card run, as one string 'places:<result>:<date>'
      * (Spinoff Agenda item 1, return/resume). A plain string keeps
      * this file free of the record's field names; the half-card
      * module builds and reads the string. Bad values become null. */
     if (typeof parsed.lastHalfcard === 'string' &&
-        /^shapes:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(parsed.lastHalfcard)) {
+        /^places:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(parsed.lastHalfcard)) {
       out.lastHalfcard = parsed.lastHalfcard;
     }
     /* Last mood run, as one string 'mood:<mood id>:<result>:<date>'
@@ -593,14 +607,14 @@
     return s.lastMoment;
   }
   // Remember the last half-card run on this device (Spinoff Agenda
-  // item 1, return/resume): one string 'shapes:<result>:<date>',
+  // item 1, return/resume): one string 'places:<result>:<date>',
   // result 'done', 'timed-out', or 'left'. The string is stored in
   // the same unified save, so it survives the engine's own writes;
   // a bad value clears it to null. Never throws.
   function setLastHalfcard(record) {
     var s = getCurrentSave();
     if (typeof record === 'string' &&
-        /^shapes:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(record)) {
+        /^places:(done|timed-out|left):\d{4}-\d{2}-\d{2}$/.test(record)) {
       s.lastHalfcard = record;
     } else {
       s.lastHalfcard = null;
@@ -722,10 +736,11 @@
   // One honest line for a returning visitor, or null on a first visit.
   function resumeLine(save) {
     if (!save || !save.lastShape) { return null; }
-    return 'Welcome back — last time you tapped shape ' +
-      save.lastShape.replace('shape-', '').toUpperCase() + '.';
+    var title = placeTitleFor(save.lastShape);
+    if (!title) { return null; }
+    return 'Welcome back — last place you opened: ' + title + '.';
   }
-  // Current hotspot for Share (GO BACK §5): the last tapped shape
+  // Current hotspot for Share (GO BACK §5): the last opened place
   // when it is deep-linkable, else the deep-link hotspot the visitor
   // arrived on, else ''. A share from the start of the test in the
   // old build returned '' and landed on the start of the test; here the
@@ -734,7 +749,8 @@
   function setArrivalHotspot(hs) { arrivalHotspot = hs || ''; }
   function getCurrentHotspot() {
     var s = getCurrentSave();
-    if (s.lastShape === 'shape-a' || s.lastShape === 'shape-b' || s.lastShape === 'shape-c') {
+    if (s.lastShape === 'shape-a' || s.lastShape === 'shape-b' || s.lastShape === 'shape-c' ||
+        s.lastShape === 'shape-d' || s.lastShape === 'shape-e') {
       return s.lastShape;
     }
     return arrivalHotspot;
@@ -834,7 +850,7 @@
     function TestScene() { Phaser.Scene.call(this, { key: 'TestScene' }); }
     TestScene.prototype = Object.create(Phaser.Scene.prototype);
     TestScene.prototype.constructor = TestScene;
-    // POC-9 poster layer: load the main-on-street art, then draw it
+    // Poster layer: load the main-on-street art, then draw it
     // as the scene background (cover scale, centre of the world),
     // with a translucent scrim over it so the five white shapes stay
     // legible. The shapes are drawn AFTER the poster, and taps are
@@ -857,7 +873,7 @@
       activeGraphics = g;
       redrawShapes();
       var label = this.add.text(195, labelYFor(this.scale.height, zoomFor(this.scale.width)),
-        'TEST — tap a shape (A–E)', {
+        'Tap a place — five neighbours are waiting.', {
           fontSize: '16px', color: '#ffffff', backgroundColor: '#06C755'
         }).setOrigin(0.5, 0.5);
       label.setScrollFactor(0);
@@ -967,6 +983,7 @@
     clampMessage: clampMessage,
     clampShareText: clampShareText,
     shareLineFor: shareLineFor,
+    placeTitleFor: placeTitleFor,
     shapeAt: shapeAt,
     posterFirst: posterFirst,
     tapToPlay: tapToPlay,

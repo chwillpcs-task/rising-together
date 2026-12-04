@@ -990,7 +990,11 @@ test('poc9: every image file is a real WebP (RIFF/WEBP header), non-empty, no ze
     'img/poc9-test-figure-mst07-mixed.webp',
     'img/poc9-test-figure-mst08.webp',
     'img/poc9-test-figure-mst09.webp',
-    'img/poc9-test-figure-mst10.webp'];
+    'img/poc9-test-figure-mst10.webp',
+    'img/poc9-test-fence.webp',
+    'img/poc9-test-field.webp',
+    'img/poc9-test-cafe-wall.webp',
+    'img/poc9-test-ridge.webp'];
   files.forEach(function (p) {
     var buf = fs.readFileSync(path.join(APP, p));
     assert.ok(buf.length > 100000, p + ' is implausibly small: ' + buf.length);
@@ -3413,19 +3417,23 @@ test('stories-1: catalogue counts — 5 core, 16 extra, 21 total, validates clea
   var ids = RTstories.all().map(function (s) { return s.id; });
   assert.strictEqual(new Set(ids).size, 21, 'story ids are not distinct');
   // Core stories each sit on one of the five places. Hero art is
-  // honest: only Rin's jacket has art (the shell poster and Flex
-  // hero); the other four core heroes are null — that art was never
-  // made, and no filename is invented for it. A hero, when present,
-  // must name a file that exists.
+  // honest: all five core stories now have art (2026-12-04); the
+  // extra stories stay null — no art was made for them, and no
+  // filename is invented for it. No core hero is null, and every
+  // hero names a file that exists.
+  assert.strictEqual(RTstories.byId('fence-trade').hero, 'img/poc9-test-fence.webp', 'fence trade hero is not the fence art');
+  assert.strictEqual(RTstories.byId('miki-lost-ball').hero, 'img/poc9-test-field.webp', 'Miki hero is not the field art');
   assert.strictEqual(RTstories.byId('rin-jacket').hero, 'img/poc9-test-main-on-street.webp', 'Rin\'s jacket hero is not the shell poster art');
-  ['fence-trade', 'miki-lost-ball', 'umi-wall', 'ishinomaki-ridge'].forEach(function (id) {
-    assert.strictEqual(RTstories.byId(id).hero, null, 'core story claims art that was never made: ' + id);
-  });
+  assert.strictEqual(RTstories.byId('umi-wall').hero, 'img/poc9-test-cafe-wall.webp', 'Mrs. Umi hero is not the cafe wall art');
+  assert.strictEqual(RTstories.byId('ishinomaki-ridge').hero, 'img/poc9-test-ridge.webp', 'ridge hero is not the ridge art');
   RTstories.core().forEach(function (s) {
     assert.ok(s.shape && s.shape.indexOf('shape-') === 0, 'core story has no place: ' + s.id);
-    if (s.hero) {
-      assert.ok(fs.existsSync(path.join(APP, s.hero)), 'core story art file is missing: ' + s.hero);
-    }
+    assert.ok(s.hero, 'core story has no hero art: ' + s.id);
+    assert.ok(s.hero.indexOf('img/') === 0, 'core story hero is not an img/ file: ' + s.id);
+    assert.ok(fs.existsSync(path.join(APP, s.hero)), 'core story art file is missing: ' + s.hero);
+  });
+  RTstories.extra().forEach(function (s) {
+    assert.strictEqual(s.hero, null, 'extra story claims art that was never made: ' + s.id);
   });
   RTstories.extra().forEach(function (s) {
     assert.ok(!s.shape, 'extra story claims a place on the map: ' + s.id);
@@ -3457,8 +3465,19 @@ test('stories-2: catalogue agrees with the engine, the feed, and the sheets — 
   RTsticker.stickersByKind('place').forEach(function (st) {
     assert.ok(st.label.indexOf(RTstories.shapeTitle(st.place)) === 0, 'place sticker does not name its story: ' + st.id);
   });
-  assert.strictEqual(RTstories.heroFor('shape-a'), null, 'catalogue hero for the fence trade is not null — that art was never made');
+  assert.strictEqual(RTstories.heroFor('shape-a'), 'img/poc9-test-fence.webp', 'catalogue hero for the fence trade is not the fence art');
+  assert.strictEqual(RTstories.heroFor('shape-b'), 'img/poc9-test-field.webp', 'catalogue hero for Miki is not the field art');
   assert.strictEqual(RTstories.heroFor('shape-c'), RT.SCENE_POSTER, 'catalogue hero for Rin\'s jacket is not the shell poster art');
+  assert.strictEqual(RTstories.heroFor('shape-d'), 'img/poc9-test-cafe-wall.webp', 'catalogue hero for Mrs. Umi is not the cafe wall art');
+  assert.strictEqual(RTstories.heroFor('shape-e'), 'img/poc9-test-ridge.webp', 'catalogue hero for the ridge is not the ridge art');
+  assert.strictEqual(RTstories.heroFor('shape-z'), null, 'catalogue hero for an unknown place is not null');
+  // The hero alt names the story place, title first.
+  assert.strictEqual(RTstories.heroAltFor('shape-a'), 'The fence trade — Kanto Mura, Chofu — 1971', 'fence hero alt does not name the story place');
+  assert.strictEqual(RTstories.heroAltFor('shape-b'), "Miki's lost ball — Chofu today", 'Miki hero alt does not name the story place');
+  assert.strictEqual(RTstories.heroAltFor('shape-c'), "The jacket that fits nobody — Dobuita Street, Yokosuka", 'Rin hero alt does not name the story place');
+  assert.strictEqual(RTstories.heroAltFor('shape-d'), "Mrs. Umi's wall of promises — Dobuita Street café, Yokosuka", 'Mrs. Umi hero alt does not name the story place');
+  assert.strictEqual(RTstories.heroAltFor('shape-e'), 'The ridge that gave its soil — Ishinomaki', 'ridge hero alt does not name the story place');
+  assert.strictEqual(RTstories.heroAltFor('shape-z'), null, 'hero alt for an unknown place is not null');
 });
 
 test('stories-3: page carries the catalogue — all 21 titles, the 16 extra in the Today story library, script order, story guard', function () {
@@ -3498,6 +3517,62 @@ test('stories-4: TASK logo — the approved logo as PNG in the header and on Wel
   assert.ok(indexSrc.indexOf('id="howto-btn"') !== -1, 'how-it-works button is gone');
   assert.ok(stylesSrc.indexOf('.welcome-logo') !== -1, 'no welcome-logo styling');
   assert.ok(stylesSrc.indexOf('#howto-btn img') !== -1, 'no header logo image styling');
+});
+
+/* ================= 40. Core story heroes — four new, moment view renders them (2026-12-04) =================
+ * The four core heroes made 2026-12-04 are wired in: fence trade,
+ * Miki's lost ball, Mrs. Umi's wall, the ridge. All five core
+ * heroes now exist as img/ files; the moment view shows the hero
+ * at the top of its moment with an alt naming the story place, and
+ * shows nothing when the hero is null. */
+test('heroes-1: the four new hero files are real WebP at their measured sha256', function () {
+  var expected = {
+    'img/poc9-test-fence.webp': 'c37529e596d2f830c3ae945f336b952a3460ede2125404faf36fa073c9119432',
+    'img/poc9-test-field.webp': '97bafa59c8743fe2be259a2957e9d4e4b7faa79fbcc498c41dae9ef19ffecb88',
+    'img/poc9-test-cafe-wall.webp': '265b7eadde824426a4074d7657c231db36f1eb239811d63172ec396c0fff91c7',
+    'img/poc9-test-ridge.webp': 'e1a072fb13fcd42abd78a1720ba7912f13d6e311d327c21cb2af238bfa8c1b8e'
+  };
+  Object.keys(expected).forEach(function (p) {
+    var buf = fs.readFileSync(path.join(APP, p));
+    assert.ok(buf.length > 100000, p + ' is implausibly small: ' + buf.length);
+    assert.strictEqual(buf.slice(0, 4).toString(), 'RIFF', p + ' is not a RIFF file');
+    assert.strictEqual(buf.slice(8, 12).toString(), 'WEBP', p + ' is not a WebP file');
+    assert.strictEqual(crypto.createHash('sha256').update(buf).digest('hex'), expected[p], p + ' sha256 mismatch — the file was regenerated or replaced');
+  });
+  // Every core hero, old and new, is a real file under img/.
+  RTstories.core().forEach(function (s) {
+    assert.ok(s.hero, 'core story has no hero art: ' + s.id);
+    assert.ok(fs.existsSync(path.join(APP, s.hero)), 'core story art file is missing: ' + s.hero);
+  });
+});
+
+test('heroes-2: the moment view renders the hero — image element, wiring, style, null fallback', function () {
+  // The detail view carries the hero image at the top of the
+  // moment, before the title, hidden until a moment opens.
+  var detail = indexSrc.match(/<div id="today-detail"[\s\S]*?<\/div>/);
+  assert.ok(detail, 'moment detail view not found in the page');
+  assert.ok(detail[0].indexOf('<img id="today-detail-hero"') !== -1, 'moment detail has no hero image element');
+  assert.ok(detail[0].indexOf('id="today-detail-hero"') < detail[0].indexOf('id="today-detail-title"'), 'hero image is not at the top of the moment, before the title');
+  assert.ok(indexSrc.indexOf('<img id="today-detail-hero" src="" alt="" hidden>') !== -1, 'hero image does not start empty and hidden');
+  // The shell wiring sets the hero from the catalogue when a
+  // moment opens, with the place-naming alt, and hides it with no
+  // src when the story has no hero — never a broken image.
+  assert.ok(appSrc.indexOf("document.getElementById('today-detail-hero')") !== -1, 'moment hero element is not read in app.js');
+  assert.ok(appSrc.indexOf('window.RTstories.heroFor(opened.deepLink.hotspot)') !== -1, 'moment hero is not set from the catalogue hero');
+  assert.ok(appSrc.indexOf('window.RTstories.heroAltFor(opened.deepLink.hotspot)') !== -1, 'moment hero alt is not set from the catalogue');
+  assert.ok(appSrc.indexOf('detailHero.hidden = false') !== -1, 'moment hero is never shown');
+  assert.ok(appSrc.indexOf("detailHero.removeAttribute('src')") !== -1, 'moment hero keeps a src when the story has no hero');
+  assert.ok(appSrc.indexOf('detailHero.hidden = true') !== -1, 'moment hero is never hidden for a story with no hero');
+  // The hero is styled full width, and the hidden rule survives
+  // the display rule.
+  assert.ok(stylesSrc.indexOf('#today-detail-hero') !== -1, 'no moment hero styling');
+  assert.ok(stylesSrc.indexOf('#today-detail-hero[hidden]') !== -1, 'no hidden rule for the moment hero');
+  // The header note states the small-sign caveats honestly: the
+  // fence's small background signs and the café's small meal slips
+  // are not claimed correct.
+  assert.ok(storiesSrc.indexOf('small background signs hold some garbled characters') !== -1, 'fence small-sign caveat is not in the catalogue note');
+  assert.ok(storiesSrc.indexOf('small handwritten meal slips are small and') !== -1, 'cafe small-slip caveat is not in the catalogue note');
+  assert.ok(storiesSrc.indexOf('not claimed') !== -1, 'catalogue note does not state the caveats as not claimed');
 });
 
 /* ================= summary ================= */

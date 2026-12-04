@@ -7,7 +7,7 @@
  * playful-chat, plus two more. The 50-episode list is a catalogue
  * of spinoff leads, not a build list.
  *
- * Spinoff (agenda item 2): play the same generic test moment in
+ * Spinoff (agenda item 2): play the same story moment in
  * different moods and formats — scroll, a timed run, a diorama
  * grid, a chat, a two-player handoff, a quiet run. Dynamic, not
  * push. The visitor picks a mood; the same moment renders in
@@ -25,9 +25,11 @@
  *   palette, Shenmue warmth. No new art, no new colour: the
  *   15-figure strip, mascots MASCOT-01 / MASCOT-02, and the
  *   Shenmue warmth palette only.
- * - The same generic test moment in every mood: tap shapes A to
- *   E in order. The mood changes how it is shown, how long it
- *   runs, and what the HUD says — never what the moment is.
+ * - The same story moment in every mood: visit the five places
+ *   in order — the fence trade, Miki's lost ball, Rin's jacket,
+ *   Mrs. Umi's wall, and the ridge. The mood changes how it is
+ *   shown, how long it runs, and what the HUD says — never what
+ *   the moment is.
  * - Format, timing, and HUD, per mood:
  *   warm-nostalgic — scroll — 60 seconds — a slow vertical list
  *   arcade-excitement — timed — 20 seconds — a fast row, big timer
@@ -60,11 +62,21 @@
 var NO_SEND_NOTE = 'Nothing is sent from this sheet — no push, no broadcast, no notification, no message. The preview above is a preview only, NOT sent.';
 var NOT_SENT_LABEL = 'NOT sent in this build — preview only.';
 
-/* The one generic test moment, in every mood: tap the five test
- * shapes in order. STEPS are the existing shapes A-E, by letter
- * only. No place, no person, no scene, no story, no names. */
+/* The one story moment, in every mood: visit the five places in
+ * order. STEPS are the five places, by letter only; STEP_PLACES
+ * names each place with its story title. */
 var STEPS = ['A', 'B', 'C', 'D', 'E'];
-var MOMENT_TITLE = 'Test moment — tap shapes A to E in order';
+var STEP_PLACES = {
+  'A': 'The fence trade',
+  'B': "Miki's lost ball",
+  'C': 'The jacket that fits nobody',
+  'D': "Mrs. Umi's wall of promises",
+  'E': 'The ridge that gave its soil'
+};
+function stepTitle(letter) {
+  return STEP_PLACES[letter] || null;
+}
+var MOMENT_TITLE = 'Five places — visit them in order';
 
 /* The six moods. Each one names its formatType, its timing in
  * seconds (0 means no timer — the quiet mood), its HUD line, and
@@ -75,15 +87,15 @@ var MOMENT_TITLE = 'Test moment — tap shapes A to E in order';
 var MOODS = [
   { id: 'warm-nostalgic', label: 'Warm-nostalgic', formatType: 'scroll',
     seconds: 60, layout: 'mood-scroll', accent: '#8A6B4F',
-    hud: 'Take your time — scroll through the shapes, one by one.',
-    blurb: 'Slow, warm, one shape at a time down the list.' },
+    hud: 'Take your time — scroll through the places, one by one.',
+    blurb: 'Slow, warm, one place at a time down the list.' },
   { id: 'arcade-excitement', label: 'Arcade-excitement', formatType: 'timed',
     seconds: 20, layout: 'mood-timed', accent: '#FFB85C',
     hud: 'Fast — 20 seconds, tap in order, watch the clock.',
     blurb: 'Quick and bright, the clock front and centre.' },
   { id: 'exploratory-diorama', label: 'Exploratory-diorama', formatType: 'diorama',
     seconds: 45, layout: 'mood-diorama', accent: '#3A4A5E',
-    hud: 'Look over the grid — tap each shape where it sits.',
+    hud: 'Look over the grid — tap each place where it sits.',
     blurb: 'A small grid to look over before each tap.' },
   { id: 'playful-chat', label: 'Playful-chat', formatType: 'chat',
     seconds: 45, layout: 'mood-chat', accent: '#8A9A7B',
@@ -91,12 +103,12 @@ var MOODS = [
     blurb: 'The taps read as replies in a chat.' },
   { id: 'steady-handoff', label: 'Steady-handoff', formatType: 'handoff',
     seconds: 60, layout: 'mood-handoff', accent: '#6B3A2A',
-    hud: 'Two taps each — the last shape needs a partner tap.',
-    blurb: 'Shapes A to D are yours; Shape E needs a partner tap.' },
+    hud: 'Two taps each — the last place needs a partner tap.',
+    blurb: 'Places A to D are yours; the ridge needs a partner tap.' },
   { id: 'quiet-focus', label: 'Quiet-focus', formatType: 'quiet',
     seconds: 0, layout: 'mood-quiet', accent: '#E8A85C',
-    hud: 'Quiet — no timer, one shape at a time.',
-    blurb: 'No clock at all, one shape shown at a time.' }
+    hud: 'Quiet — no timer, one place at a time.',
+    blurb: 'No clock at all, one place shown at a time.' }
 ];
 var DEFAULT_MOOD = 'warm-nostalgic';
 
@@ -154,18 +166,18 @@ function remainingSec(startedMs, nowMs, seconds) {
   return (left < 0) ? 0 : left;
 }
 
-/* The next shape letter the moment expects, or null when all five
- * are tapped. taps is the list of letters tapped so far, in order. */
+/* The next place letter the moment expects, or null when all five
+ * are visited. taps is the list of letters tapped so far, in order. */
 function nextExpected(taps) {
   var list = Array.isArray(taps) ? taps : [];
   if (list.length >= STEPS.length) { return null; }
   return STEPS[list.length];
 }
 
-/* One tap on a shape letter, in a mood. Returns
+/* One tap on a place letter, in a mood. Returns
  * { ok, taps, done, reason }. Wrong order and repeats are refused
  * — the taps list is unchanged and the reason says why. In the
- * handoff mood, Shape E needs a partner tap first: without it the
+ * handoff mood, the ridge (E) needs a partner tap first: without it the
  * tap is refused with reason 'needs-partner', so the moment
  * cannot finish solo. Never throws. */
 function tapStep(taps, letter, moodId, partnerTapped) {
@@ -205,9 +217,11 @@ function progressLine(taps, moodId) {
   var list = Array.isArray(taps) ? taps : [];
   var m = moodFor(moodId) || moodFor(DEFAULT_MOOD);
   if (!list.length) {
-    return m.label + ' — tapped: none yet — ' + STEPS.join(', ') + ' in order.';
+    return m.label + ' — visited: none yet — the fence trade first, then the other four places, in order.';
   }
-  return m.label + ' — tapped: ' + list.join(', ') + ' — next: ' + (nextExpected(list) || 'done') + '.';
+  var titles = list.map(function (l) { return stepTitle(l); });
+  var next = nextExpected(list);
+  return m.label + ' — visited: ' + titles.join(', ') + ' — next: ' + (next ? stepTitle(next) : 'done') + '.';
 }
 function timerLine(secondsLeft, moodId) {
   var m = moodFor(moodId) || moodFor(DEFAULT_MOOD);
@@ -216,8 +230,8 @@ function timerLine(secondsLeft, moodId) {
 }
 function startHint(moodId) {
   var m = moodFor(moodId) || moodFor(DEFAULT_MOOD);
-  if (m.seconds <= 0) { return 'Tap Shape A to start — no timer in this mood.'; }
-  return 'Tap Shape A to start the ' + m.seconds + '-second timer.';
+  if (m.seconds <= 0) { return 'Tap the fence trade to start — no timer in this mood.'; }
+  return 'Tap the fence trade to start the ' + m.seconds + '-second timer.';
 }
 
 /* The deep link for a mood: the test LIFF URL with
@@ -294,15 +308,15 @@ function resumeMoodLine(lastMood) {
 function resultBody(result, moodId) {
   var m = moodFor(moodId) || moodFor(DEFAULT_MOOD);
   if (result === 'done') {
-    return 'Done in ' + m.label + ' — shapes A to E tapped in order.';
+    return 'Done in ' + m.label + ' — all five places visited, in order.';
   }
   if (result === 'timed-out') {
-    return 'Time ran out in ' + m.label + ' — the moment did not finish. Try again, or pick another mood.';
+    return 'Time ran out in ' + m.label + ' — the five places were not all visited. Try again, or pick another mood.';
   }
   if (result === 'left') {
-    return 'Left unfinished in ' + m.label + ' — the sheet was closed before the moment was done.';
+    return 'Left unfinished in ' + m.label + ' — the sheet was closed before all five places were visited.';
   }
-  return 'Test moment — shapes A to E, in order, in ' + m.label + '.';
+  return 'Visit the five places, in order, in ' + m.label + '.';
 }
 
 /* One action lock across the sheet's Share and Return buttons
@@ -410,8 +424,8 @@ function wireMood(doc) {
       partnerLine.hidden = !isHandoff;
       if (isHandoff) {
         partnerLine.textContent = partnerTapped
-          ? 'Partner tapped — Shape E is open now.'
-          : 'Shape E needs a partner tap — tap the partner button first.';
+          ? 'Partner tapped — the ridge is open now.'
+          : 'The ridge needs a partner tap — tap the partner button first.';
       }
     }
   }
@@ -519,11 +533,11 @@ function wireMood(doc) {
       if (!out.ok) {
         if (progressEl) {
           if (out.reason === 'wrong-order') {
-            progressEl.textContent = 'Tap in order — next is Shape ' + (nextExpected(taps) || '') + '.';
+            progressEl.textContent = 'Tap in order — next is ' + (stepTitle(nextExpected(taps)) || '') + '.';
           } else if (out.reason === 'needs-partner') {
-            progressEl.textContent = 'Shape E needs a partner tap first — tap the partner button, then Shape E.';
+            progressEl.textContent = 'The ridge needs a partner tap first — tap the partner button, then the ridge.';
           } else {
-            progressEl.textContent = 'That shape is already tapped — next is Shape ' + (nextExpected(taps) || '') + '.';
+            progressEl.textContent = 'That place is already visited — next is ' + (stepTitle(nextExpected(taps)) || '') + '.';
           }
         }
         return;
@@ -605,6 +619,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
 var api = {
   STEPS: STEPS,
+  STEP_PLACES: STEP_PLACES,
+  stepTitle: stepTitle,
   MOMENT_TITLE: MOMENT_TITLE,
   MOODS: MOODS,
   DEFAULT_MOOD: DEFAULT_MOOD,

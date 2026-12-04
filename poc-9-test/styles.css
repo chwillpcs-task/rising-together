@@ -422,6 +422,17 @@ body {
 .welcome-panel h3 { margin: 0 0 6px; font-size: 16px; color: #111; }
 .welcome-panel p { margin: 0 0 10px; font-size: 14px; color: #111; }
 .welcome-next { display: block; width: 100%; padding: 12px; font: inherit; font-size: 16px; color: #fff; background: #06C755; border: 0; border-radius: 20px; cursor: pointer; }
+/* Welcome first (Carl, 2026-12-03 18:17 CST): the two original
+ * mascots greet on the Welcome screen, and the one clear first
+ * button sits above the four panels, with Talk back / Share /
+ * Return to chat below it. No new colour — LINE green for the
+ * first button, grey for the three plain actions, as elsewhere
+ * in this shell. Shenmue warmth, the one decided palette. */
+.welcome-mascots { display: flex; gap: 10px; margin-bottom: 8px; }
+.welcome-mascots img { width: 72px; height: 72px; border-radius: 12px; }
+#welcome-play { margin-bottom: 10px; }
+.welcome-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+.welcome-actions button { flex: 1; padding: 10px 6px; font: inherit; font-size: 14px; color: #111; background: #e5e7eb; border: 0; border-radius: 20px; cursor: pointer; }
 /* Half-card screen (Spinoff Agenda item 1, 2026-12-03): a
  * half-height sheet over chat, in two sizes — Tall about 75%,
  * Compact about 50%. No new colour — LINE green for the actions,

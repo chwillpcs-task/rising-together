@@ -315,7 +315,7 @@
     return Math.max(Math.round((h - 30) / z), LABEL_MIN_Y);
   }
 
-  // Talk-back guard: text only, at most 500 characters.
+  // Respond guard: text only, at most 500 characters.
   function clampMessage(text) {
     var t = (typeof text === 'string') ? text.trim() : '';
     if (t.length <= MAX_MESSAGE) { return { text: t, truncated: false }; }

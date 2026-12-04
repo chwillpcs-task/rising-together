@@ -67,17 +67,39 @@
  * First card (Carl, 2026-12-03 18:17 CST, his words): "How about
  * the first card or window as a welcome instead of going directly
  * into 'play'" — the Welcome screen is the first card on load, not
- * the poster. It opens first unless a specific deep link names a
- * moment, a half-card, a mood, a sticker, or talk-back; then that
- * destination opens and Welcome stays one tap away on the Welcome
- * button in the Today strip. A plain link, a shape link, and a clean
- * load all open Welcome first. The decision waits for LIFF init, so
- * a specific link carried in liff.state is seen too, and the page
- * query wins wholly over liff.state, never a merge — the same
- * one-source rule as the other deep links. The two original mascots
- * greet on the Welcome screen, working labels only, naming is
- * Carl's call, no names, no dialogue. One clear button, "Start
- * exploring — TEST", goes into Playing / shapes.
+ * the poster. One clear button, "Start exploring — TEST", goes into
+ * Playing / shapes.
+ *
+ * First card, unconditional (Carl, 2026-12-03 18:48 CST, his words:
+ * "I don't see any welcome first" — Welcome showed once, at 6:41 PM,
+ * then did not show on a later open). The cause, found in the code:
+ * the 18:17 build opened Welcome first UNLESS a specific deep link
+ * named a moment, a half-card, a mood, a sticker, or talk-back —
+ * then that destination opened and Welcome stayed one tap away.
+ * Worse, the destination sheets (half-card, mood, sticker) open
+ * synchronously on DOMContentLoaded while Welcome waited for LIFF
+ * init, and every sheet shares z-index 50, so a destination sheet
+ * later in the page painted OVER Welcome: on a specific-link open
+ * the visitor saw the destination first and never saw Welcome at
+ * all. A plain open showed Welcome; a specific-link open did not.
+ * The fix, agent-selected, Carl's words as the spec: Welcome is
+ * ALWAYS first, on every load, every open, every return, no
+ * exceptions, no specific-link bypass, no resume bypass. A specific
+ * link still goes to its destination AFTER Welcome is closed or
+ * Start exploring is tapped — Welcome first, destination second,
+ * never destination first. The destinations are NOT removed and
+ * return/resume is NOT removed; Welcome is put in front of them.
+ * How: Welcome opens at once on DOMContentLoaded (it no longer
+ * waits for LIFF init), opens again after LIFF init in case
+ * anything hid it, opens again on pageshow so a cached or resumed
+ * return shows it too, and sits above every other sheet
+ * (z-index 60 in styles.css) so a destination sheet that opens at
+ * boot waits underneath it and is revealed when Welcome closes.
+ * parseFirstParams still parses a specific link — it now only names
+ * the destination that opens second; it no longer gates Welcome.
+ * shouldOpenWelcomeFirst always returns true. The two original
+ * mascots greet on the Welcome screen, working labels only, naming
+ * is Carl's call, no names, no dialogue.
  *
  * Node: require('./welcome.js'). Browser: window.RTwelcome.
  * Self-initialising on DOMContentLoaded; it does not touch app.js.
@@ -131,13 +153,16 @@ var NEXT_TARGETS = ['play', 'shell', 'today', 'talk'];
  * verbatim — one source only, this constant. */
 var PLAY_LABEL = 'Start exploring — TEST';
 
-/* First-card decision (pure, Node-testable). A specific deep link
- * names a moment, a half-card, a mood, a sticker, or talk-back —
- * then Welcome does NOT open first; that destination opens and
- * Welcome stays one tap away. Everything else — a plain link, a
- * shape link, a clean load — opens Welcome first. One source only:
- * the page query wins wholly when it names any recognised param,
- * else liff.state wins wholly; never a merge. Never throws. */
+/* First-card decision (pure, Node-testable). UNCONDITIONAL since
+ * 2026-12-03 18:48 (Carl: "I don't see any welcome first"): Welcome
+ * is ALWAYS first, on every load, every open, every return — a clean
+ * load, a plain link, a shape link, AND a specific link naming a
+ * moment, a half-card, a mood, a sticker, or talk-back, in the page
+ * query or in liff.state. The specific destination still opens —
+ * AFTER Welcome is closed or Start exploring is tapped — never
+ * instead of Welcome. parseFirstParams still parses the link, so
+ * the destination that opens second stays named; it no longer gates
+ * Welcome. Never throws. */
 function parseFirstParams(q) {
   var out = { names: false, specific: false };
   if (!q || typeof q !== 'string') { return out; }
@@ -161,9 +186,13 @@ function parseFirstParams(q) {
 }
 
 function shouldOpenWelcomeFirst(search, liffState) {
-  var fromSearch = parseFirstParams(search);
-  var chosen = fromSearch.names ? fromSearch : parseFirstParams(liffState);
-  return !chosen.specific;
+  /* Unconditional: the arguments are kept so every earlier caller
+   * still works, but no link — specific or not, page query or
+   * liff.state — ever skips Welcome. Welcome first, destination
+   * second, every time. */
+  void search;
+  void liffState;
+  return true;
 }
 
 function panelById(id) {
@@ -244,13 +273,18 @@ function wireWelcome(doc) {
       if (barReturn) { barReturn.click(); }
     });
   }
-  /* First card: Welcome opens first on load, unless a specific
-   * deep link names a moment, a half-card, a mood, a sticker, or
-   * talk-back. The decision waits for LIFF init, so a specific link
-   * carried in liff.state is seen too — the page query wins wholly
-   * over liff.state, never a merge. If LIFF is not there at all,
-   * the page query alone decides. A failure here opens nothing:
-   * Welcome stays one tap away on the Welcome button. */
+  /* First card, unconditional: Welcome opens first on load, on
+   * every open, on every return — no link, no resume, no LIFF
+   * timing ever skips it. It opens AT ONCE here, on
+   * DOMContentLoaded, instead of waiting for LIFF init (the wait
+   * let the destination sheets, which open synchronously, paint
+   * over it); it opens AGAIN after LIFF init, in case anything hid
+   * it meanwhile; and it opens AGAIN on pageshow, so a cached or
+   * resumed return shows it too. A specific destination that
+   * opened at boot waits underneath Welcome (z-index 60) and is
+   * revealed when Welcome closes — Welcome first, destination
+   * second, never destination first. A failure here still leaves
+   * Welcome one tap away on the Welcome button. */
   function openFirst() {
     try {
       var stateStr = (typeof window !== 'undefined' && window.RTtalk && window.RTtalk.getStateString)
@@ -259,10 +293,14 @@ function wireWelcome(doc) {
       if (shouldOpenWelcomeFirst(search, stateStr)) { sheet.hidden = false; }
     } catch (e) { /* Welcome stays one tap away on the Welcome button. */ }
   }
+  sheet.hidden = false;
   if (typeof window !== 'undefined' && window.RTtalk && window.RTtalk.init) {
     try { window.RTtalk.init().then(openFirst); } catch (e) { openFirst(); }
   } else {
     openFirst();
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pageshow', function () { sheet.hidden = false; });
   }
   return true;
 }

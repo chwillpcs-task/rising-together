@@ -1,8 +1,9 @@
 /* Rising Together POC-5 — feed (Today) inside the shell, 2026-11-29.
  * GO BACK fix §10: POC-1's openMoment() returned a placeholder and
  * never a scene. Here a moment OPENS: it returns a deep link into
- * this shell (episode 1 + a deep-linkable shape), and the shell jumps
- * to that shape. Generic moments only — no place, no person, no scene.
+ * this shell (episode 1 + a deep-linkable place), and the shell jumps
+ * to that place. Five story moments — one neighbour per place, from
+ * the story catalogue (js/stories.js), cross-checked by the tests.
  *
  * Return engine, stated plainly: the feed is a DAILY pull (a new
  * moment becomes available by date), while a broadcast push is capped
@@ -24,12 +25,16 @@ var UNIFIED_KEY = 'rising-together:v2';
 var LEGACY_FOLLOWS_KEY = 'poc1-discovery-voom:follows';
 var BROADCAST_CAP = 'one broadcast per calendar month, never two in the same week';
 
-/* Generic moments: three test shapes, one per day-gate date. Dates
- * are ISO dates; a moment is available on or after its date. */
+/* Story moments: five places, one per day-gate date. Dates are
+ * ISO dates; a moment is available on or after its date. Titles
+ * and places match js/stories.js — the test suite cross-checks
+ * every title against the catalogue. */
 var MOMENTS = [
-  { id: 'moment-a', shape: 'shape-a', title: 'Shape A — a circle', date: '2026-11-29' },
-  { id: 'moment-b', shape: 'shape-b', title: 'Shape B — a square', date: '2026-11-30' },
-  { id: 'moment-c', shape: 'shape-c', title: 'Shape C — a triangle', date: '2026-12-01' }
+  { id: 'moment-a', shape: 'shape-a', story: 'fence-trade', title: 'The fence trade', place: 'Kanto Mura, Chofu — 1971', date: '2026-11-29' },
+  { id: 'moment-b', shape: 'shape-b', story: 'miki-lost-ball', title: "Miki's lost ball", place: 'Chofu today', date: '2026-11-30' },
+  { id: 'moment-c', shape: 'shape-c', story: 'rin-jacket', title: 'The jacket that fits nobody', place: 'Dobuita Street, Yokosuka', date: '2026-12-01' },
+  { id: 'moment-d', shape: 'shape-d', story: 'umi-wall', title: "Mrs. Umi's wall of promises", place: 'Dobuita Street café, Yokosuka', date: '2026-12-02' },
+  { id: 'moment-e', shape: 'shape-e', story: 'ishinomaki-ridge', title: 'The ridge that gave its soil', place: 'Ishinomaki', date: '2026-12-03' }
 ];
 
 function todayISO(d) {
@@ -83,7 +88,7 @@ function openMoment(moments, id, today) {
     id: found.id,
     title: found.title,
     deepLink: { episode: 1, hotspot: found.shape, talkback: false },
-    note: 'Opens shape ' + found.shape.replace('shape-', '').toUpperCase() + ' in this shell.'
+    note: 'Opens ' + found.title + ' in this shell.'
   };
 }
 
@@ -139,7 +144,7 @@ function momentForId(id) {
 function resumeMomentLine(momentId) {
   var m = momentForId(momentId);
   if (!m) { return null; }
-  return 'Welcome back — last moment opened: TEST ' + m.title + '.';
+  return 'Welcome back — last moment opened: ' + m.title + '.';
 }
 
 // Read a ?moment= deep link from ONE source only: the page query

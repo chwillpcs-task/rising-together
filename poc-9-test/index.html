@@ -21,6 +21,7 @@
 <script defer src="js/halfcard.js"></script>
 <script defer src="js/mood.js"></script>
 <script defer src="js/sticker.js"></script>
+<script defer src="js/stories.js"></script>
 <script defer src="js/respond.js"></script>
 <script defer src="js/app.js"></script>
 </head>
@@ -30,9 +31,9 @@
        for a live surface or a design example. -->
   <div class="line-top">
     <div class="line-top-row">
-      <button id="howto-btn" type="button" aria-label="How it works">?</button>
+      <button id="howto-btn" type="button" aria-label="How it works"><img src="img/task-logo.png" alt="TASK logo — how it works"></button>
       <h1>Rising Together — TEST</h1>
-      <span class="line-top-place">Shell only</span>
+      <span class="line-top-place">Five places — TEST</span>
     </div>
     <p id="profile-greeting" class="greeting" role="status"></p>
     <p id="friend-state" class="friend-state" role="status"></p>
@@ -40,12 +41,14 @@
   </div>
 
   <!-- Today feed inside the shell (GO BACK §10): a moment opens the
-       shape it names — never a placeholder. -->
+       place it names — never a placeholder. -->
   <div class="today-strip">
     <span class="today-label">Today</span>
-    <button type="button" data-moment="moment-a">Shape A</button>
-    <button type="button" data-moment="moment-b">Shape B</button>
-    <button type="button" data-moment="moment-c">Shape C</button>
+    <button type="button" data-moment="moment-a">The fence trade</button>
+    <button type="button" data-moment="moment-b">Miki's lost ball</button>
+    <button type="button" data-moment="moment-c">Rin's jacket</button>
+    <button type="button" data-moment="moment-d">Mrs. Umi's wall</button>
+    <button type="button" data-moment="moment-e">The ridge</button>
     <button id="today-open" type="button">Today feed</button>
     <button id="surfaces-open" type="button">Surfaces</button>
     <button id="gaps-open" type="button">Between visits</button>
@@ -60,12 +63,12 @@
   <div class="game-wrap">
     <div id="game"></div>
     <p id="game-status" class="game-status" role="status">Loading test shell…</p>
-    <!-- Poster first: the test shapes are behind this poster until the
+    <!-- Poster first: the five places are behind this poster until the
          visitor taps. No autoplay: nothing sounds until that tap. -->
     <div id="poster" class="poster">
-      <p class="poster-title">TEST — shell only</p>
-      <p class="poster-text">Painted test shapes only, over anime TEST art. No place, no person, no scene, no story. Tap to play. Sound starts only on your tap, and stays muted until then.</p>
-      <button id="poster-play" type="button">Tap to play</button>
+      <p class="poster-title">Five neighbours, five places</p>
+      <p class="poster-text">A snowy fence in Chofu in 1971, a lost ball in Chofu today, a tailor's shop and a café on Dobuita Street in Yokosuka, and the high ground in Ishinomaki — five neighbours, one in each place, over anime TEST art. Tap to explore. Sound starts only on your tap, and stays muted until then.</p>
+      <button id="poster-play" type="button">Tap to explore</button>
     </div>
   </div>
 
@@ -83,12 +86,15 @@
   <video id="probe-video" muted playsinline preload="auto" src="vendor/silent-1s.mp4" width="16" height="16" hidden></video>
 </div>
 
-<!-- Respond sheet: five choices first, then the same composer.
+<!-- Respond sheet: ten choices first, then the same composer.
      Hidden until a Respond button opens it. Each choice opens the
      same composer — up to 500 characters, tick the box, tap Send.
      Nothing is sent silently, and nothing is sent from outside LINE.
      Meet choices are test choices only: no real friend is matched,
-     no real meet up or event is booked, no real invite is sent. -->
+     no real meet up or event is booked, no real invite is sent.
+     The five "More" choices are the elevated adds, already told to
+     Carl: Your Voice, Your Place, Shared Walk, Host a Gathering,
+     Respond back — test choices only, no outside step. -->
 <div id="talkback-sheet" class="sheet" hidden>
   <h2>Respond to the team</h2>
   <p id="talk-state" class="status" role="status">Checking whether LINE is available…</p>
@@ -107,12 +113,20 @@
       <button type="button" data-respond-choice="friends"><strong>New Friends</strong><span>Meet new friends here — say hello to people who like the same places and stories. This is a test choice only — no real friend is matched, and no message goes to anyone but the team.</span></button>
       <button type="button" data-respond-choice="invite"><strong>Invite</strong><span>Invite someone here — networking, a meet up, or an event. Tell the team what you have in mind. This is a test choice only — no real meet up or event is booked, and no real invite is sent.</span></button>
     </div>
+    <h3>More — your voice, your place, your walk</h3>
+    <div class="respond-choice-list">
+      <button type="button" data-respond-choice="voice"><strong>Your Voice</strong><span>Say it in your own words here — the team answers back, and your Tell becomes a conversation.</span></button>
+      <button type="button" data-respond-choice="place"><strong>Your Place</strong><span>Pin a place in your town here — that place becomes a story other people can visit, in LINE. This is a test choice only — no real place is pinned outside this test app.</span></button>
+      <button type="button" data-respond-choice="walk"><strong>Shared Walk</strong><span>Meet to walk a place together here — in real life, with the story as your guide. This is a test choice only — no real walk is arranged, and no one is matched.</span></button>
+      <button type="button" data-respond-choice="host"><strong>Host a Gathering</strong><span>Host a gathering here — in your town, in your place. The app helps you invite, helps people find it, and helps them respond. This is a test choice only — no real gathering is booked, and no real invite is sent.</span></button>
+      <button type="button" data-respond-choice="respondback"><strong>Respond back</strong><span>Ask the team to respond back here — when you Tell, Ask, or Show Your Town, the team responds back to you, in LINE, so you know you were heard, and the story continues.</span></button>
+    </div>
     <p class="sheet-note">No real meet up, event, or networking is booked here, no real friend is matched, and no real invite is sent — these are test choices only, in this test app.</p>
   </div>
   <div id="talk-composer" hidden>
     <p id="talk-choice-label" class="status" role="status"></p>
     <label for="talk-text">Your message (up to 500 characters):</label>
-    <textarea id="talk-text" rows="4" maxlength="500" placeholder="What did the test shell do on your phone?"></textarea>
+    <textarea id="talk-text" rows="4" maxlength="500" placeholder="Say it in your own words."></textarea>
     <p id="talk-count" class="count">0 / 500 characters</p>
     <label class="optin">
       <input type="checkbox" id="talk-optin">
@@ -127,37 +141,53 @@
 
 <!-- Today screen (Stage 3, filed steps 17–19): the feed as a
      screen inside the shell. Chat-bubble cards, newest first,
-     TEST moments only — the same generic shapes A–E logic, no
-     place, no person, no scene, no story. A moment opens the shape
-     it names in this shell. Follows stay on this device only. -->
+     story moments only — five places, one neighbour each, from
+     the story catalogue. A moment opens the place it names in
+     this shell. Follows stay on this device only. -->
 <div id="today-sheet" class="sheet" hidden>
   <h2>Today — TEST</h2>
   <p class="line-explainer">A feed inside the app, not a tab in LINE</p>
-  <p class="sheet-note">TEST moments only — three test shapes, newest first. No place, no person, no scene, no story. Tap a moment to open its shape in this shell.</p>
+  <p class="sheet-note">Story moments only — five places, newest first. One neighbour per place, from the story catalogue. Tap a moment to open its place in this shell.</p>
   <p id="today-resume" class="status" role="status"></p>
   <p id="today-status" class="status" role="status"></p>
   <div id="today-list">
+    <div class="moment-card" data-card="moment-e">
+      <p class="moment-test">TEST</p>
+      <h3>The ridge that gave its soil</h3>
+      <p class="moment-date">Test date 2026-12-03 — Ishinomaki</p>
+      <p class="moment-note">The steward walks the high ground above the coast, placing three wayfinding markers so neighbours can meet before any alarm sounds. Opens the ridge in this shell.</p>
+      <button type="button" data-feed-moment="moment-e">Open</button>
+      <button type="button" data-follow="moment-e">Follow</button>
+    </div>
+    <div class="moment-card" data-card="moment-d">
+      <p class="moment-test">TEST</p>
+      <h3>Mrs. Umi's wall of promises</h3>
+      <p class="moment-date">Test date 2026-12-02 — Dobuita Street café, Yokosuka</p>
+      <p class="moment-note">Mrs. Umi's café wall holds lunch tabs neither side can read alone, and three matched slips make the café livelier. Opens Mrs. Umi's wall in this shell.</p>
+      <button type="button" data-feed-moment="moment-d">Open</button>
+      <button type="button" data-follow="moment-d">Follow</button>
+    </div>
     <div class="moment-card" data-card="moment-c">
       <p class="moment-test">TEST</p>
-      <h3>Shape C — a triangle</h3>
-      <p class="moment-date">Test date 2026-12-01</p>
-      <p class="moment-note">Opens shape C in this shell.</p>
+      <h3>The jacket that fits nobody</h3>
+      <p class="moment-date">Test date 2026-12-01 — Dobuita Street, Yokosuka</p>
+      <p class="moment-note">Rin the tailor's apprentice has a jacket that fits nobody, and she needs a hand to measure it and fit it. Opens Rin's jacket in this shell.</p>
       <button type="button" data-feed-moment="moment-c">Open</button>
       <button type="button" data-follow="moment-c">Follow</button>
     </div>
     <div class="moment-card" data-card="moment-b">
       <p class="moment-test">TEST</p>
-      <h3>Shape B — a square</h3>
-      <p class="moment-date">Test date 2026-11-30</p>
-      <p class="moment-note">Opens shape B in this shell.</p>
+      <h3>Miki's lost ball</h3>
+      <p class="moment-date">Test date 2026-11-30 — Chofu today</p>
+      <p class="moment-note">Miki's ball has rolled away across the open field, and together you trace the faint chalk line of the old field under the new stadium. Opens Miki's lost ball in this shell.</p>
       <button type="button" data-feed-moment="moment-b">Open</button>
       <button type="button" data-follow="moment-b">Follow</button>
     </div>
     <div class="moment-card" data-card="moment-a">
       <p class="moment-test">TEST</p>
-      <h3>Shape A — a circle</h3>
-      <p class="moment-date">Test date 2026-11-29</p>
-      <p class="moment-note">Opens shape A in this shell.</p>
+      <h3>The fence trade</h3>
+      <p class="moment-date">Test date 2026-11-29 — Kanto Mura, Chofu, 1971</p>
+      <p class="moment-note">Snow falls on the fence between the base houses and the shopping street, and a baker trades warm nikuman for winter oranges. Opens the fence trade in this shell.</p>
       <button type="button" data-feed-moment="moment-a">Open</button>
       <button type="button" data-follow="moment-a">Follow</button>
     </div>
@@ -166,13 +196,33 @@
     <p class="moment-test">TEST</p>
     <h3 id="today-detail-title"></h3>
     <p id="today-detail-text" class="sheet-note"></p>
-    <p class="sheet-note">No scene is built behind this moment — it opens its shape in this shell, and nothing else.</p>
+    <p class="sheet-note">This moment opens its place in this shell — the story lives there, and nothing else.</p>
     <button id="today-detail-open" type="button">Open in shell</button>
     <button id="today-detail-share" type="button">Share this moment</button>
     <button id="today-detail-talk" type="button">Respond about this moment</button>
     <button id="today-detail-back" type="button">Back to the feed</button>
     <p id="today-detail-status" class="status" role="status"></p>
   </div>
+  <h3>More stories from the same streets</h3>
+  <p class="sheet-note">Sixteen more test stories from the same streets — fictional, present tense, one neighbour each. They are the wider library; the five moments above are the ones that open in the shell today.</p>
+  <ul id="story-library" class="story-library">
+    <li><strong>Haru's three painted cats</strong> — Dobuita Street, Yokosuka. Small marks that help strangers find their way.</li>
+    <li><strong>Three spirits on a winter night</strong> — Tokyo. Looking back, looking around, and looking ahead, all on one walk.</li>
+    <li><strong>Christmas morning, together</strong> — Tokyo. Choosing connection over waiting, while there is still time.</li>
+    <li><strong>Winter 2030 — light three lanterns</strong> — an imagined winter, 2030. What a street feels like when neighbours are taken for granted — and what it takes to keep the lights on.</li>
+    <li><strong>They played like never before</strong> — an arena in the United States. A legend passed from friend to friend, and the number is left to your imagination.</li>
+    <li><strong>The silicon bridge</strong> — Dallas to Kumamoto. Two shores building one thing, each bringing what the other does not have.</li>
+    <li><strong>The unseen lifeline</strong> — a staging hub, before the storm. Quiet preparation, and how neighbours save hours before the first alarm.</li>
+    <li><strong>Welcome to Oahu</strong> — Oahu, Hawaii. Hosting, not visiting — the welcome runs both ways across the Pacific.</li>
+    <li><strong>The cherry blossom walk</strong> — Washington, D.C. A gift of trees that outlasted every storm, and a conversation that outlasts a tour.</li>
+    <li><strong>A first week in Plano</strong> — Plano, Texas. The first week in a new town, and the neighbours who make it shorter.</li>
+    <li><strong>Paint the wooden horse</strong> — Hachinohe. An old craft that only stays alive when new hands pick it up.</li>
+    <li><strong>The festival lane</strong> — a festival lane in Japan. Breaking the ice the easy way — dress up, walk together, and laugh.</li>
+    <li><strong>The bayfront walk to June 19</strong> — Maihama. Freedom, family, and neighbours meeting on open ground, with no one in charge but the guests themselves.</li>
+    <li><strong>Route 16, Fussa</strong> — Fussa, Route 16. The street where two everyday lives already overlap.</li>
+    <li><strong>Five shops before closing</strong> — Obihiro. A small sweet race, and the farms that make it possible.</li>
+    <li><strong>The flightline watch</strong> — Tachikawa. What remains when a base closes — gardens, neighbours, and a shared sky.</li>
+  </ul>
   <button id="today-close" class="sheet-close" type="button">Close</button>
 </div>
 
@@ -180,8 +230,8 @@
      Rich Menu PREVIEWS plus a local webhook test, inside the shell.
      Preview only — nothing here is sent, set, or deployed. No
      Simulator render was run, no card was sent, no menu was created
-     or set, no webhook was deployed. Generic test only: no place,
-     no person, no scene, no story. -->
+     or set, no webhook was deployed. Story card only: Rin's jacket
+     on Dobuita Street — the same story as the Flex JSON. -->
 <div id="surfaces-sheet" class="sheet" hidden>
   <h2>Surfaces — TEST</h2>
   <p class="line-explainer">Flex card and Rich Menu previews, plus a local webhook test. Nothing here is sent, set, or deployed.</p>
@@ -189,16 +239,16 @@
   <h3>Step 20 — Flex card (preview only)</h3>
   <p id="surfaces-flex-status" class="status" role="status">Preview only — this card has NOT been sent. Simulator render NOT run (desktop, held).</p>
   <div id="surfaces-flex-preview" class="flex-preview">
-    <div class="flex-hero">
-      <p class="flex-hero-title">Platform test</p>
-      <p class="flex-hero-sub">A placeholder card — format only.</p>
+    <div class="flex-hero flex-hero-img">
+      <img src="img/poc9-test-main-on-street.webp" alt="Rin's street on Dobuita Street, Yokosuka, at golden hour">
     </div>
     <div class="flex-body">
-      <p>This card tests the Flex Message format with the tools themselves. It names no place, no person, and no scene.</p>
-      <p>Draft only. Never send this card to a visitor. Delete it before any real card is built.</p>
+      <p>誰にも合わないジャケット、一緒に見に行こう — Come see the jacket that fits nobody.</p>
+      <p>夕暮れのドブ板通り — 仕立て見習いのリンが、あなたの助けを待っています。 Rin the tailor's apprentice is waiting on Dobuita Street in Yokosuka, and the jacket that fits nobody has waited long enough.</p>
+      <p>Test card only — this card has NOT been sent. The real send needs Step 20 to pass and Carl's separate go.</p>
     </div>
     <div class="flex-footer">
-      <button id="surfaces-flex-open" type="button">Open the test app</button>
+      <button id="surfaces-flex-open" type="button">Walk Here</button>
       <button id="surfaces-flex-talk" type="button">Respond</button>
       <button id="surfaces-flex-ping" type="button">Send a test ping</button>
       <p class="flex-not-sent">NOT sent in this build — preview only.</p>
@@ -211,9 +261,9 @@
   <h3>Step 22 — Rich Menu (preview only)</h3>
   <p id="surfaces-rich-status" class="status" role="status">Menu NOT created, NOT set — preview of the image only. Current TASK chat menu unchanged.</p>
   <div class="rich-preview">
-    <img src="rich-menu-poc5-test.png" alt="Rich Menu preview — three test tiles (menu not set)">
-    <button id="surfaces-rich-a" class="rich-tile" type="button" style="left: 0; width: 33.33%;">Test shape A</button>
-    <button id="surfaces-rich-b" class="rich-tile" type="button" style="left: 33.33%; width: 33.33%;">Test shape B</button>
+    <img src="rich-menu-poc5-test.png" alt="Rich Menu preview — the fence trade, Miki's lost ball, and Respond (menu not set)">
+    <button id="surfaces-rich-a" class="rich-tile" type="button" style="left: 0; width: 33.33%;">The fence trade</button>
+    <button id="surfaces-rich-b" class="rich-tile" type="button" style="left: 33.33%; width: 33.33%;">Miki's lost ball</button>
     <button id="surfaces-rich-talk" class="rich-tile" type="button" style="left: 66.66%; width: 33.34%;">Respond</button>
   </div>
   <p class="sheet-note">Tapping a tile opens that deep link in this shell only — nothing is sent, and the TASK chat menu is unchanged.</p>
@@ -247,7 +297,7 @@
      the last visit, what is next, and one gentle next step. Pull only:
      it shows only when the visitor returns and opens it. Nothing is
      sent from this screen — no push, no broadcast, no notification.
-     Generic test only: no place, no person, no scene, no story. -->
+     Story moments only: five places, one neighbour each. -->
 <div id="gaps-sheet" class="sheet" hidden>
   <h2>Between visits — TEST</h2>
   <p class="line-explainer">What changed since your last visit, what is next, and one gentle next step.</p>
@@ -267,13 +317,15 @@
      what this test is, who it is for, and what comes next — in
      plain words. First card on load (Carl, 2026-12-03 18:17 CST):
      the Welcome screen opens first, not the poster — one clear
-     "Start exploring — TEST" button goes into Playing / shapes.
-     Four panels: visitor, shop or merchant, vendor,
-     investor or sponsor. Generic test only: no real names, no real
+     "Start exploring — TEST" button goes into Exploring / the five
+     places. Four panels: visitor, shop or merchant, vendor,
+     investor or sponsor. The TASK logo at the top identifies this
+     test. Generic test only: no real names, no real
      shops, no amounts, no claims. Nothing is sent from this
      screen — every next step stays inside this test app. -->
 <div id="welcome-sheet" class="sheet" hidden>
   <h2>Welcome — TEST</h2>
+  <img class="welcome-logo" src="img/task-logo.png" alt="TASK logo — this test is identified by the TASK logo">
   <p class="line-explainer">What this test is, who it is for, and what comes next — in plain words.</p>
   <div class="welcome-mascots">
     <img src="img/poc9-test-mascot-01.webp" alt="Original test mascot — MASCOT-01, no name">
@@ -288,8 +340,8 @@
   </div>
   <div class="welcome-panel" data-panel="visitor">
     <h3>For a visitor</h3>
-    <p>This is a test of a small app inside LINE. You tap shapes, look at test moments, and tell us what you think.</p>
-    <button type="button" class="welcome-next" data-welcome-next="play">Tap to play</button>
+    <p>This is a test of a small app inside LINE. You visit five places — a snowy fence in Chofu in 1971, a lost ball in Chofu today, a tailor’s shop and a café on Dobuita Street in Yokosuka, and the high ground in Ishinomaki — meet one neighbour in each place, and tell us what you think.</p>
+    <button type="button" class="welcome-next" data-welcome-next="play">Tap to explore</button>
   </div>
   <div class="welcome-panel" data-panel="merchant">
     <h3>For a shop or merchant</h3>
@@ -313,14 +365,14 @@
 
 <!-- Half-card screen (Spinoff Agenda item 1, 2026-12-03): a
      half-height sheet over chat, in two sizes — Tall about 75%,
-     Compact about 50% — with a 45-second tap-in-order run inside
-     and a preview card after it. Tools only, generic test only:
-     no place, no person, no scene, no story. The sheet sizes are
+     Compact about 50% — with a 45-second visit-the-places run
+     inside and a preview card after it. Tools only, story run
+     only: visit the five places in order. The sheet sizes are
      a preview: in this test shell there is no real LINE chat above
      the sheet, and the sheet says so. The preview card is NOT sent. -->
 <div id="halfcard-sheet" class="sheet halfcard-tall" hidden>
   <h2>Half-card — TEST</h2>
-  <p class="line-explainer">A half-height sheet over chat, in two sizes. Tap shapes in order inside 45 seconds, then see the preview card.</p>
+  <p class="line-explainer">A half-height sheet over chat, in two sizes. Visit the five places in order inside 45 seconds, then see the preview card.</p>
   <p class="sheet-note">Preview of the sheet sizes — in this test shell there is no real LINE chat above the sheet. In LINE the chat stays visible above it; here there is no chat above it, and this does not claim there is.</p>
   <p id="halfcard-resume" class="status" role="status"></p>
   <h3>Sheet size</h3>
@@ -332,11 +384,11 @@
   <p id="halfcard-timer" class="status" role="status"></p>
   <p id="halfcard-progress" class="status" role="status"></p>
   <div class="halfcard-steps">
-    <button type="button" data-halfcard-step="A">Shape A</button>
-    <button type="button" data-halfcard-step="B">Shape B</button>
-    <button type="button" data-halfcard-step="C">Shape C</button>
-    <button type="button" data-halfcard-step="D">Shape D</button>
-    <button type="button" data-halfcard-step="E">Shape E</button>
+    <button type="button" data-halfcard-step="A">A — The fence trade</button>
+    <button type="button" data-halfcard-step="B">B — Miki's lost ball</button>
+    <button type="button" data-halfcard-step="C">C — Rin's jacket</button>
+    <button type="button" data-halfcard-step="D">D — Mrs. Umi's wall</button>
+    <button type="button" data-halfcard-step="E">E — The ridge</button>
   </div>
   <div id="halfcard-done" hidden>
     <h3>What happened</h3>
@@ -349,23 +401,23 @@
     <p id="halfcard-action-status" class="status" role="status"></p>
   </div>
   <div id="halfcard-timeout" hidden>
-    <p class="status" role="status">Time ran out — the 45 seconds ended before Shape E. Try again.</p>
+    <p class="status" role="status">Time ran out — the 45 seconds ended before the ridge. Try again.</p>
     <button id="halfcard-restart" type="button">Try again</button>
   </div>
   <button id="halfcard-close" class="sheet-close" type="button">Close</button>
 </div>
 
 <!-- Mood / format engine screen (Spinoff Agenda item 2,
-     2026-12-03): one test moment in six moods, each with its own
-     format, timing, and HUD. Tools only, generic test only: no
-     place, no person, no scene, no story. The same five shapes
-     A to E in every mood — the mood changes how the moment is
-     shown, how long it runs, and what the HUD says, never what
-     the moment is. No new art, no new colour: Shenmue warmth
-     only. Nothing is sent from this sheet. -->
+     2026-12-03): one story moment in six moods, each with its own
+     format, timing, and HUD. Tools only, story moment only: five
+     places, one neighbour each. The same five places in every
+     mood — the mood changes how the moment is shown, how long it
+     runs, and what the HUD says, never what the moment is. No new
+     art, no new colour: Shenmue warmth only. Nothing is sent from
+     this sheet. -->
 <div id="mood-sheet" class="sheet" data-mood="warm-nostalgic" hidden>
   <h2>Mood — TEST</h2>
-  <p class="line-explainer">One test moment, six moods. Pick a mood — the same moment renders in that mood and format.</p>
+  <p class="line-explainer">One story moment, six moods. Pick a mood — the same five places render in that mood and format.</p>
   <p class="sheet-note">Preview only — in this test shell there is no real LINE chat above the sheet. The 15-figure strip, the two mascots, and the Shenmue warmth palette are unchanged here; no new art was made for this sheet.</p>
   <div id="mood-accent" class="mood-accent" aria-hidden="true"></div>
   <p id="mood-resume" class="status" role="status"></p>
@@ -379,19 +431,19 @@
     <button type="button" data-mood-id="steady-handoff" aria-pressed="false">Steady-handoff — handoff, 60 seconds</button>
     <button type="button" data-mood-id="quiet-focus" aria-pressed="false">Quiet-focus — quiet, no timer</button>
   </div>
-  <p id="mood-hud" class="status" role="status">Take your time — scroll through the shapes, one by one.</p>
+  <p id="mood-hud" class="status" role="status">Take your time — scroll through the places, one by one.</p>
   <h3>Tap in order</h3>
   <p id="mood-title-line" class="status" role="status"></p>
   <p id="mood-timer" class="status" role="status"></p>
   <p id="mood-progress" class="status" role="status"></p>
   <p id="mood-partner-line" class="status" role="status" hidden></p>
-  <button id="mood-partner" type="button" hidden>Partner tap — Shape E</button>
+  <button id="mood-partner" type="button" hidden>Partner tap — the ridge</button>
   <div class="mood-steps">
-    <button type="button" data-mood-step="A">Shape A</button>
-    <button type="button" data-mood-step="B">Shape B</button>
-    <button type="button" data-mood-step="C">Shape C</button>
-    <button type="button" data-mood-step="D">Shape D</button>
-    <button type="button" data-mood-step="E">Shape E</button>
+    <button type="button" data-mood-step="A">A — The fence trade</button>
+    <button type="button" data-mood-step="B">B — Miki's lost ball</button>
+    <button type="button" data-mood-step="C">C — Rin's jacket</button>
+    <button type="button" data-mood-step="D">D — Mrs. Umi's wall</button>
+    <button type="button" data-mood-step="E">E — The ridge</button>
   </div>
   <div id="mood-done" hidden>
     <h3>What happened</h3>
@@ -412,27 +464,27 @@
 <!-- Stickers / emoji screen (Spinoff Agenda item 4,
      2026-12-03): eight test stickers, zero-cost built-in first.
      Two original mascots reused as sticker expressions, five
-     generic test shapes reused as emoji-like reactions, one
+     places reused as emoji-like reactions, one
      built-in emoji character. No new art, no new colour: Shenmue
      warmth only. No names for the mascots, no dialogue. Tap a
      sticker to preview it, tap Attach to attach it to the
-     generic test moment — preview only, NOT sent. Nothing is
+     story moment — preview only, NOT sent. Nothing is
      sent from this sheet. -->
 <div id="sticker-sheet" class="sheet" hidden>
   <h2>Stickers — TEST</h2>
-  <p class="line-explainer">Eight test stickers, zero-cost only. Pick one to preview it, then attach it to the test moment.</p>
-  <p class="sheet-note">Zero-cost only — built-in or reused, nothing new was made for this sheet. The two mascot stickers reuse the original mascots from the figures strip; the five shape stickers reuse the test shapes; the emoji sticker is a built-in character. No existing character was copied. The 17-figure strip and the Shenmue warmth palette are unchanged here.</p>
+  <p class="line-explainer">Eight test stickers, zero-cost only. Pick one to preview it, then attach it to the story moment.</p>
+  <p class="sheet-note">Zero-cost only — built-in or reused, nothing new was made for this sheet. The two mascot stickers reuse the original mascots from the figures strip; the five place stickers reuse the five places; the emoji sticker is a built-in character. No existing character was copied. The 17-figure strip and the Shenmue warmth palette are unchanged here.</p>
   <p class="status" role="status">Nothing is sent from this sheet — no push, no broadcast, no notification, no message. The preview above is a preview only, NOT sent.</p>
   <p id="sticker-resume" class="status" role="status"></p>
   <h3>Pick a sticker</h3>
   <div class="sticker-picker">
     <button type="button" data-sticker-id="sticker-01" aria-pressed="false">Paper-lantern companion — waving (mascot, warm)</button>
     <button type="button" data-sticker-id="sticker-02" aria-pressed="false">Plum companion — waving (mascot, cheerful)</button>
-    <button type="button" data-sticker-id="sticker-03" aria-pressed="false">Shape A — reaction (shape, warm)</button>
-    <button type="button" data-sticker-id="sticker-04" aria-pressed="false">Shape B — reaction (shape, playful)</button>
-    <button type="button" data-sticker-id="sticker-05" aria-pressed="false">Shape C — reaction (shape, calm)</button>
-    <button type="button" data-sticker-id="sticker-06" aria-pressed="false">Shape D — reaction (shape, bright)</button>
-    <button type="button" data-sticker-id="sticker-07" aria-pressed="false">Shape E — reaction (shape, cheerful)</button>
+    <button type="button" data-sticker-id="sticker-03" aria-pressed="false">The fence trade — reaction (place, warm)</button>
+    <button type="button" data-sticker-id="sticker-04" aria-pressed="false">Miki's lost ball — reaction (place, playful)</button>
+    <button type="button" data-sticker-id="sticker-05" aria-pressed="false">The jacket that fits nobody — reaction (place, calm)</button>
+    <button type="button" data-sticker-id="sticker-06" aria-pressed="false">Mrs. Umi's wall of promises — reaction (place, bright)</button>
+    <button type="button" data-sticker-id="sticker-07" aria-pressed="false">The ridge that gave its soil — reaction (place, cheerful)</button>
     <button type="button" data-sticker-id="sticker-08" aria-pressed="false">Built-in emoji — thumbs up (emoji, cheerful)</button>
   </div>
   <div id="sticker-preview" class="sticker-preview" hidden>
@@ -440,9 +492,9 @@
     <span id="sticker-preview-mark" aria-hidden="true"></span>
     <p id="sticker-preview-label" class="status" role="status"></p>
   </div>
-  <button id="sticker-attach" type="button" disabled>Attach to test moment</button>
+  <button id="sticker-attach" type="button" disabled>Attach to story moment</button>
   <div id="sticker-attached" hidden>
-    <p class="status" role="status">Test moment — tap shapes A to E in order.</p>
+    <p class="status" role="status">Five places — visit them in order.</p>
     <p id="sticker-attached-line" class="status" role="status"></p>
     <p class="status" role="status">NOT sent in this build — preview only.</p>
     <button id="sticker-share" type="button">Share</button>
@@ -458,14 +510,16 @@
   <h2>How it works</h2>
   <p class="line-explainer">LINE is a chat app. This test lives inside a LINE chat: you open it from a chat, try it here, share it to a friend in chat, and return to the chat when you leave. You do not need to know LINE already — this is a way in, for anyone, anywhere.</p>
   <ol>
-    <li><strong>Welcome first:</strong> the Welcome card opens first — tap “Start exploring — TEST”, then tap “Tap to play”. Sound starts only on your tap.</li>
-    <li><strong>Test shapes:</strong> five painted shapes. Tap one — it highlights, and the shell remembers which one you tapped last on this device.</li>
+    <li><strong>Welcome first:</strong> the Welcome card opens first — tap “Start exploring — TEST”, then tap “Tap to explore”. Sound starts only on your tap.</li>
+    <li><strong>Five places:</strong> the fence trade, Miki's lost ball, Rin's jacket, Mrs. Umi's wall, and the ridge. Tap one — it highlights, and the shell remembers which one you opened last on this device.</li>
     <li><strong>Share:</strong> tap Share to send this test to a friend in chat. Outside LINE it says so honestly and shares nothing.</li>
-    <li><strong>Respond:</strong> pick a choice — Your Tell, Your Question, Your Town, New Friends, or Invite — write up to 500 characters, tick the box, tap Send. Outside LINE it sends nothing. New Friends and Invite are test choices only: no real friend is matched, no real meet up or event is booked, and no real invite is sent.</li>
+    <li><strong>Respond:</strong> pick a choice — Your Tell, Your Question, Your Town, New Friends, Invite, Your Voice, Your Place, Shared Walk, Host a Gathering, or Respond back — write up to 500 characters, tick the box, tap Send. Outside LINE it sends nothing. New Friends and Invite are test choices only: no real friend is matched, no real meet up or event is booked, and no real invite is sent.</li>
     <li><strong>Return to chat:</strong> closes this test and goes back to the chat. Outside LINE it closes nothing.</li>
-    <li><strong>Come back:</strong> reopening this test shows the shape you tapped last. That memory lives on this device only.</li>
+    <li><strong>Come back:</strong> reopening this test shows the place you opened last. That memory lives on this device only.</li>
   </ol>
   <p>Your progress stays on this device, under your LINE name when you're in LINE.</p>
+  <h3>Stories — five places, one neighbour each</h3>
+  <p class="figures-note">The five moments in Today, in order: the fence trade in Chofu in 1971 (a baker trades warm nikuman for winter oranges across a snowy fence); Miki's lost ball in Chofu today (her ball rolled away across the open field); the jacket that fits nobody on Dobuita Street in Yokosuka (Rin the tailor's apprentice needs a hand to measure it); Mrs. Umi's wall of promises in a Dobuita Street café (lunch tabs neither side can read alone); the ridge that gave its soil in Ishinomaki (three wayfinding markers on the high ground). Sixteen more stories from the same streets are listed in Today. All are test stories — fictional, present tense, unverified spinoffs.</p>
   <h3>Test figures — anime TEST art, unnamed</h3>
   <p class="figures-note">Seventeen test figures in this build, shown for internal review only. No names, no story. Skin tones span the full MST-01 to MST-10 range, one figure per tone (the three originals are one tone, MST-08 approx.; the two Path 2 figures are one figure, MST-03 approx.; the two original mascots carry no tone — mascots are not people, and naming is Carl's call). Community review M-09 is blank — that is the blocking gap for any public use.</p>
   <div id="figures-strip" class="figures-strip">

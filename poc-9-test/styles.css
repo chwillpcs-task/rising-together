@@ -246,6 +246,11 @@ body {
 }
 #today-detail h3 { margin: 0 0 8px; font-size: 18px; color: #111; }
 #today-detail .moment-test { margin: 0 0 4px; }
+/* Moment hero: the story's art at the top of its moment, full
+ * width. Hidden when the story has no hero — nothing is shown in
+ * its place, and no broken image is ever rendered. */
+#today-detail-hero { display: block; width: 100%; height: auto; margin: 0 0 8px; border-radius: 12px; }
+#today-detail-hero[hidden] { display: none; }
 #today-detail-status { min-height: 1.4em; }
 /* Story library: the sixteen extra test stories in Today. */
 .story-library { margin: 0 0 12px; padding-left: 20px; }

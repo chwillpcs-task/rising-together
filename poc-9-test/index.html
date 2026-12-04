@@ -71,7 +71,7 @@
   <!-- Bottom LINE action bar: chat-style buttons, nothing else. -->
   <div class="line-actions">
     <button id="share-btn" type="button">Share</button>
-    <button id="talkback-btn" type="button">Talk back</button>
+    <button id="talkback-btn" type="button">Respond</button>
     <button id="return-btn" type="button">Return to chat</button>
   </div>
   <p id="share-status" class="line-action-status" role="status"></p>
@@ -82,10 +82,10 @@
   <video id="probe-video" muted playsinline preload="auto" src="vendor/silent-1s.mp4" width="16" height="16" hidden></video>
 </div>
 
-<!-- Talk-back sheet: a chat-bubble composer, not a web form on a page.
-     Hidden until the Talk back button opens it. -->
+<!-- Respond sheet: a chat-bubble composer, not a web form on a page.
+     Hidden until the Respond button opens it. -->
 <div id="talkback-sheet" class="sheet" hidden>
-  <h2>Talk back to the team</h2>
+  <h2>Respond to the team</h2>
   <p id="talk-state" class="status" role="status">Checking whether LINE is available…</p>
   <p id="talk-scope" class="status" role="status"></p>
   <p class="sheet-note">Your message goes to the chat you opened this from — only when you tick the box and tap Send. If you opened this from Keep Memo or a forwarded link, the team did not receive it: open it from your TASK chat and send it again. Nothing is sent silently, and nothing is sent from outside LINE.</p>
@@ -145,7 +145,7 @@
     <p class="sheet-note">No scene is built behind this moment — it opens its shape in this shell, and nothing else.</p>
     <button id="today-detail-open" type="button">Open in shell</button>
     <button id="today-detail-share" type="button">Share this moment</button>
-    <button id="today-detail-talk" type="button">Talk back about this moment</button>
+    <button id="today-detail-talk" type="button">Respond about this moment</button>
     <button id="today-detail-back" type="button">Back to the feed</button>
     <p id="today-detail-status" class="status" role="status"></p>
   </div>
@@ -175,7 +175,7 @@
     </div>
     <div class="flex-footer">
       <button id="surfaces-flex-open" type="button">Open the test app</button>
-      <button id="surfaces-flex-talk" type="button">Talk back</button>
+      <button id="surfaces-flex-talk" type="button">Respond</button>
       <button id="surfaces-flex-ping" type="button">Send a test ping</button>
       <p class="flex-not-sent">NOT sent in this build — preview only.</p>
     </div>
@@ -190,7 +190,7 @@
     <img src="rich-menu-poc5-test.png" alt="Rich Menu preview — three test tiles (menu not set)">
     <button id="surfaces-rich-a" class="rich-tile" type="button" style="left: 0; width: 33.33%;">Test shape A</button>
     <button id="surfaces-rich-b" class="rich-tile" type="button" style="left: 33.33%; width: 33.33%;">Test shape B</button>
-    <button id="surfaces-rich-talk" class="rich-tile" type="button" style="left: 66.66%; width: 33.34%;">Talk back</button>
+    <button id="surfaces-rich-talk" class="rich-tile" type="button" style="left: 66.66%; width: 33.34%;">Respond</button>
   </div>
   <p class="sheet-note">Tapping a tile opens that deep link in this shell only — nothing is sent, and the TASK chat menu is unchanged.</p>
 
@@ -201,11 +201,11 @@
   <p id="surfaces-ping-result" class="status" role="status"></p>
   <p id="surfaces-ping-record" class="status" role="status"></p>
 
-  <h3>Step 24 — Talk back scope</h3>
-  <p id="surfaces-scope" class="status" role="status">Talk back scope (chat_message.write): ticked ON for this test app 2012800911-VpZqOIqB — verified in the LINE Developers console 2026-12-03 00:16–00:19 CST (scopes openid, profile, chat_message.write; email not ticked). The LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way.</p>
+  <h3>Step 24 — Respond scope</h3>
+  <p id="surfaces-scope" class="status" role="status">Respond scope (chat_message.write): ticked ON for this test app 2012800911-VpZqOIqB — verified in the LINE Developers console 2026-12-03 00:16–00:19 CST (scopes openid, profile, chat_message.write; email not ticked). The LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way.</p>
 
-  <h3>Step 25 — Talk back round trip</h3>
-  <button id="surfaces-talkback" type="button">Talk back (Step 25)</button>
+  <h3>Step 25 — Respond round trip</h3>
+  <button id="surfaces-talkback" type="button">Respond (Step 25)</button>
   <p class="sheet-note">The send and the arrival in the TASK chat are the phone run, not this build’s.</p>
 
   <h3>Step 26 — Keep Memo trap</h3>
@@ -235,7 +235,7 @@
   <p id="gaps-next" class="status" role="status"></p>
   <button id="gaps-next-step" type="button" hidden></button>
   <p id="gaps-no-push" class="sheet-note">Nothing is sent from this screen — no push, no broadcast, no notification, no message. The gap is filled only when the visitor returns and opens it.</p>
-  <button id="gaps-talk" type="button">Talk back about this</button>
+  <button id="gaps-talk" type="button">Respond about this</button>
   <button id="gaps-close" class="sheet-close" type="button">Close</button>
 </div>
 
@@ -258,7 +258,7 @@
   <p class="sheet-note">Two original test mascots — MASCOT-01 and MASCOT-02, working labels only, naming is Carl's call. No names, no dialogue.</p>
   <button id="welcome-play" class="welcome-next" type="button">Start exploring — TEST</button>
   <div class="welcome-actions">
-    <button id="welcome-talk" type="button">Talk back</button>
+    <button id="welcome-talk" type="button">Respond</button>
     <button id="welcome-share" type="button">Share</button>
     <button id="welcome-return" type="button">Return to chat</button>
   </div>
@@ -280,7 +280,7 @@
   <div class="welcome-panel" data-panel="investor">
     <h3>For an investor or sponsor</h3>
     <p>We don’t write grant proposals; we write the deal. A gift here is an investment, and the return is public good. Being an L3C opens the door — it never qualifies a gift on its own. The first step, if there ever is one, is a diligence package and a review by counsel. No name is named, no amount is shown, and no commitment is claimed.</p>
-    <button type="button" class="welcome-next" data-welcome-next="talk">Talk back</button>
+    <button type="button" class="welcome-next" data-welcome-next="talk">Respond</button>
   </div>
   <p id="welcome-commitment" class="sheet-note">Nothing here is a commitment, a partnership, or an offer — this is a test view only.</p>
   <p id="welcome-no-send" class="sheet-note">Nothing is sent from this screen — no push, no broadcast, no notification, no message. Everything here stays inside this test app.</p>
@@ -320,7 +320,7 @@
     <div id="halfcard-flex-preview" class="flex-preview"></div>
     <p class="sheet-note">Nothing is sent from this sheet — no push, no broadcast, no notification, no message. The consequence card above is a preview only, NOT sent.</p>
     <button id="halfcard-share" type="button">Share</button>
-    <button id="halfcard-talk" type="button">Talk back</button>
+    <button id="halfcard-talk" type="button">Respond</button>
     <button id="halfcard-return" type="button">Return to chat</button>
     <p id="halfcard-action-status" class="status" role="status"></p>
   </div>
@@ -374,7 +374,7 @@
     <p id="mood-result" class="status" role="status"></p>
     <p class="sheet-note">Nothing is sent from this sheet — no push, no broadcast, no notification, no message. The preview above is a preview only, NOT sent.</p>
     <button id="mood-share" type="button">Share</button>
-    <button id="mood-talk" type="button">Talk back</button>
+    <button id="mood-talk" type="button">Respond</button>
     <button id="mood-return" type="button">Return to chat</button>
     <p id="mood-action-status" class="status" role="status"></p>
   </div>
@@ -422,7 +422,7 @@
     <p id="sticker-attached-line" class="status" role="status"></p>
     <p class="status" role="status">NOT sent in this build — preview only.</p>
     <button id="sticker-share" type="button">Share</button>
-    <button id="sticker-talk" type="button">Talk back</button>
+    <button id="sticker-talk" type="button">Respond</button>
     <button id="sticker-return" type="button">Return to chat</button>
     <p id="sticker-action-status" class="status" role="status"></p>
   </div>
@@ -437,7 +437,7 @@
     <li><strong>Welcome first:</strong> the Welcome card opens first — tap “Start exploring — TEST”, then tap “Tap to play”. Sound starts only on your tap.</li>
     <li><strong>Test shapes:</strong> five painted shapes. Tap one — it highlights, and the shell remembers which one you tapped last on this device.</li>
     <li><strong>Share:</strong> tap Share to send this test to a friend in chat. Outside LINE it says so honestly and shares nothing.</li>
-    <li><strong>Talk back:</strong> tick the box, tap Send. Outside LINE it sends nothing.</li>
+    <li><strong>Respond:</strong> tick the box, tap Send. Outside LINE it sends nothing.</li>
     <li><strong>Return to chat:</strong> closes this test and goes back to the chat. Outside LINE it closes nothing.</li>
     <li><strong>Come back:</strong> reopening this test shows the shape you tapped last. That memory lives on this device only.</li>
   </ol>

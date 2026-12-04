@@ -1,7 +1,7 @@
-/* Rising Together POC-5 — talk back to the team, through LINE.
+/* Rising Together POC-5 — respond to the team, through LINE.
  * Clean shell test build, 2026-11-29. Tools themselves only.
  * Guarded at every step. The test plays fully standalone without LIFF;
- * talk-back simply reports, honestly, that it needs LINE.
+ * respond simply reports, honestly, that it needs LINE.
  *
  * Rules kept here:
  * - Opt-in only: the page never sends unless the visitor ticks the box
@@ -43,7 +43,7 @@
  *   if the window is still open.
  * - Deep links come from ONE source: the page query wins wholly, else
  *   liff.state wholly, never a merge of the two. ?talkback=1 opens the
- *   Talk back sheet on boot. buildDeepLink() is the one place deep
+ *   Respond sheet on boot. buildDeepLink() is the one place deep
  *   links are built (Flex, Rich Menu, share all match it).
  * - Detection is transparent: getDetection() reports isInClient, OS,
  *   and context type. Stage 1 ran in the Muse app, not LINE, while
@@ -69,7 +69,7 @@
   // The LIVE app 2012800911-7BPP3dHp scope is still open — claimed
   // neither way; nothing here claims anything about the live app.
   var SCOPE_STATUS = 'ticked on — test app only (console-verified 2026-12-03)';
-  var SCOPE_NOTE = 'Talk back scope (chat_message.write): ticked ON for this test app 2012800911-VpZqOIqB — verified in the LINE Developers console 2026-12-03 00:16–00:19 CST (scopes openid, profile, chat_message.write; email not ticked). The LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way.';
+  var SCOPE_NOTE = 'Respond scope (chat_message.write): ticked ON for this test app 2012800911-VpZqOIqB — verified in the LINE Developers console 2026-12-03 00:16–00:19 CST (scopes openid, profile, chat_message.write; email not ticked). The LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way.';
 
   // Test shapes a shared deep link may name. Anything else is not a shape.
   var HOTSPOTS = ['shape-a', 'shape-b', 'shape-c'];
@@ -142,7 +142,7 @@
   // never sees it.
   function stateLine() {
     if (state === 'line') { return 'You are in LINE (in-client check) — your message goes to the chat you opened this from, not necessarily to the team.'; }
-    if (state === 'standalone') { return 'Talk back needs LINE: open this page inside LINE to send a message. You can still try the whole test here.'; }
+    if (state === 'standalone') { return 'Respond needs LINE: open this page inside LINE to send a message. You can still try the whole test here.'; }
     return 'Checking whether LINE is available…';
   }
 
@@ -255,7 +255,7 @@
       return Promise.resolve({ ok: false, reason: 'empty', message: 'Write something first — the message was empty, so nothing was sent.' });
     }
     if (state !== 'line') {
-      return Promise.resolve({ ok: false, reason: 'needs-line', message: 'Not sent — talk back needs LINE. Open this page inside LINE and try again. Nothing was sent.' });
+      return Promise.resolve({ ok: false, reason: 'needs-line', message: 'Not sent — respond needs LINE. Open this page inside LINE and try again. Nothing was sent.' });
     }
     try {
       return root.liff.sendMessages([{ type: 'text', text: text }]).then(function () {

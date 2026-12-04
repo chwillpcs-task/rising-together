@@ -42,8 +42,8 @@
  *   file's strings: this screen is plain words in Shenmue warmth,
  *   the one decided palette.
  *
- * Generic test only: moments are the three TEST moments in
- * js/feed.js (shapes A–C), no place, no person, no scene, no story.
+ * Story moments only: the five moments in js/feed.js (five
+ * places, one neighbour each, from the story catalogue).
  * Dates are ISO dates (YYYY-MM-DD); a moment is "new since the last
  * visit" when its date is after the last visit date and on or before
  * today. All state is the device save (lastVisit, visits) plus the
@@ -58,7 +58,7 @@
  * sheet, and in the tests — the same sentence in all three places. */
 var NO_PUSH_NOTE = 'Nothing is sent from this screen — no push, no broadcast, no notification, no message. The gap is filled only when the visitor returns and opens it.';
 var FIRST_VISIT_CHANGED = 'First visit — everything here is new to this device.';
-var NOTHING_NEW = 'Nothing new since your last visit — the same test moments are here.';
+var NOTHING_NEW = 'Nothing new since your last visit — the same story moments are here.';
 
 /* Today's ISO date, same rule as js/feed.js todayISO. */
 function todayISO(d) {
@@ -125,7 +125,7 @@ function nextMomentDate(moments, today) {
  * 1. the newest moment that arrived since the last visit;
  * 2. the first followed moment available today (newest first);
  * 3. the last moment opened, when it is still available;
- * 4. the moment for the last shape tapped, when it has one;
+ * 4. the moment for the last place opened, when it has one;
  * 5. the newest moment available today;
  * 6. null when no moment is available today.
  * Returns { kind: 'moment', id, shape, title, label } or null. */
@@ -139,7 +139,7 @@ function nextStepFor(moments, followed, lastMoment, lastShape, lastVisitISO, tod
   }
   function asStep(m) {
     if (!m) { return null; }
-    return { kind: 'moment', id: m.id, shape: m.shape, title: m.title, label: 'Open TEST ' + m.title };
+    return { kind: 'moment', id: m.id, shape: m.shape, title: m.title, label: 'Open ' + m.title };
   }
   var fresh = newSinceLastVisit(moments, lastVisitISO, t);
   if (fresh.length) { return asStep(newest(fresh)); }
@@ -176,13 +176,19 @@ function gapSummary(opts) {
   var welcomeLine;
   var lastTitle = null;
   moments.forEach(function (m) { if (m.id === o.lastMoment) { lastTitle = m.title; } });
+  var PLACE_TITLES = {
+    'shape-a': 'The fence trade',
+    'shape-b': "Miki's lost ball",
+    'shape-c': 'The jacket that fits nobody',
+    'shape-d': "Mrs. Umi's wall of promises",
+    'shape-e': 'The ridge that gave its soil'
+  };
   if (isFirstVisit) {
     welcomeLine = 'Welcome — this is your first visit on this device.';
   } else if (lastTitle) {
-    welcomeLine = 'Welcome back — last moment opened: TEST ' + lastTitle + (words ? ', ' + words + '.' : '.');
-  } else if (typeof o.lastShape === 'string' && o.lastShape) {
-    welcomeLine = 'Welcome back — last time you tapped shape ' +
-      o.lastShape.replace('shape-', '').toUpperCase() + (words ? ', ' + words + '.' : '.');
+    welcomeLine = 'Welcome back — last moment opened: ' + lastTitle + (words ? ', ' + words + '.' : '.');
+  } else if (typeof o.lastShape === 'string' && PLACE_TITLES[o.lastShape]) {
+    welcomeLine = 'Welcome back — last place you opened: ' + PLACE_TITLES[o.lastShape] + (words ? ', ' + words + '.' : '.');
   } else {
     welcomeLine = 'Welcome back' + (words ? ' — last visit ' + words + '.' : '.');
   }
@@ -191,17 +197,17 @@ function gapSummary(opts) {
   if (isFirstVisit) {
     changedLine = FIRST_VISIT_CHANGED;
   } else if (fresh.length === 1) {
-    changedLine = 'Since your last visit, 1 new test moment arrived: TEST ' + fresh[0].title + '.';
+    changedLine = 'Since your last visit, 1 new story moment arrived: ' + fresh[0].title + '.';
   } else if (fresh.length > 1) {
-    changedLine = 'Since your last visit, ' + fresh.length + ' new test moments arrived: ' +
-      fresh.map(function (m) { return 'TEST ' + m.title; }).join(', ') + '.';
+    changedLine = 'Since your last visit, ' + fresh.length + ' new story moments arrived: ' +
+      fresh.map(function (m) { return m.title; }).join(', ') + '.';
   } else {
     changedLine = NOTHING_NEW;
   }
 
   var nextLine = nextDate
-    ? 'Next test moment opens on ' + nextDate + '.'
-    : 'No further test moment is dated yet.';
+    ? 'Next story moment opens on ' + nextDate + '.'
+    : 'No further story moment is dated yet.';
 
   return {
     isFirstVisit: isFirstVisit,

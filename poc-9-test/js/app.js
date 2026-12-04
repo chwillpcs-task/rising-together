@@ -613,7 +613,9 @@
 
   // Muted-autoplay probe with a REAL src (GO BACK §9): the vendored
   // silent 1-second video. Runs once, muted, on boot; the result is
-  // shown in #probe-status and never claimed from a src-less video.
+  // kept, never shown — 2026-12-04: a probe line is a test line,
+  // and no test line shows in the visitor view. The element stays
+  // hidden, always.
   function wireMediaProbe() {
     var probeEl = document.getElementById('probe-status');
     if (!probeEl || !window.RT || !window.RT.probeMutedAutoplay) { return; }
@@ -621,7 +623,7 @@
     if (!vid) { return; }
     window.RT.probeMutedAutoplay(vid).then(function (r) {
       probeEl.textContent = 'Muted video probe (' + r.result + '): ' + r.detail;
-      probeEl.hidden = false;
+      probeEl.hidden = true;
     });
   }
 
@@ -673,21 +675,46 @@
       // returning visitor is told what the test kept.
       var saved = window.RT.loadSave();
       var resumed = window.RT.resumeLine(saved);
+      // First view, 2026-12-04: a plain open starts on the Chofu
+      // sequence, screen 1, with the one first-view status line —
+      // never the resumed place, never a different story than the
+      // one on screen. A deep link (a shape, a moment, respond)
+      // leaves the first view, so its destination shows second,
+      // after Welcome, as before.
+      var hasDeepLink = !!(deepLink.hotspot || deepLink.talkback);
+      var momentIdBoot = (window.RTfeed && window.RTfeed.parseMomentParam)
+        ? window.RTfeed.parseMomentParam(
+          window.location.search,
+          window.RTtalk ? window.RTtalk.getStateString() : null) : null;
+      if (momentIdBoot) { hasDeepLink = true; }
+      var firstView = !hasDeepLink;
+      if (typeof document !== 'undefined' && document.body) {
+        if (firstView) { document.body.classList.add('first-view'); }
+        else { document.body.classList.remove('first-view'); }
+      }
+      var firstStatus = (window.RTfirst && window.RTfirst.firstStatusLine)
+        ? window.RTfirst.firstStatusLine() : 'Chofu — from Kanto Mura, 1971, to today.';
       try {
         window.RT.startGame({
           parent: 'game',
           deepLink: deepLink,
           onShape: function (hit) {
-            if (statusEl) {
+            // One format only, everywhere a place opens:
+            // "Opened: <title>." — the same line the feed detail
+            // open uses, so no screen can say a different story
+            // was opened. Not set in the first view: the game is
+            // hidden there, and the first view has its own line.
+            if (statusEl && !firstView) {
               var title = (window.RT.placeTitleFor) ? window.RT.placeTitleFor(hit) : null;
               statusEl.textContent = title
-                ? 'Opened ' + title + ' — saved on this device.'
-                : 'Opened a place — saved on this device.';
+                ? 'Opened: ' + title + '.'
+                : 'Opened: a place.';
             }
           }
         });
         if (statusEl) {
-          statusEl.textContent = resumed || 'Test open. Tap “Tap to explore”, then tap a place.';
+          statusEl.textContent = firstView ? firstStatus
+            : (resumed || 'Test open. Tap “Tap to explore”, then tap a place.');
         }
         // ?talkback=1: open the Respond sheet on boot (GO BACK §5),
         // on the choices view, not straight into the composer.

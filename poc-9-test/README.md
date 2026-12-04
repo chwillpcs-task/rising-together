@@ -339,3 +339,21 @@ No real meet up, event, or networking is booked here, no real friend is matched,
 
 - New self-contained file `js/respond.js` (choices data, label/prefix helpers, choices/composer switching, delegated reset on every Respond opener), wired in `index.html`, styles appended at the end of `styles.css`. Small additive edits: `js/app.js` (send prefixes the choice title inside the 500-character clamp; the empty check still runs on the visitor's own words first; `?talkback=1` boot resets to choices). Shenmue warmth, never a neon. No "Talk back", no "Get involved" as a label. Share, Return to chat, and Start exploring — TEST unchanged.
 - Tests: **172 passed, 0 failed, 172 total** (161 kept, none weakened, + 11 new section-38 Respond-choices tests). `node --check` passes on all JS. Code pass only — no LINE pass claimed; Carl has not been asked to test.
+
+## Core story heroes — four new, moment view renders them — 2026-12-04
+
+All five core stories now have hero art. The four made 2026-12-04, in `poc-9-test/` only:
+
+| File | Story | sha256 |
+|---|---|---|
+| `img/poc9-test-fence.webp` | The fence trade — snowy fence trade, Chofu 1971, Japanese baker + American parent + child | `c37529e596d2f830c3ae945f336b952a3460ede2125404faf36fa073c9119432` |
+| `img/poc9-test-field.webp` | Miki's lost ball — Miki on the open field, Chofu today | `97bafa59c8743fe2be259a2957e9d4e4b7faa79fbcc498c41dae9ef19ffecb88` |
+| `img/poc9-test-cafe-wall.webp` | Mrs. Umi's wall of promises — Mrs. Umi's café, Dobuita Street | `265b7eadde824426a4074d7657c231db36f1eb239811d63172ec396c0fff91c7` |
+| `img/poc9-test-ridge.webp` | The ridge that gave its soil — Ishinomaki ridge, steward + two neighbours of different skin tones | `e1a072fb13fcd42abd78a1720ba7912f13d6e311d327c21cb2af238bfa8c1b8e` |
+
+Rin's jacket keeps its existing art, `img/poc9-test-main-on-street.webp` (the shell poster and Flex hero). Extra stories stay hero null — no art made for them, no filename invented.
+
+- **Visual check (four new heroes, read one by one, 2026-12-04):** Japanese anime + modern gaming, Shenmue warmth only, no disc, no rays, no beams, no radial fan, no neon, TASK logo only. Balance held: Japanese and other people, mixed and otherwise, all skin tones. Fence trade: main signs 肉まん and パン屋 correct. Café wall: main signs 喫茶, 営業中, ドブ板, 本日の定食 ¥900 correct. Field and ridge: no text in the image.
+- **Honest caveats, stated plainly:** fence trade — small background signs contain some garbled characters, not claimed correct; do not crop or use those small signs as text. Café wall — small handwritten meal slips are small and illegible, not claimed correct. The catalogue header note in `js/stories.js` records both caveats.
+- **Wiring:** `js/stories.js` sets the four heroes and adds `heroAltFor(shape)` — the alt names the story title and place. The Today moment view (`#today-detail` in `index.html`, wired in `js/app.js`) shows the story's hero at the top of its moment, before the title, full width; a story with no hero shows nothing — the image stays hidden with no src, so no broken image is ever rendered. Welcome-first, Respond, Share, Return to chat, and every other behaviour unchanged.
+- Tests: **178 passed, 0 failed, 178 total** (176 kept, none weakened — the null-hero expectations in stories-1 and stories-2 are replaced with the five real heroes, + 2 new section-40 heroes tests: the four new files as real WebP at their measured sha256, and the moment view rendering the hero — element, wiring, style, null fallback). `node --check` passes on all JS (Node v24.22.1). Code pass only — no LINE pass claimed; Carl has not been asked to test.

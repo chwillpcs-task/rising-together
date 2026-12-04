@@ -21,6 +21,7 @@
 <script defer src="js/halfcard.js"></script>
 <script defer src="js/mood.js"></script>
 <script defer src="js/sticker.js"></script>
+<script defer src="js/respond.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -82,22 +83,45 @@
   <video id="probe-video" muted playsinline preload="auto" src="vendor/silent-1s.mp4" width="16" height="16" hidden></video>
 </div>
 
-<!-- Respond sheet: a chat-bubble composer, not a web form on a page.
-     Hidden until the Respond button opens it. -->
+<!-- Respond sheet: five choices first, then the same composer.
+     Hidden until a Respond button opens it. Each choice opens the
+     same composer — up to 500 characters, tick the box, tap Send.
+     Nothing is sent silently, and nothing is sent from outside LINE.
+     Meet choices are test choices only: no real friend is matched,
+     no real meet up or event is booked, no real invite is sent. -->
 <div id="talkback-sheet" class="sheet" hidden>
   <h2>Respond to the team</h2>
   <p id="talk-state" class="status" role="status">Checking whether LINE is available…</p>
   <p id="talk-scope" class="status" role="status"></p>
   <p class="sheet-note">Your message goes to the chat you opened this from — only when you tick the box and tap Send. If you opened this from Keep Memo or a forwarded link, the team did not receive it: open it from your TASK chat and send it again. Nothing is sent silently, and nothing is sent from outside LINE.</p>
-  <label for="talk-text">Your message (up to 500 characters):</label>
-  <textarea id="talk-text" rows="4" maxlength="500" placeholder="What did the test shell do on your phone?"></textarea>
-  <p id="talk-count" class="count">0 / 500 characters</p>
-  <label class="optin">
-    <input type="checkbox" id="talk-optin">
-    I choose to send this message to the team.
-  </label>
-  <button id="talk-send" type="button">Send to the team</button>
-  <p id="talk-status" class="status" role="status"></p>
+  <div id="talk-choices">
+    <h3>What would you like to do?</h3>
+    <p class="sheet-note">Pick one — each one opens the same Respond composer.</p>
+    <div class="respond-choice-list">
+      <button type="button" data-respond-choice="tell"><strong>Your Tell</strong><span>Tell your story here — what you saw, and what it meant to you.</span></button>
+      <button type="button" data-respond-choice="question"><strong>Your Question</strong><span>Ask a question here — about the place, the story, or the art.</span></button>
+      <button type="button" data-respond-choice="town"><strong>Your Town</strong><span>Tell about your town here — your place, your community, and what makes it yours.</span></button>
+    </div>
+    <h3>Meet</h3>
+    <div class="respond-choice-list">
+      <button type="button" data-respond-choice="friends"><strong>New Friends</strong><span>Meet new friends here — say hello to people who like the same places and stories. This is a test choice only — no real friend is matched, and no message goes to anyone but the team.</span></button>
+      <button type="button" data-respond-choice="invite"><strong>Invite</strong><span>Invite someone here — networking, a meet up, or an event. Tell the team what you have in mind. This is a test choice only — no real meet up or event is booked, and no real invite is sent.</span></button>
+    </div>
+    <p class="sheet-note">No real meet up, event, or networking is booked here, no real friend is matched, and no real invite is sent — these are test choices only, in this test app.</p>
+  </div>
+  <div id="talk-composer" hidden>
+    <p id="talk-choice-label" class="status" role="status"></p>
+    <label for="talk-text">Your message (up to 500 characters):</label>
+    <textarea id="talk-text" rows="4" maxlength="500" placeholder="What did the test shell do on your phone?"></textarea>
+    <p id="talk-count" class="count">0 / 500 characters</p>
+    <label class="optin">
+      <input type="checkbox" id="talk-optin">
+      I choose to send this message to the team.
+    </label>
+    <button id="talk-send" type="button">Send to the team</button>
+    <p id="talk-status" class="status" role="status"></p>
+    <button id="talk-back-to-choices" type="button">Back to choices</button>
+  </div>
   <button id="talkback-close" class="sheet-close" type="button">Close</button>
 </div>
 
@@ -437,7 +461,7 @@
     <li><strong>Welcome first:</strong> the Welcome card opens first — tap “Start exploring — TEST”, then tap “Tap to play”. Sound starts only on your tap.</li>
     <li><strong>Test shapes:</strong> five painted shapes. Tap one — it highlights, and the shell remembers which one you tapped last on this device.</li>
     <li><strong>Share:</strong> tap Share to send this test to a friend in chat. Outside LINE it says so honestly and shares nothing.</li>
-    <li><strong>Respond:</strong> tick the box, tap Send. Outside LINE it sends nothing.</li>
+    <li><strong>Respond:</strong> pick a choice — Your Tell, Your Question, Your Town, New Friends, or Invite — write up to 500 characters, tick the box, tap Send. Outside LINE it sends nothing. New Friends and Invite are test choices only: no real friend is matched, no real meet up or event is booked, and no real invite is sent.</li>
     <li><strong>Return to chat:</strong> closes this test and goes back to the chat. Outside LINE it closes nothing.</li>
     <li><strong>Come back:</strong> reopening this test shows the shape you tapped last. That memory lives on this device only.</li>
   </ol>

@@ -71,8 +71,9 @@
   var SCOPE_STATUS = 'ticked on — test app only (console-verified 2026-12-03)';
   var SCOPE_NOTE = 'Respond scope (chat_message.write): ticked ON for this test app 2012800911-VpZqOIqB — verified in the LINE Developers console 2026-12-03 00:16–00:19 CST (scopes openid, profile, chat_message.write; email not ticked). The LIVE app 2012800911-7BPP3dHp scope is still open — claimed neither way.';
 
-  // Test shapes a shared deep link may name. Anything else is not a shape.
-  var HOTSPOTS = ['shape-a', 'shape-b', 'shape-c'];
+  // Places a shared deep link may name — all five. Anything else
+  // is not a place.
+  var HOTSPOTS = ['shape-a', 'shape-b', 'shape-c', 'shape-d', 'shape-e'];
 
   var state = 'unknown'; // 'unknown' | 'standalone' | 'line' | 'line-error'
   var initPromise = null;
@@ -292,7 +293,7 @@
     var url = buildDeepLink(ep, hs, false);
     if (momentId && typeof momentId === 'string') { url += '&moment=' + momentId; }
     if (extraQuery && typeof extraQuery === 'string') { url += '&' + extraQuery; }
-    var prose = 'Rising Together — TEST shell. Five painted test shapes in a LINE shell: poster first, tap to play, tap a shape. Tools only, internal test. Anyone, anywhere is welcome to try it.';
+    var prose = 'Rising Together — TEST. Five neighbours in five places — Chofu in 1971, Chofu today, Dobuita Street in Yokosuka, and the high ground in Ishinomaki. Welcome first, then explore. Tools only, internal test. Anyone, anywhere is welcome to try it.';
     if (line) { prose += ' ' + line; }
     var clamped = { text: prose + ' ' + url, truncated: false };
     try {

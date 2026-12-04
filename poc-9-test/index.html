@@ -241,13 +241,27 @@
 
 <!-- Welcome screen (fresh, friendly Platform view, 2026-12-03):
      what this test is, who it is for, and what comes next — in
-     plain words. Four panels: visitor, shop or merchant, vendor,
+     plain words. First card on load (Carl, 2026-12-03 18:17 CST):
+     the Welcome screen opens first, not the poster — one clear
+     "Start exploring — TEST" button goes into Playing / shapes.
+     Four panels: visitor, shop or merchant, vendor,
      investor or sponsor. Generic test only: no real names, no real
      shops, no amounts, no claims. Nothing is sent from this
      screen — every next step stays inside this test app. -->
 <div id="welcome-sheet" class="sheet" hidden>
   <h2>Welcome — TEST</h2>
   <p class="line-explainer">What this test is, who it is for, and what comes next — in plain words.</p>
+  <div class="welcome-mascots">
+    <img src="img/poc9-test-mascot-01.webp" alt="Original test mascot — MASCOT-01, no name">
+    <img src="img/poc9-test-mascot-02.webp" alt="Original test mascot — MASCOT-02, no name">
+  </div>
+  <p class="sheet-note">Two original test mascots — MASCOT-01 and MASCOT-02, working labels only, naming is Carl's call. No names, no dialogue.</p>
+  <button id="welcome-play" class="welcome-next" type="button">Start exploring — TEST</button>
+  <div class="welcome-actions">
+    <button id="welcome-talk" type="button">Talk back</button>
+    <button id="welcome-share" type="button">Share</button>
+    <button id="welcome-return" type="button">Return to chat</button>
+  </div>
   <div class="welcome-panel" data-panel="visitor">
     <h3>For a visitor</h3>
     <p>This is a test of a small app inside LINE. You tap shapes, look at test moments, and tell us what you think.</p>
@@ -420,7 +434,7 @@
   <h2>How it works</h2>
   <p class="line-explainer">LINE is a chat app. This test lives inside a LINE chat: you open it from a chat, try it here, share it to a friend in chat, and return to the chat when you leave. You do not need to know LINE already — this is a way in, for anyone, anywhere.</p>
   <ol>
-    <li><strong>Poster first:</strong> tap “Tap to play”. Sound starts only on your tap.</li>
+    <li><strong>Welcome first:</strong> the Welcome card opens first — tap “Start exploring — TEST”, then tap “Tap to play”. Sound starts only on your tap.</li>
     <li><strong>Test shapes:</strong> five painted shapes. Tap one — it highlights, and the shell remembers which one you tapped last on this device.</li>
     <li><strong>Share:</strong> tap Share to send this test to a friend in chat. Outside LINE it says so honestly and shares nothing.</li>
     <li><strong>Talk back:</strong> tick the box, tap Send. Outside LINE it sends nothing.</li>

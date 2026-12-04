@@ -61,7 +61,7 @@
  * investor, or sponsor; no name is named; no amount is shown; no
  * commitment, partnership, or offer is claimed. Every panel ends
  * with one plain next step, all inside this test app — open the
- * shell, open Today, tap to play, or talk back. Nothing is sent
+ * shell, open Today, tap to play, or respond. Nothing is sent
  * from this screen, and nothing leaves this test app.
  *
  * First card (Carl, 2026-12-03 18:17 CST, his words): "How about
@@ -74,7 +74,7 @@
  * "I don't see any welcome first" — Welcome showed once, at 6:41 PM,
  * then did not show on a later open). The cause, found in the code:
  * the 18:17 build opened Welcome first UNLESS a specific deep link
- * named a moment, a half-card, a mood, a sticker, or talk-back —
+ * named a moment, a half-card, a mood, a sticker, or respond —
  * then that destination opened and Welcome stayed one tap away.
  * Worse, the destination sheets (half-card, mood, sticker) open
  * synchronously on DOMContentLoaded while Welcome waited for LIFF
@@ -140,7 +140,7 @@ var PANELS = [
     id: 'investor',
     title: 'For an investor or sponsor',
     body: 'We don\u2019t write grant proposals; we write the deal. A gift here is an investment, and the return is public good. Being an L3C opens the door — it never qualifies a gift on its own. The first step, if there ever is one, is a diligence package and a review by counsel. No name is named, no amount is shown, and no commitment is claimed.',
-    nextLabel: 'Talk back',
+    nextLabel: 'Respond',
     nextTarget: 'talk'
   }
 ];
@@ -157,7 +157,7 @@ var PLAY_LABEL = 'Start exploring — TEST';
  * 2026-12-03 18:48 (Carl: "I don't see any welcome first"): Welcome
  * is ALWAYS first, on every load, every open, every return — a clean
  * load, a plain link, a shape link, AND a specific link naming a
- * moment, a half-card, a mood, a sticker, or talk-back, in the page
+ * moment, a half-card, a mood, a sticker, or respond, in the page
  * query or in liff.state. The specific destination still opens —
  * AFTER Welcome is closed or Start exploring is tapped — never
  * instead of Welcome. parseFirstParams still parses the link, so
@@ -238,8 +238,8 @@ function wireWelcome(doc) {
   }
   /* The one clear first button: "Start exploring — TEST" closes
    * Welcome and goes into Playing / shapes, through the poster's
-   * own tap-to-play button. Talk back, Share, and Return to chat
-   * reach the existing in-app actions: Talk back opens the Talk
+   * own tap-to-play button. Respond, Share, and Return to chat
+   * reach the existing in-app actions: Respond opens the Talk
    * back sheet, Share and Return tap the bottom action bar's own
    * buttons, so this module sends nothing itself. */
   var startBtn = doc.getElementById('welcome-play');

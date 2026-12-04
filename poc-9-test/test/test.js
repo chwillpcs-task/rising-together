@@ -64,6 +64,7 @@ var RThalfcard = require(path.join(APP, 'js', 'halfcard.js'));
 var RTmood = require(path.join(APP, 'js', 'mood.js'));
 var RTsticker = require(path.join(APP, 'js', 'sticker.js'));
 var RTrespond = require(path.join(APP, 'js', 'respond.js'));
+var RTstories = require(path.join(APP, 'js', 'stories.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
@@ -74,6 +75,7 @@ var halfcardSrc = read('js/halfcard.js');
 var moodSrc = read('js/mood.js');
 var stickerSrc = read('js/sticker.js');
 var respondSrc = read('js/respond.js');
+var storiesSrc = read('js/stories.js');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -82,8 +84,36 @@ var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
   'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js',
-  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
+  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
+
+/* ---- story guard (2026-12-03): the build now tells full stories, so
+ * the old clean test's scene-word ban is replaced, not dropped. Story
+ * words are allowed (Chofu, Yokosuka, Tokyo, Tachikawa, Miki, Rin,
+ * field, stadium, neighbour); what stays banned is real names, the
+ * cut option, the rising sun, the banned substring, game/PoC labels,
+ * studied programs, and copied characters. Familiar-character names
+ * are built by concatenation so this test file itself stays clean
+ * (mascots-4 scans test/test.js for them). */
+var STORY_GUARD = ['Murakami', 'Chie', 'Derrick Rose', 'Pau Gasol',
+  'Marc Gasol', 'Russell Westbrook', 'LaMarcus Aldridge', 'Al Horford',
+  'Brian Scalabrine', 'Ben Wallace', 'D.J. Augustin', 'Tyreke Evans',
+  'Tony Reed', 'John Okabayashi', 'WILLIAMS', 'OKABAYASHI', 'REED',
+  'PoC', 'Tap to play', 'Playing —', 'is a game',
+  'Direct Relief', 'Sidewalk Labs',
+  'locker', 'tunnel', 'Soma', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
+  'kite', 'snap', 'Jiro', 'Aya',
+  'Br' + 'own', 'Co' + 'ny', 'Sa' + 'lly', 'Mo' + 'on', 'Ja' + 'mes',
+  'Ch' + 'oco', 'Cat Ma' + 'yor', 'Hope Li' + 'on', 'Hapiman-' + 'ko',
+  'LINE Fri' + 'ends'];
+function assertStoryGuard(code, label) {
+  STORY_GUARD.forEach(function (w) {
+    assert.ok(code.indexOf(w) === -1, label + ': banned content present: ' + w);
+  });
+  assert.ok(code.indexOf('sun') === -1, label + ': the word "sun" appears');
+  assert.ok(code.toLowerCase().indexOf('neon') === -1, label + ': the cut word appears');
+  assert.ok(code.indexOf('32') === -1, label + ': the banned substring "32" appears');
+}
 
 /* ================= 1. files present ================= */
 test('files: all POC-5 files exist, and there is no data/ folder (no scene data)', function () {
@@ -91,8 +121,9 @@ test('files: all POC-5 files exist, and there is no data/ folder (no scene data)
    'vendor/silent-1s.mp4', 'rich-menu-poc5-test.png',
    'rich-menu-poc5-test-image-spec.md',
    'js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'test/test.js',
    'flex-poc5-test.json', 'rich-menu-poc5-test.json', 'TOOLS.md',
+   'img/task-logo.png',
    'poc-5-go-back-fixes-2026-11-29.md',
    'img/poc9-test-poster-alley.webp', 'img/poc9-test-main-on-street.webp',
    'img/poc9-test-character-streetwear.webp', 'img/poc9-test-emotion-strip.webp',
@@ -124,7 +155,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -141,7 +172,7 @@ test('shell: 100dvh LINE green shell, top bar, bottom bar, no pale side-bar colo
   assert.ok(indexSrc.indexOf('class="line-top"') !== -1, 'no LINE top bar in the page');
   assert.ok(indexSrc.indexOf('class="line-actions"') !== -1, 'no bottom action bar in the page');
   assert.ok(indexSrc.indexOf('Rising Together — TEST') !== -1, 'page is not labelled TEST');
-  assert.ok(indexSrc.indexOf('Shell only') !== -1, 'top bar does not say Shell only');
+  assert.ok(indexSrc.indexOf('<span class="line-top-place">Five places — TEST</span>') !== -1, 'top bar does not say Five places — TEST');
 });
 
 test('shell: no web-page structure, no CDN, no scrolling page', function () {
@@ -244,17 +275,16 @@ test('sizing: styles have no centred column and no max-width/max-height constrai
  * Miki / Old Jiro / Aya / WILLIAMS 32. Comments are stripped first,
  * because the engine header names what is absent. The record file
  * TOOLS.md is excluded: it names the same absences as a record. */
-test('clean: no place, person, name, locker, tunnel, job or scene word in code or page (comments stripped)', function () {
-  var code = [engineSrc, liffSrc, appSrc, indexSrc, stylesSrc,
+test('clean: story guard — story words allowed, real names, cut word, rising sun, game/PoC labels, studied programs, copied characters banned (comments stripped)', function () {
+  var code = [engineSrc, liffSrc, appSrc, indexSrc, stylesSrc, storiesSrc,
     read('flex-poc5-test.json'), read('rich-menu-poc5-test.json')
   ].map(stripComments).join('\n');
-  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
-   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
-   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
-   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
-   'kite', 'snap', 'job', '32'
-  ].forEach(function (w) {
-    assert.ok(code.indexOf(w) === -1, 'scene content still present in the clean build: ' + w);
+  assertStoryGuard(code, 'clean build');
+  // The stories themselves are in the build: the five places name
+  // their places and neighbours in plain words.
+  ['Chofu', 'Yokosuka', 'Tokyo', 'Miki', 'Rin', 'field', 'stadium',
+   'neighbour'].forEach(function (w) {
+    assert.ok(code.indexOf(w) !== -1, 'story word missing from the build: ' + w);
   });
 });
 
@@ -352,7 +382,7 @@ test('resume: corrupt stored JSON falls back to empty, never throws; resume line
   assert.deepStrictEqual(RT.loadSave(), RT.defaultSave());
   delete store[RT.SAVE_KEY];
   assert.strictEqual(RT.resumeLine(RT.defaultSave()), null);
-  assert.strictEqual(RT.resumeLine({ lastShape: 'shape-b' }), 'Welcome back — last time you tapped shape B.');
+  assert.strictEqual(RT.resumeLine({ lastShape: 'shape-b' }), 'Welcome back — last place you opened: Miki\'s lost ball.');
   assert.ok(appSrc.indexOf('resumeLine') !== -1, 'app.js does not show the resume line on boot');
   assert.ok(appSrc.indexOf('loadSave') !== -1, 'app.js does not read the device save on boot');
 });
@@ -391,7 +421,7 @@ test('liff: parseDeepLink reads ?episode=&hotspot= and liff.state; generic hotsp
   assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=shape-a', null), { episode: 1, hotspot: 'shape-a', talkback: false });
   assert.deepStrictEqual(RTtalk.parseDeepLink('', '?episode=1&hotspot=shape-b'), { episode: 1, hotspot: 'shape-b', talkback: false });
   assert.deepStrictEqual(RTtalk.parseDeepLink('episode=1&hotspot=shape-c', null), { episode: 1, hotspot: 'shape-c', talkback: false });
-  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=shape-d', null), { episode: 1, hotspot: null, talkback: false }, 'shape-d is not deep-linkable');
+  assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=shape-d', null), { episode: 1, hotspot: 'shape-d', talkback: false }, 'shape-d is deep-linkable — all five places are');
   assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=miki', null), { episode: 1, hotspot: null, talkback: false }, 'a POC-4 hotspot must not parse here');
   assert.deepStrictEqual(RTtalk.parseDeepLink('?episode=1&hotspot=nowhere', null), { episode: 1, hotspot: null, talkback: false });
   assert.deepStrictEqual(RTtalk.parseDeepLink('', ''), { episode: null, hotspot: null, talkback: false });
@@ -463,23 +493,40 @@ atest('liff: getFriendship, getProfile, share, close and send answer honestly ou
 });
 
 /* ================= 13. Flex Message (valid, generic, never sent) ================= */
-test('flex: valid JSON, generic placeholder, altText within limit, LIFF deep link, under 50 KB', function () {
+test('flex: valid JSON, Rin story card, image hero, altText within limit, LIFF deep links, under 50 KB', function () {
   assert.strictEqual(flexJson.type, 'flex');
   assert.strictEqual(flexJson.contents.type, 'bubble');
   assert.ok(typeof flexJson.altText === 'string' && flexJson.altText.length > 0, 'altText missing');
   assert.ok(flexJson.altText.length <= 400, 'altText over the 400-char limit: ' + flexJson.altText.length);
+  assert.ok(flexJson.altText.indexOf('Rin') !== -1, 'altText does not name the story neighbour');
+  assert.ok(flexJson.altText.indexOf('not sent') !== -1, 'altText does not say the card was not sent');
   var bytes = Buffer.byteLength(read('flex-poc5-test.json'), 'utf8');
   assert.ok(bytes < 50000, 'Flex card over the 50 KB limit: ' + bytes);
-  assert.ok(flexJson.contents.hero.backgroundColor === '#06C755', 'Flex hero is not LINE green');
+  // The hero is the story art, not a colour block: Rin's street on
+  // Dobuita Street, the same image file the shell uses as its poster.
+  assert.strictEqual(flexJson.contents.hero.type, 'image', 'Flex hero is not an image');
+  assert.strictEqual(flexJson.contents.hero.url, 'https://chwillpcs-task.github.io/rising-together/poc-9-test/img/poc9-test-main-on-street.webp', 'Flex hero is not Rin\'s street art');
+  assert.strictEqual(flexJson.contents.hero.aspectRatio, '20:13', 'Flex hero aspect ratio is not 20:13');
+  assert.strictEqual(flexJson.contents.hero.size, 'full', 'Flex hero is not full size');
+  assert.strictEqual(flexJson.contents.hero.aspectMode, 'cover', 'Flex hero is not cover');
+  assert.ok(fs.existsSync(path.join(APP, 'img/poc9-test-main-on-street.webp')), 'Flex hero image file is missing locally');
+  // The body is the story in full sentences, in Japanese and English.
+  var bodyTexts = flexJson.contents.body.contents.map(function (c) { return c.text; });
+  assert.deepStrictEqual(bodyTexts, [
+    '誰にも合わないジャケット、一緒に見に行こう',
+    'Come see the jacket that fits nobody.',
+    '夕暮れのドブ板通り — 仕立て見習いのリンが、あなたの助けを待っています。 Rin the tailor\'s apprentice is waiting on Dobuita Street in Yokosuka, and the jacket that fits nobody has waited long enough.',
+    'Test card only — this card has NOT been sent. The real send needs Step 20 to pass and Carl\'s separate go.'
+  ]);
   var footerUris = [];
   flexJson.contents.footer.contents.forEach(function (c) {
     if (c.action && c.action.uri) { footerUris.push(c.action.uri); }
   });
   assert.ok(footerUris.length >= 2, 'no footer URI button');
-  assert.ok(footerUris[0].indexOf('https://liff.line.me/2012800911-VpZqOIqB?episode=1&hotspot=shape-a') === 0,
-    'footer URI is not the test deep link: ' + footerUris[0]);
+  assert.ok(footerUris[0].indexOf('https://liff.line.me/2012800911-VpZqOIqB?episode=2&hotspot=shape-c') === 0,
+    'footer URI is not the story deep link: ' + footerUris[0]);
   // GO BACK §5: every URI in the card must equal a buildDeepLink output.
-  assert.strictEqual(footerUris[0], RTtalk.buildDeepLink(1, 'shape-a', false));
+  assert.strictEqual(footerUris[0], RTtalk.buildDeepLink(2, 'shape-c', false));
   assert.ok(footerUris.indexOf(RTtalk.buildDeepLink(1, null, true)) !== -1,
     'no Respond (?talkback=1) footer button: ' + footerUris.join(', '));
   var postbacks = [];
@@ -487,10 +534,7 @@ test('flex: valid JSON, generic placeholder, altText within limit, LIFF deep lin
     if (c.action && c.action.type === 'postback') { postbacks.push(c.action.data); }
   });
   assert.ok(postbacks.indexOf('poc5-test=ping') !== -1, 'webhook-observable postback ping is gone');
-  var joined = JSON.stringify(flexJson);
-  ['Chofu', 'Miki', 'locker', 'tunnel'].forEach(function (w) {
-    assert.ok(joined.indexOf(w) === -1, 'scene content in the Flex card: ' + w);
-  });
+  assertStoryGuard(JSON.stringify(flexJson), 'Flex card');
 });
 
 /* ================= 14. Rich Menu (valid, 2500x1686, tiles 833+833+834) ================= */
@@ -514,6 +558,8 @@ test('rich menu: valid JSON, 2500x1686, three tiles 833+833+834, full height, no
   assert.strictEqual(richJson.areas[1].action.uri, RTtalk.buildDeepLink(1, 'shape-b', false));
   assert.strictEqual(richJson.areas[2].action.uri, RTtalk.buildDeepLink(1, null, true));
   assert.strictEqual(richJson.areas[2].action.label, 'Respond');
+  assert.deepStrictEqual(richJson.areas.map(function (a) { return a.action.label; }),
+    ['The fence trade', 'Miki\'s lost ball', 'Respond']);
   // GO BACK §5: the menu image exists now (the POC-3 blocker).
   assert.ok(fs.existsSync(path.join(APP, 'rich-menu-poc5-test.png')), 'rich menu image is missing');
   var png = fs.readFileSync(path.join(APP, 'rich-menu-poc5-test.png'));
@@ -521,10 +567,7 @@ test('rich menu: valid JSON, 2500x1686, three tiles 833+833+834, full height, no
   assert.strictEqual(png.readUInt32BE(20), 1686, 'rich menu image height is not 1686');
   assert.ok(typeof richJson.chatBarText === 'string' && richJson.chatBarText.length > 0, 'chatBarText missing');
   assert.strictEqual(richJson.selected, false, 'menu must not be selected by default');
-  var joined = JSON.stringify(richJson);
-  ['Chofu', 'Miki', 'locker', 'tunnel'].forEach(function (w) {
-    assert.ok(joined.indexOf(w) === -1, 'scene content in the Rich Menu: ' + w);
-  });
+  assertStoryGuard(JSON.stringify(richJson), 'Rich Menu');
 });
 
 /* ================= 15. Tools register: named, prepared/held, licences noted ================= */
@@ -683,7 +726,7 @@ test('goback-3: saveNow persists the in-memory save; owner is marked, never sile
 test('goback-3: buildDeepLink is the one deep-link source; talkback param parses', function () {
   assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-a', false), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&hotspot=shape-a');
   assert.strictEqual(RTtalk.buildDeepLink(1, null, true), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&talkback=1');
-  assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-d', false), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1', 'shape-d must not build a hotspot link');
+  assert.strictEqual(RTtalk.buildDeepLink(1, 'shape-d', false), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&hotspot=shape-d', 'shape-d must build a hotspot link — all five places are deep-linkable');
   assert.deepStrictEqual(RTtalk.parseQuery('?episode=1&talkback=1'), { episode: 1, hotspot: null, talkback: true });
 });
 
@@ -701,14 +744,23 @@ test('goback-4: sequential identity — profile before friendship before game bo
 test('goback-5: share preserves the place — arrival hotspot is kept when nothing was tapped', function () {
   delete store[RT.SAVE_KEY];
   RT.setSaveUser(null);
+  // The earlier saveNow test left lastShape 'shape-e' in the
+  // in-memory save; deleting the store key does not clear it, and
+  // setSaveUser(null) does not reset it when the key is unchanged —
+  // so reset the in-memory save first. The engine is correct: with
+  // no last shape saved, the arrival hotspot is what Share keeps.
+  var s0 = RT.getCurrentSave();
+  s0.lastShape = null;
+  s0.taps = 0;
+  RT.saveNow();
   RT.setArrivalHotspot('shape-b');
   assert.strictEqual(RT.getCurrentHotspot(), 'shape-b', 'arrival hotspot was not kept for Share');
   var s = RT.getCurrentSave();
   s.lastShape = 'shape-c';
   RT.saveNow();
   assert.strictEqual(RT.getCurrentHotspot(), 'shape-c', 'tapped shape did not win over the arrival hotspot');
-  assert.strictEqual(RT.shareLineFor('shape-c'), 'Shape C — a triangle.', 'share line is not tied to the current piece');
-  assert.strictEqual(RT.shareLineFor('shape-e'), 'Shape E — a ring.');
+  assert.strictEqual(RT.shareLineFor('shape-c'), 'The jacket that fits nobody — Dobuita Street, Yokosuka. Rin the tailor\'s apprentice has a jacket that fits nobody, and she needs a hand to measure it and fit it.', 'share line is not tied to the current place');
+  assert.strictEqual(RT.shareLineFor('shape-e'), 'The ridge that gave its soil — Ishinomaki. The steward walks the high ground above the coast, placing three wayfinding markers so neighbours can meet before any alarm sounds.');
   delete store[RT.SAVE_KEY];
   RT.setSaveUser(null);
 });
@@ -863,7 +915,8 @@ test('goback-10: daily pull gate vs monthly push cap are separate rules', functi
   assert.deepStrictEqual(RTfeed.availableMoments(RTfeed.MOMENTS, '2026-11-29').map(function (m) { return m.id; }), ['moment-a']);
   assert.deepStrictEqual(RTfeed.availableMoments(RTfeed.MOMENTS, '2026-12-01').map(function (m) { return m.id; }), ['moment-a', 'moment-b', 'moment-c']);
   assert.strictEqual(RTfeed.nextMomentDate(RTfeed.MOMENTS, '2026-11-29'), '2026-11-30');
-  assert.strictEqual(RTfeed.nextMomentDate(RTfeed.MOMENTS, '2026-12-01'), null);
+  assert.strictEqual(RTfeed.nextMomentDate(RTfeed.MOMENTS, '2026-12-01'), '2026-12-02', 'the next moment after 2026-12-01 is moment-d, 2026-12-02');
+  assert.strictEqual(RTfeed.nextMomentDate(RTfeed.MOMENTS, '2026-12-03'), null, 'no moment is dated after 2026-12-03');
   assert.strictEqual(RTfeed.broadcastAllowed(null, '2026-11-29').allowed, true);
   assert.strictEqual(RTfeed.broadcastAllowed('2026-11-05', '2026-11-29').allowed, false, 'monthly broadcast cap not enforced');
   assert.strictEqual(RTfeed.broadcastAllowed('2026-10-05', '2026-11-29').allowed, true);
@@ -987,19 +1040,15 @@ test('poc9: HTML poster uses the alley art; figures strip lists the same 17 figu
   assert.ok(strip[0].indexOf('<figcaption>Test figure — MST-10</figcaption>') !== -1, 'MST-10 figure caption missing');
 });
 
-test('poc9: poster art is a layer only — no new scene, no story, no names in code or page', function () {
-  var code = [engineSrc, liffSrc, appSrc, indexSrc, stylesSrc,
+test('poc9: poster art is a layer only — the story guard holds in code and page, no new scene, no real names', function () {
+  var code = [engineSrc, liffSrc, appSrc, indexSrc, stylesSrc, storiesSrc,
     read('flex-poc5-test.json'), read('rich-menu-poc5-test.json')
   ].map(stripComments).join('\n');
-  // The POC-9 additions must not smuggle in scene content: the same
-  // banned list as the POC-5 clean test, plus the figure files must
-  // not carry a name.
-  ['Chofu', 'locker', 'tunnel', 'mission', 'district', 'field',
-   'Soma', 'Tokyo', 'job', 'Miki', 'Jiro', 'Aya'
-  ].forEach(function (w) {
-    assert.ok(code.indexOf(w) === -1, 'scene content in the POC-9 build: ' + w);
-  });
-  assert.ok(indexSrc.indexOf('TEST — shell only') !== -1, 'page lost its TEST label');
+  // The POC-9 additions must not smuggle in banned content: the
+  // story guard, same as the POC-5 clean test — story words are
+  // allowed, real names and the rest are not.
+  assertStoryGuard(code, 'POC-9 build');
+  assert.ok(indexSrc.indexOf('<title>Rising Together — TEST shell only</title>') !== -1, 'page lost its TEST title');
   assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
 });
 
@@ -1054,7 +1103,7 @@ test('stage2-fix-3: label never sits on a shape — floor below the bottom shape
 });
 
 /* ================= 27. Stage 3: the Today feed screen ================= */
-test('stage3-1: Today screen in the page — sheet, explainer, three TEST cards newest first, Follow + Open per card', function () {
+test('stage3-1: Today screen in the page — sheet, explainer, five story cards newest first, Follow + Open per card', function () {
   assert.ok(indexSrc.indexOf('id="today-open"') !== -1, 'no Today feed button in the strip');
   assert.ok(indexSrc.indexOf('id="today-sheet"') !== -1, 'no Today sheet in the page');
   assert.ok(indexSrc.indexOf('id="today-list"') !== -1, 'no Today list in the sheet');
@@ -1068,45 +1117,46 @@ test('stage3-1: Today screen in the page — sheet, explainer, three TEST cards 
   assert.ok(indexSrc.indexOf('id="today-detail-back"') !== -1, 'no Back to the feed button in the moment detail');
   assert.ok(indexSrc.indexOf('id="today-detail-status"') !== -1, 'no status line in the moment detail');
   assert.ok(indexSrc.indexOf('id="today-close"') !== -1, 'no Close button on the Today sheet');
-  // Three cards, newest first in the DOM: C (2026-12-01), B, A.
+  // Five cards, newest first in the DOM: E (2026-12-03), D, C, B, A.
   var cards = [];
-  var re = /data-card="(moment-[abc])"/g;
+  var re = /data-card="(moment-[a-e])"/g;
   var m;
   while ((m = re.exec(indexSrc)) !== null) { cards.push(m[1]); }
-  assert.deepStrictEqual(cards, ['moment-c', 'moment-b', 'moment-a'], 'Today cards are not newest first: ' + cards);
-  ['moment-a', 'moment-b', 'moment-c'].forEach(function (id) {
+  assert.deepStrictEqual(cards, ['moment-e', 'moment-d', 'moment-c', 'moment-b', 'moment-a'], 'Today cards are not newest first: ' + cards);
+  ['moment-a', 'moment-b', 'moment-c', 'moment-d', 'moment-e'].forEach(function (id) {
     assert.ok(indexSrc.indexOf('data-feed-moment="' + id + '"') !== -1, 'no Open button for ' + id);
     assert.ok(indexSrc.indexOf('data-follow="' + id + '"') !== -1, 'no Follow button for ' + id);
   });
-  // Every card is labelled TEST, and the detail says plainly that no
-  // scene is built behind the moment.
-  assert.strictEqual((indexSrc.match(/<p class="moment-test">TEST<\/p>/g) || []).length, 4, 'expected a TEST label on each of the 3 cards plus the detail');
-  assert.ok(indexSrc.indexOf('No scene is built behind this moment') !== -1, 'detail does not say plainly that no scene is built behind the moment');
+  // Every card is labelled TEST, and the detail says plainly that
+  // the moment opens its place in this shell — the story lives there.
+  assert.strictEqual((indexSrc.match(/<p class="moment-test">TEST<\/p>/g) || []).length, 6, 'expected a TEST label on each of the 5 cards plus the detail');
+  assert.ok(indexSrc.indexOf('This moment opens its place in this shell — the story lives there, and nothing else.') !== -1, 'detail does not say plainly that the story lives in the place');
   assert.ok(stylesSrc.indexOf('.moment-card') !== -1, 'no moment-card styling');
   assert.ok(stylesSrc.indexOf('.today-sheet') !== -1 || stylesSrc.indexOf('#today-detail') !== -1, 'no Today screen styling');
 });
 
 test('stage3-2: feed order — newest first, followed first within each group', function () {
   assert.deepStrictEqual(RTfeed.orderFeedNewest(RTfeed.MOMENTS, []).map(function (m) { return m.id; }),
-    ['moment-c', 'moment-b', 'moment-a'], 'feed is not newest first');
+    ['moment-e', 'moment-d', 'moment-c', 'moment-b', 'moment-a'], 'feed is not newest first');
   assert.deepStrictEqual(RTfeed.orderFeedNewest(RTfeed.MOMENTS, ['moment-a']).map(function (m) { return m.id; }),
-    ['moment-a', 'moment-c', 'moment-b'], 'a followed moment did not come first');
+    ['moment-a', 'moment-e', 'moment-d', 'moment-c', 'moment-b'], 'a followed moment did not come first');
   assert.deepStrictEqual(RTfeed.orderFeedNewest(RTfeed.MOMENTS, ['moment-a', 'moment-c']).map(function (m) { return m.id; }),
-    ['moment-c', 'moment-a', 'moment-b'], 'followed moments are not newest first among themselves');
+    ['moment-c', 'moment-a', 'moment-e', 'moment-d', 'moment-b'], 'followed moments are not newest first among themselves');
   assert.deepStrictEqual(RTfeed.feedList(RTfeed.MOMENTS, [], '2026-11-29').map(function (m) { return m.id; }),
     ['moment-a'], 'feed list on 2026-11-29 shows a moment that is not available yet');
   assert.deepStrictEqual(RTfeed.feedList(RTfeed.MOMENTS, ['moment-a'], '2026-12-03').map(function (m) { return m.id; }),
-    ['moment-a', 'moment-c', 'moment-b'], 'feed list on 2026-12-03 is not followed-first, newest-first');
+    ['moment-a', 'moment-e', 'moment-d', 'moment-c', 'moment-b'], 'feed list on 2026-12-03 is not followed-first, newest-first');
   // The old ascending order is unchanged — Stage 3 adds, it does not rewrite.
   assert.deepStrictEqual(RTfeed.orderFeed(RTfeed.MOMENTS, []).map(function (m) { return m.id; }),
-    ['moment-a', 'moment-b', 'moment-c']);
+    ['moment-a', 'moment-b', 'moment-c', 'moment-d', 'moment-e']);
 });
 
 test('stage3-3: moment lookup — each shape names its moment, unknown is null', function () {
   assert.strictEqual(RTfeed.momentForShape('shape-a').id, 'moment-a');
   assert.strictEqual(RTfeed.momentForShape('shape-b').id, 'moment-b');
   assert.strictEqual(RTfeed.momentForShape('shape-c').id, 'moment-c');
-  assert.strictEqual(RTfeed.momentForShape('shape-d'), null, 'shape D has no moment — only A–C are deep-linkable');
+  assert.strictEqual(RTfeed.momentForShape('shape-d').id, 'moment-d', 'shape D has a moment now — all five places do');
+  assert.strictEqual(RTfeed.momentForShape('shape-e').id, 'moment-e', 'shape E has a moment now — all five places do');
   assert.strictEqual(RTfeed.momentForShape('shape-z'), null);
   assert.strictEqual(RTfeed.momentForId('moment-b').shape, 'shape-b');
   assert.strictEqual(RTfeed.momentForId('nope'), null);
@@ -1138,8 +1188,8 @@ test('stage3-4: moment deep link — ?moment= reads from one source only, unknow
 test('stage3-5: return/resume — lastMoment persists in the one save, resume line names it', function () {
   assert.strictEqual(RT.setLastMoment('moment-b'), 'moment-b');
   assert.strictEqual(RT.loadSave().lastMoment, 'moment-b', 'lastMoment did not survive the save round-trip');
-  assert.strictEqual(RTfeed.resumeMomentLine('moment-b'), 'Welcome back — last moment opened: TEST Shape B — a square.');
-  assert.strictEqual(RTfeed.resumeMomentLine('moment-c'), 'Welcome back — last moment opened: TEST Shape C — a triangle.');
+  assert.strictEqual(RTfeed.resumeMomentLine('moment-b'), 'Welcome back — last moment opened: Miki\'s lost ball.');
+  assert.strictEqual(RTfeed.resumeMomentLine('moment-c'), 'Welcome back — last moment opened: The jacket that fits nobody.');
   assert.strictEqual(RTfeed.resumeMomentLine(null), null);
   assert.strictEqual(RTfeed.resumeMomentLine('nope'), null);
   assert.strictEqual(RT.setLastMoment(null), null);
@@ -1225,29 +1275,34 @@ test('stage4-1: Surfaces screen in the page — open button, sheet, every step s
   assert.ok(stylesSrc.indexOf('.rich-tile') !== -1, 'no Rich Menu tile styling');
 });
 
-test('stage4-2: Flex preview in HTML matches the JSON — hero, body lines, footer labels/URIs, postback data, draft-only + not-sent labels', function () {
+test('stage4-2: Flex preview in HTML matches the JSON — image hero, body lines, footer labels/URIs, postback data, not-sent labels', function () {
   var p = RTsurfaces.flexPreview(flexJson);
-  assert.strictEqual(p.hero, 'Platform test');
-  assert.strictEqual(p.heroSub, 'A placeholder card — format only.');
+  assert.strictEqual(p.hero, null, 'Flex preview hero text is gone — the hero is an image now');
+  assert.strictEqual(p.heroSub, null, 'Flex preview hero sub is gone — the hero is an image now');
+  assert.strictEqual(p.heroImage, 'https://chwillpcs-task.github.io/rising-together/poc-9-test/img/poc9-test-main-on-street.webp');
   assert.deepStrictEqual(p.bodyLines, [
-    'This card tests the Flex Message format with the tools themselves. It names no place, no person, and no scene.',
-    'Draft only. Never send this card to a visitor. Delete it before any real card is built.'
+    '誰にも合わないジャケット、一緒に見に行こう',
+    'Come see the jacket that fits nobody.',
+    '夕暮れのドブ板通り — 仕立て見習いのリンが、あなたの助けを待っています。 Rin the tailor\'s apprentice is waiting on Dobuita Street in Yokosuka, and the jacket that fits nobody has waited long enough.',
+    'Test card only — this card has NOT been sent. The real send needs Step 20 to pass and Carl\'s separate go.'
   ]);
   assert.deepStrictEqual(p.buttons.map(function (b) { return b.label; }),
-    ['Open the test app', 'Respond', 'Send a test ping']);
-  assert.strictEqual(p.buttons[0].uri, RTtalk.buildDeepLink(1, 'shape-a', false));
+    ['Walk Here', 'Respond', 'Send a test ping']);
+  assert.strictEqual(p.buttons[0].uri, RTtalk.buildDeepLink(2, 'shape-c', false));
   assert.strictEqual(p.buttons[1].uri, RTtalk.buildDeepLink(1, null, true));
   assert.strictEqual(p.buttons[2].data, 'poc5-test=ping');
-  // The HTML preview carries the same values, not a rewrite.
-  assert.ok(indexSrc.indexOf('Platform test') !== -1, 'Flex hero text is not in the page');
-  assert.ok(indexSrc.indexOf('A placeholder card — format only.') !== -1, 'Flex hero sub is not in the page');
+  // The HTML preview carries the same values, not a rewrite: the
+  // hero image, the story body lines, the three footer buttons.
+  assert.ok(indexSrc.indexOf('<img src="img/poc9-test-main-on-street.webp"') !== -1, 'Flex hero image is not in the page');
+  assert.ok(indexSrc.indexOf('Rin\'s street on Dobuita Street, Yokosuka, at golden hour') !== -1, 'Flex hero image alt does not name the story place');
   p.bodyLines.forEach(function (line) {
     assert.ok(indexSrc.indexOf(line) !== -1, 'Flex body line is not in the page: ' + line);
   });
-  assert.ok(indexSrc.indexOf(RTtalk.buildDeepLink(1, 'shape-a', false)) === -1, 'a live deep link must not sit in the preview HTML as a link — the preview buttons open in-shell only');
+  assert.ok(indexSrc.indexOf('liff.line.me') === -1, 'a live deep link must not sit in the preview HTML as a link — the preview buttons open in-shell only');
   assert.ok(indexSrc.indexOf('id="surfaces-flex-open"') !== -1, 'no in-shell Flex Open button');
+  assert.ok(indexSrc.indexOf('Walk Here') !== -1, 'Flex Open button does not say Walk Here');
   assert.ok(indexSrc.indexOf('NOT sent in this build') !== -1, 'Flex preview has no NOT-sent label');
-  assert.ok(indexSrc.indexOf('Draft only. Never send this card to a visitor.') !== -1, 'Flex preview lost its draft-only label');
+  assert.ok(indexSrc.indexOf('Test card only — this card has NOT been sent.') !== -1, 'Flex preview lost its not-sent body line');
 });
 
 test('stage4-3: flexLinksMatch — true for the real card, false when a footer URI is tampered with', function () {
@@ -1268,7 +1323,7 @@ test('stage4-4: Rich Menu preview in HTML matches the JSON — image, 3 tiles, g
   assert.strictEqual(p.width, 2500);
   assert.strictEqual(p.height, 1686);
   assert.deepStrictEqual(p.tiles.map(function (t) { return t.label; }),
-    ['Test shape A', 'Test shape B', 'Respond']);
+    ['The fence trade', 'Miki\'s lost ball', 'Respond']);
   assert.deepStrictEqual(p.tiles.map(function (t) { return t.width; }), [833, 833, 834]);
   assert.strictEqual(p.totalWidth, 2500, 'tile widths do not sum to the image width');
   assert.strictEqual(p.tiles[0].uri, RTtalk.buildDeepLink(1, 'shape-a', false));
@@ -1301,7 +1356,7 @@ test('stage4-6: local ping — exact reply text, one reply, one record, hashed i
   var out = RTsurfaces.localPing(RTwebhook, storeW, ev, { nowMs: 1000000, salt: 'test-salt' });
   assert.strictEqual(out.action, 'handled');
   assert.strictEqual(out.replyText, RTsurfaces.PING_REPLY_TEXT);
-  assert.strictEqual(out.replyText, 'POC test received — this was a platform test, nothing was stored about you beyond the test record below.');
+  assert.strictEqual(out.replyText, 'Test received — this was a platform test, nothing was stored about you beyond the test record below.');
   assert.strictEqual(out.replies, 1, 'local ping did not reply exactly once');
   assert.strictEqual(out.stored, 1, 'local ping did not store exactly once');
   assert.ok(out.record, 'no stored record on the local ping');
@@ -1420,11 +1475,11 @@ test('stage4-12: Step 26 Keep Memo — exact shipped pre-send wording is present
 
 test('stage4-13: Step 27 welcome-back line names the last moment or shape; a clean start says so honestly', function () {
   assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, 'moment-b', null),
-    'Welcome back — last moment opened: TEST Shape B — a square.');
+    'Welcome back — last moment opened: Miki\'s lost ball.');
   assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, 'moment-c', null),
-    'Welcome back — last moment opened: TEST Shape C — a triangle.');
+    'Welcome back — last moment opened: The jacket that fits nobody.');
   assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, null, 'shape-c'),
-    'Welcome back — last time you tapped shape C.');
+    'Welcome back — last place you opened: The jacket that fits nobody.');
   assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, null, null),
     'Clean start — nothing opened yet on this device. Come back tomorrow and this line will say what you opened last.');
   assert.strictEqual(RTsurfaces.step27Line(RTfeed.MOMENTS, 'nope', null).indexOf('Clean start'), 0,
@@ -1749,13 +1804,14 @@ test('gaps-2: newSinceLastVisit — dated moments that arrived since the last vi
   assert.deepStrictEqual(RTgaps.newSinceLastVisit(m, '2026-12-05', '2026-12-05'), []);
   assert.deepStrictEqual(RTgaps.newSinceLastVisit([], '2026-11-29', '2026-12-01'), []);
   assert.strictEqual(RTgaps.nextMomentDate(m, '2026-11-30'), '2026-12-01');
-  assert.strictEqual(RTgaps.nextMomentDate(m, '2026-12-01'), null, 'no moment is dated after 2026-12-01');
+  assert.strictEqual(RTgaps.nextMomentDate(m, '2026-12-01'), '2026-12-02', 'the next moment after 2026-12-01 is moment-d, 2026-12-02');
+  assert.strictEqual(RTgaps.nextMomentDate(m, '2026-12-03'), null, 'no moment is dated after 2026-12-03');
 });
 
 test('gaps-3: nextStepFor — one gentle next step, newest new moment first, then followed, last moment, last shape', function () {
   var m = RTfeed.MOMENTS;
   var s = RTgaps.nextStepFor(m, [], null, null, '2026-11-30', '2026-12-01');
-  assert.deepStrictEqual(s, { kind: 'moment', id: 'moment-c', shape: 'shape-c', title: 'Shape C — a triangle', label: 'Open TEST Shape C — a triangle' });
+  assert.deepStrictEqual(s, { kind: 'moment', id: 'moment-c', shape: 'shape-c', title: 'The jacket that fits nobody', label: 'Open The jacket that fits nobody' });
   s = RTgaps.nextStepFor(m, ['moment-a'], null, null, '2026-12-01', '2026-12-01');
   assert.strictEqual(s.id, 'moment-a', 'with nothing new, the followed moment is the next step');
   s = RTgaps.nextStepFor(m, [], 'moment-b', null, '2026-12-01', '2026-12-01');
@@ -1774,10 +1830,10 @@ test('gaps-4: gapSummary — first visit is said honestly, everything new, next 
   assert.strictEqual(s.daysAway, null);
   assert.strictEqual(s.gapWords, null);
   assert.deepStrictEqual(s.newMoments.map(function (x) { return x.id; }), ['moment-a', 'moment-b', 'moment-c']);
-  assert.strictEqual(s.nextDate, null);
+  assert.strictEqual(s.nextDate, '2026-12-02');
   assert.strictEqual(s.welcomeLine, 'Welcome — this is your first visit on this device.');
   assert.strictEqual(s.changedLine, RTgaps.FIRST_VISIT_CHANGED);
-  assert.strictEqual(s.nextLine, 'No further test moment is dated yet.');
+  assert.strictEqual(s.nextLine, 'Next story moment opens on 2026-12-02.');
   assert.strictEqual(s.nextStep.id, 'moment-c');
 });
 
@@ -1787,11 +1843,11 @@ test('gaps-5: gapSummary — return the next day names the last moment, the new 
   assert.strictEqual(s.daysAway, 1);
   assert.strictEqual(s.gapWords, 'yesterday');
   assert.deepStrictEqual(s.newMoments.map(function (x) { return x.id; }), ['moment-c']);
-  assert.strictEqual(s.welcomeLine, 'Welcome back — last moment opened: TEST Shape B — a square, yesterday.');
-  assert.strictEqual(s.changedLine, 'Since your last visit, 1 new test moment arrived: TEST Shape C — a triangle.');
-  assert.strictEqual(s.nextLine, 'No further test moment is dated yet.');
+  assert.strictEqual(s.welcomeLine, 'Welcome back — last moment opened: Miki\'s lost ball, yesterday.');
+  assert.strictEqual(s.changedLine, 'Since your last visit, 1 new story moment arrived: The jacket that fits nobody.');
+  assert.strictEqual(s.nextLine, 'Next story moment opens on 2026-12-02.');
   assert.strictEqual(s.nextStep.id, 'moment-c');
-  assert.strictEqual(s.nextStep.label, 'Open TEST Shape C — a triangle');
+  assert.strictEqual(s.nextStep.label, 'Open The jacket that fits nobody');
 });
 
 test('gaps-6: gapSummary — same-day return says nothing new and falls back to the last moment', function () {
@@ -1801,12 +1857,12 @@ test('gaps-6: gapSummary — same-day return says nothing new and falls back to 
   assert.deepStrictEqual(s.newMoments, []);
   assert.strictEqual(s.changedLine, RTgaps.NOTHING_NEW);
   assert.strictEqual(s.nextStep.id, 'moment-c', 'same-day return: the next step is the last moment, not a new one');
-  assert.strictEqual(s.welcomeLine, 'Welcome back — last moment opened: TEST Shape C — a triangle, today.');
+  assert.strictEqual(s.welcomeLine, 'Welcome back — last moment opened: The jacket that fits nobody, today.');
   var s2 = RTgaps.gapSummary({ moments: RTfeed.MOMENTS, followed: [], lastMoment: null, lastShape: 'shape-a', lastVisit: '2026-11-29', today: '2026-12-01' });
   assert.strictEqual(s2.daysAway, 2);
   assert.strictEqual(s2.gapWords, '2 days ago');
-  assert.strictEqual(s2.welcomeLine, 'Welcome back — last time you tapped shape A, 2 days ago.');
-  assert.strictEqual(s2.changedLine, 'Since your last visit, 2 new test moments arrived: TEST Shape B — a square, TEST Shape C — a triangle.');
+  assert.strictEqual(s2.welcomeLine, 'Welcome back — last place you opened: The fence trade, 2 days ago.');
+  assert.strictEqual(s2.changedLine, 'Since your last visit, 2 new story moments arrived: Miki\'s lost ball, The jacket that fits nobody.');
 });
 
 test('gaps-7: no guilt anywhere — no "missed you", no chase, no countdown in any gap line', function () {
@@ -1902,18 +1958,9 @@ test('gaps-10: app wires the Between-visits screen — open, render, next step, 
   assert.ok(stylesSrc.indexOf('#gaps-next-step') !== -1, 'no next-step button styling');
 });
 
-test('gaps-11: the gap module is clean — no scene word, no rising-sun word, no cut-option word in it', function () {
+test('gaps-11: the gap module is clean — the story guard holds in it', function () {
   var code = gapsSrc.replace(/\/\*[\s\S]*?\*\//g, '');
-  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
-   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
-   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
-   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
-   'kite', 'snap', 'job', '32'
-  ].forEach(function (w) {
-    assert.ok(code.indexOf(w) === -1, 'scene content in js/gaps.js: ' + w);
-  });
-  assert.ok(gapsSrc.indexOf('sun') === -1, 'the word "sun" appears in js/gaps.js');
-  assert.ok(gapsSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/gaps.js');
+  assertStoryGuard(code, 'js/gaps.js');
 });
 
 /* ================= 33. Original mascots (actual build, 2026-12-03) ================= */
@@ -2004,31 +2051,23 @@ test('mascots-4: familiar-character names appear nowhere in code, page, or tests
   });
 });
 
-test('mascots-5: mascot code and page are clean — no rising-sun word, no cut word, no scene word', function () {
+test('mascots-5: mascot code and page are clean — the story guard holds, no rising-sun word, no cut word', function () {
   [engineSrc, indexSrc, stylesSrc].forEach(function (src) {
     assert.ok(src.indexOf('sun') === -1, 'the word "sun" appears in the mascot code or page');
   });
   [engineSrc, indexSrc, stylesSrc].forEach(function (src) {
     assert.ok(src.toLowerCase().indexOf('neon') === -1, 'the cut word appears in the mascot code or page');
   });
-  // The MASCOTS list itself carries no scene word.
+  // The MASCOTS list itself carries no banned content.
   var mascotBlock = engineSrc.match(/var MASCOTS = \[[\s\S]*?\];/);
   assert.ok(mascotBlock, 'MASCOTS list not found in engine.js');
-  ['Chofu', 'locker', 'tunnel', 'mission', 'district', 'field',
-   'Soma', 'Tokyo', 'job'
-  ].forEach(function (w) {
-    assert.ok(mascotBlock[0].indexOf(w) === -1, 'scene word in the MASCOTS list: ' + w);
-  });
-  // The two mascot figures in the page carry no scene word either.
+  assertStoryGuard(mascotBlock[0], 'MASCOTS list');
+  // The two mascot figures in the page carry no banned content either.
   ['img/poc9-test-mascot-01.webp', 'img/poc9-test-mascot-02.webp'].forEach(function (f) {
     var at = indexSrc.indexOf('src="' + f + '"');
     assert.ok(at !== -1, f + ' is not in the page');
     var fig = indexSrc.slice(at, indexSrc.indexOf('</figure>', at));
-    ['Chofu', 'locker', 'tunnel', 'mission', 'district', 'field',
-     'Soma', 'Tokyo', 'job'
-    ].forEach(function (w) {
-      assert.ok(fig.indexOf(w) === -1, 'scene word in the mascot figure: ' + w);
-    });
+    assertStoryGuard(fig, 'mascot figure ' + f);
   });
   assert.ok(indexSrc.indexOf('TEST build') !== -1, 'page lost its TEST label');
   assert.ok(indexSrc.indexOf('internal review only') !== -1, 'page lost its internal-review-only label');
@@ -2097,8 +2136,8 @@ test('welcome-3: merchant panel — one test photo, with credit, with say-so, do
 
 test('welcome-4: visitor panel — one line, one next step; every panel ends with exactly one plain next step', function () {
   var p = RTwelcome.panelById('visitor');
-  assert.strictEqual(p.body, 'This is a test of a small app inside LINE. You tap shapes, look at test moments, and tell us what you think.');
-  assert.strictEqual(p.nextLabel, 'Tap to play');
+  assert.strictEqual(p.body, 'This is a test of a small app inside LINE. You visit five places — a snowy fence in Chofu in 1971, a lost ball in Chofu today, a tailor’s shop and a café on Dobuita Street in Yokosuka, and the high ground in Ishinomaki — meet one neighbour in each place, and tell us what you think.');
+  assert.strictEqual(p.nextLabel, 'Tap to explore');
   assert.strictEqual(p.nextTarget, 'play');
   RTwelcome.PANELS.forEach(function (panel) {
     assert.ok(panel.body.indexOf(panel.nextLabel) === -1, 'panel body repeats its next-step label: ' + panel.id);
@@ -2150,16 +2189,9 @@ test('welcome-6: no send mechanism — no push, no broadcast, no network, no LIN
   assert.ok(indexSrc.indexOf(RTwelcome.NO_SEND_NOTE) !== -1, 'the page does not carry the no-send note verbatim — one source only');
 });
 
-test('welcome-7: the welcome view is clean — no scene word, no rising-sun word, no cut-option word, no real name or amount in it', function () {
+test('welcome-7: the welcome view is clean — the story guard holds, no rising-sun word, no cut-option word, no real name or amount in it', function () {
   var code = welcomeSrc.replace(/\/\*[\s\S]*?\*\//g, '');
-  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
-   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
-   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
-   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
-   'kite', 'snap', 'job', '32'
-  ].forEach(function (w) {
-    assert.ok(code.indexOf(w) === -1, 'scene content in js/welcome.js: ' + w);
-  });
+  assertStoryGuard(code, 'js/welcome.js');
   [welcomeSrc, indexSrc, stylesSrc].forEach(function (src) {
     assert.ok(src.indexOf('sun') === -1, 'the word "sun" appears in the welcome code or page');
   });
@@ -2209,8 +2241,8 @@ test('welcome-8: self-contained — app.js untouched, wiring is DOMContentLoaded
  * chat -> share -> return/resume. POC proof: tools only, all
  * together, conflicts checked: share vs return, respond vs
  * share, deep links vs return/resume, Flex vs Rich Menu. */
-test('halfcard-1: one generic test job, 45 seconds inside the 30-60 span, five steps A-E, two sizes Tall 75 / Compact 50', function () {
-  assert.strictEqual(RThalfcard.JOB_ID, 'shapes');
+test('halfcard-1: one five-place run, 45 seconds inside the 30-60 span, five steps A-E, two sizes Tall 75 / Compact 50', function () {
+  assert.strictEqual(RThalfcard.JOB_ID, 'places');
   assert.strictEqual(RThalfcard.JOB_DURATION_SEC, 45);
   assert.ok(RThalfcard.JOB_DURATION_SEC >= RThalfcard.JOB_MIN_SEC, 'job is shorter than the agenda span');
   assert.ok(RThalfcard.JOB_DURATION_SEC <= RThalfcard.JOB_MAX_SEC, 'job is longer than the agenda span');
@@ -2265,63 +2297,64 @@ test('halfcard-3: timer and job state — 45 seconds, done beats the clock, zero
   assert.strictEqual(RThalfcard.timerLine(45), '45 seconds left.');
   assert.strictEqual(RThalfcard.timerLine(0), '0 seconds left.');
   assert.ok(RThalfcard.progressLine([]).indexOf('none yet') !== -1, 'no taps yet is not said plainly');
-  assert.ok(RThalfcard.progressLine(['A', 'B']).indexOf('next: C') !== -1, 'progress does not name the next shape');
+  assert.ok(RThalfcard.progressLine(['A', 'B']).indexOf('next: The jacket that fits nobody') !== -1, 'progress does not name the next place');
 });
 
 test('halfcard-4: deep link — page query wins wholly, else liff.state, bad job opens nothing', function () {
-  assert.deepStrictEqual(RThalfcard.parseHalfcardParam('?halfcard=1&job=shapes', null), { open: true, job: 'shapes' });
-  assert.deepStrictEqual(RThalfcard.parseHalfcardParam('', '?halfcard=1&job=shapes'), { open: true, job: 'shapes' });
+  assert.deepStrictEqual(RThalfcard.parseHalfcardParam('?halfcard=1&job=places', null), { open: true, job: 'places' });
+  assert.deepStrictEqual(RThalfcard.parseHalfcardParam('', '?halfcard=1&job=places'), { open: true, job: 'places' });
   assert.strictEqual(RThalfcard.parseHalfcardParam('', null), null, 'no param must open nothing');
   assert.strictEqual(RThalfcard.parseHalfcardParam('?halfcard=1&job=other', null), null, 'an unknown job must open nothing');
-  assert.strictEqual(RThalfcard.parseHalfcardParam('?halfcard=0&job=shapes', null), null, 'halfcard=0 must open nothing');
+  assert.strictEqual(RThalfcard.parseHalfcardParam('?halfcard=0&job=places', null), null, 'halfcard=0 must open nothing');
   assert.strictEqual(RThalfcard.parseHalfcardParam('?episode=1&hotspot=shape-a', null), null, 'a plain shape link is not a half-card link');
-  var both = RThalfcard.parseHalfcardParam('?halfcard=1&job=shapes', '?halfcard=1&job=other');
-  assert.deepStrictEqual(both, { open: true, job: 'shapes' }, 'page query must win wholly over liff.state, never a merge');
+  var both = RThalfcard.parseHalfcardParam('?halfcard=1&job=places', '?halfcard=1&job=other');
+  assert.deepStrictEqual(both, { open: true, job: 'places' }, 'page query must win wholly over liff.state, never a merge');
   assert.doesNotThrow(function () { RThalfcard.parseHalfcardParam(null, null); RThalfcard.parseHalfcardParam('not a query', 'also not'); });
-  assert.strictEqual(RThalfcard.halfcardLink('https://liff.line.me/2012800911-VpZqOIqB'), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&halfcard=1&job=shapes');
-  assert.strictEqual(RThalfcard.halfcardLink(RTtalk.LIFF_URL), RTtalk.LIFF_URL + '?episode=1&halfcard=1&job=shapes');
-  assert.strictEqual(RThalfcard.SHARE_EXTRA_QUERY, 'halfcard=1&job=shapes');
+  assert.strictEqual(RThalfcard.halfcardLink('https://liff.line.me/2012800911-VpZqOIqB'), 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&halfcard=1&job=places');
+  assert.strictEqual(RThalfcard.halfcardLink(RTtalk.LIFF_URL), RTtalk.LIFF_URL + '?episode=1&halfcard=1&job=places');
+  assert.strictEqual(RThalfcard.SHARE_EXTRA_QUERY, 'halfcard=1&job=places');
 });
 
 test('halfcard-5: consequence card — Flex-format preview only, hero/body/footer, links match, postback names the test', function () {
   var card = RThalfcard.consequenceFlex('https://liff.line.me/2012800911-VpZqOIqB', 'done');
   assert.strictEqual(card.type, 'flex');
   assert.strictEqual(card.contents.type, 'bubble');
-  assert.strictEqual(card.contents.hero.contents[0].text, 'Test job done');
-  assert.ok(card.contents.body.contents[0].text.indexOf('shapes A to E tapped in order') !== -1, 'done body does not say what happened');
+  assert.strictEqual(card.contents.hero.contents[0].text, 'Five places visited');
+  assert.ok(card.contents.body.contents[0].text.indexOf('Five places visited — the fence trade') !== -1, 'done body does not say what happened');
+  assert.ok(card.contents.body.contents[0].text.indexOf('in order, inside 45 seconds') !== -1, 'done body does not say the run finished in order, inside 45 seconds');
   assert.ok(card.contents.body.contents[1].text.indexOf('Never send this card') !== -1, 'consequence card does not say never send it');
   assert.strictEqual(card.contents.footer.contents.length, 3, 'consequence card must have three footer actions');
-  assert.strictEqual(card.contents.footer.contents[0].action.uri, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&halfcard=1&job=shapes', 'open action is not the half-card deep link');
+  assert.strictEqual(card.contents.footer.contents[0].action.uri, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&halfcard=1&job=places', 'open action is not the half-card deep link');
   assert.strictEqual(card.contents.footer.contents[1].action.uri, 'https://liff.line.me/2012800911-VpZqOIqB?episode=1&talkback=1', 'respond action is not the respond deep link');
   assert.strictEqual(card.contents.footer.contents[2].action.data, 'halfcard-test=done');
   var timedOut = RThalfcard.consequenceFlex('https://liff.line.me/2012800911-VpZqOIqB', 'timed-out');
   assert.strictEqual(timedOut.contents.hero.contents[0].text, 'Time ran out');
-  assert.ok(timedOut.contents.body.contents[0].text.indexOf('did not finish') !== -1, 'timed-out body does not say the run ended');
-  assert.strictEqual(RThalfcard.consequenceBody('done'), 'Test job done — shapes A to E tapped in order, inside 45 seconds.');
-  assert.strictEqual(RThalfcard.consequenceBody('left'), 'Left unfinished — the sheet was closed before the test job was done.');
+  assert.ok(timedOut.contents.body.contents[0].text.indexOf('were not all visited') !== -1, 'timed-out body does not say the run ended');
+  assert.strictEqual(RThalfcard.consequenceBody('done'), 'Five places visited — the fence trade, Miki\'s lost ball, Rin\'s jacket, Mrs. Umi\'s wall, and the ridge, in order, inside 45 seconds.');
+  assert.strictEqual(RThalfcard.consequenceBody('left'), 'Left unfinished — the sheet was closed before all five places were visited.');
   assert.deepStrictEqual(RThalfcard.CONSEQUENCE_ACTIONS.map(function (a) { return a.label; }), ['Share', 'Respond', 'Return to chat']);
 });
 
 test('halfcard-6: return/resume — last half-card run persists in the one save, resume line names it, bad values clear', function () {
-  assert.strictEqual(RThalfcard.recordFor('shapes', 'done', '2026-12-03'), 'shapes:done:2026-12-03');
-  assert.strictEqual(RThalfcard.recordFor('shapes', 'timed-out', '2026-12-03'), 'shapes:timed-out:2026-12-03');
-  assert.strictEqual(RThalfcard.recordFor('shapes', 'left', '2026-12-03'), 'shapes:left:2026-12-03');
-  assert.strictEqual(RThalfcard.recordFor('shapes', 'done', 'not-a-date'), null, 'a bad date must not make a record');
+  assert.strictEqual(RThalfcard.recordFor('places', 'done', '2026-12-03'), 'places:done:2026-12-03');
+  assert.strictEqual(RThalfcard.recordFor('places', 'timed-out', '2026-12-03'), 'places:timed-out:2026-12-03');
+  assert.strictEqual(RThalfcard.recordFor('places', 'left', '2026-12-03'), 'places:left:2026-12-03');
+  assert.strictEqual(RThalfcard.recordFor('places', 'done', 'not-a-date'), null, 'a bad date must not make a record');
   assert.strictEqual(RThalfcard.recordFor('other', 'done', '2026-12-03'), null, 'an unknown run must not make a record');
-  assert.deepStrictEqual(RThalfcard.parseLastHalfcard('shapes:done:2026-12-03'), { job: 'shapes', result: 'done', at: '2026-12-03' });
-  assert.strictEqual(RThalfcard.parseLastHalfcard('shapes:done:not-a-date'), null);
+  assert.deepStrictEqual(RThalfcard.parseLastHalfcard('places:done:2026-12-03'), { job: 'places', result: 'done', at: '2026-12-03' });
+  assert.strictEqual(RThalfcard.parseLastHalfcard('places:done:not-a-date'), null);
   assert.strictEqual(RThalfcard.parseLastHalfcard('other:done:2026-12-03'), null);
   assert.strictEqual(RThalfcard.parseLastHalfcard(null), null);
   assert.strictEqual(RThalfcard.resumeHalfcardLine(null), null, 'a clean save must not claim a welcome back');
-  assert.strictEqual(RThalfcard.resumeHalfcardLine('shapes:done:2026-12-03'), 'Welcome back — last half-card job: shapes, done on 2026-12-03.');
-  assert.strictEqual(RThalfcard.resumeHalfcardLine('shapes:timed-out:2026-12-03'), 'Welcome back — last half-card job: shapes, time ran out on 2026-12-03.');
-  assert.strictEqual(RThalfcard.resumeHalfcardLine('shapes:left:2026-12-03'), 'Welcome back — last half-card job: shapes, left unfinished on 2026-12-03.');
-  assert.strictEqual(RT.setLastHalfcard('shapes:done:2026-12-03'), 'shapes:done:2026-12-03');
-  assert.strictEqual(RT.loadSave().lastHalfcard, 'shapes:done:2026-12-03', 'last half-card run did not survive the save round-trip');
+  assert.strictEqual(RThalfcard.resumeHalfcardLine('places:done:2026-12-03'), 'Welcome back — last half-card: five places visited, done on 2026-12-03.');
+  assert.strictEqual(RThalfcard.resumeHalfcardLine('places:timed-out:2026-12-03'), 'Welcome back — last half-card: time ran out on 2026-12-03.');
+  assert.strictEqual(RThalfcard.resumeHalfcardLine('places:left:2026-12-03'), 'Welcome back — last half-card: left unfinished on 2026-12-03.');
+  assert.strictEqual(RT.setLastHalfcard('places:done:2026-12-03'), 'places:done:2026-12-03');
+  assert.strictEqual(RT.loadSave().lastHalfcard, 'places:done:2026-12-03', 'last half-card run did not survive the save round-trip');
   assert.strictEqual(RT.setLastHalfcard('bad-value'), null, 'a bad record must clear, not persist');
   assert.strictEqual(RT.loadSave().lastHalfcard, null, 'clearing the last half-card run did not persist');
-  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'shapes:timed-out:2026-12-02' });
-  assert.strictEqual(RT.loadSave().lastHalfcard, 'shapes:timed-out:2026-12-02', 'normaliseSave dropped a valid half-card record');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'places:timed-out:2026-12-02' });
+  assert.strictEqual(RT.loadSave().lastHalfcard, 'places:timed-out:2026-12-02', 'normaliseSave dropped a valid half-card record');
   RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'not-a-record' });
   assert.strictEqual(RT.loadSave().lastHalfcard, null, 'normaliseSave kept a bad half-card record');
 });
@@ -2413,7 +2446,7 @@ test('halfcard-10: timer — a display countdown only, started on the first tap,
   assert.ok(halfcardSrc.indexOf('showConsequence(\'timed-out\')') !== -1, 'the countdown does not end the run at zero');
   assert.ok(halfcardSrc.indexOf('stopTimer()') !== -1, 'the timer is not stopped on done / time-out / close');
   assert.ok(halfcardSrc.indexOf('JOB_START_HINT') !== -1, 'the sheet does not say the timer starts on the first tap');
-  assert.strictEqual(RThalfcard.JOB_START_HINT, 'Tap Shape A to start the 45-second timer.');
+  assert.strictEqual(RThalfcard.JOB_START_HINT, 'Tap the fence trade to start the 45-second timer.');
 });
 
 test('halfcard-11: Stages 2-4, Welcome, and Between visits intact — poster, strip, shapes, Today, Surfaces, scope note, welcome back', function () {
@@ -2432,18 +2465,11 @@ test('halfcard-11: Stages 2-4, Welcome, and Between visits intact — poster, st
   assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
 });
 
-test('halfcard-12: the half-card module is clean — no scene word except the agenda\'s own generic test job, no rising-sun word, no cut word, no banned substring', function () {
+test('halfcard-12: the half-card module is clean — the story guard holds, no rising-sun word, no cut word, no banned substring', function () {
   var code = halfcardSrc.replace(/\/\*[\s\S]*?\*\//g, '');
-  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
-   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
-   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
-   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
-   'kite', 'snap'
-  ].forEach(function (w) {
-    assert.ok(code.indexOf(w) === -1, 'scene content in js/halfcard.js: ' + w);
-  });
+  assertStoryGuard(code, 'js/halfcard.js');
   // The word "job" is the agenda's own wording for this item
-  // ("a 30-60 second job runs inside") — the generic test job,
+  // ("a 30-60 second job runs inside") — the five-place run,
   // nothing else. It lives in this module only, never in the page,
   // the styles, or the engine (halfcard-8 asserts the page).
   assert.ok(halfcardSrc.indexOf('job') !== -1, 'the generic test job is not named in its own module');
@@ -2604,8 +2630,8 @@ test('mood-6: return/resume — last mood run persists in the one save, resume l
   assert.strictEqual(RT.loadSave().lastMood, 'mood:playful-chat:done:2026-12-03', 'setLastMood did not persist');
   assert.strictEqual(RT.setLastMood('not-a-record'), null, 'setLastMood kept a bad record');
   assert.strictEqual(RT.loadSave().lastMood, null, 'clearing the last mood run did not persist');
-  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'shapes:done:2026-12-03', lastMood: 'mood:quiet-focus:done:2026-12-03' });
-  assert.strictEqual(RT.loadSave().lastHalfcard, 'shapes:done:2026-12-03', 'the half-card record did not survive alongside the mood record');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'places:done:2026-12-03', lastMood: 'mood:quiet-focus:done:2026-12-03' });
+  assert.strictEqual(RT.loadSave().lastHalfcard, 'places:done:2026-12-03', 'the half-card record did not survive alongside the mood record');
   assert.strictEqual(RT.loadSave().lastMood, 'mood:quiet-focus:done:2026-12-03', 'the mood record did not survive alongside the half-card record');
   RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: 'not-a-record' });
   assert.strictEqual(RT.loadSave().lastMood, null, 'normaliseSave kept a bad mood record');
@@ -2730,16 +2756,9 @@ test('mood-11: Stages 2-4, Welcome, Between visits, and Half-card intact — pos
   assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
 });
 
-test('mood-12: the mood module is clean — no scene word, no rising-sun word, no cut word, no banned substring', function () {
+test('mood-12: the mood module is clean — the story guard holds, no rising-sun word, no cut word, no banned substring', function () {
   var code = moodSrc.replace(/\/\*[\s\S]*?\*\//g, '');
-  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
-   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
-   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
-   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
-   'kite', 'snap', 'job', '32'
-  ].forEach(function (w) {
-    assert.ok(code.indexOf(w) === -1, 'scene content in js/mood.js: ' + w);
-  });
+  assertStoryGuard(code, 'js/mood.js');
   assert.ok(moodSrc.indexOf('sun') === -1, 'the word "sun" appears in js/mood.js');
   assert.ok(moodSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/mood.js');
   assert.ok(moodSrc.indexOf('DOMContentLoaded') !== -1, 'mood.js does not self-initialise on DOMContentLoaded');
@@ -2758,7 +2777,7 @@ test('sticker-1: eight test stickers, three built-in kinds, distinct ids, one of
   var ids = RTsticker.stickerIds();
   assert.strictEqual(new Set(ids).size, 8, 'sticker ids are not distinct');
   assert.strictEqual(RTsticker.stickersByKind('mascot').length, 2, 'mascot sticker count changed — still 2');
-  assert.strictEqual(RTsticker.stickersByKind('shape').length, 5, 'shape sticker count changed — still 5');
+  assert.strictEqual(RTsticker.stickersByKind('place').length, 5, 'place sticker count changed — still 5');
   assert.strictEqual(RTsticker.stickersByKind('emoji').length, 1, 'emoji sticker count changed — still 1');
   RTsticker.STICKERS.forEach(function (s) {
     assert.ok(RTsticker.FEELINGS.indexOf(s.feeling) !== -1, s.id + ' names a feeling outside the five: ' + s.feeling);
@@ -2777,9 +2796,10 @@ test('sticker-1: eight test stickers, three built-in kinds, distinct ids, one of
   var emoji = RTsticker.stickersByKind('emoji')[0];
   assert.ok(emoji.glyph && emoji.glyph.length > 0, 'emoji sticker carries no built-in character');
   assert.strictEqual(emoji.image, undefined, 'emoji sticker must not name an image file — built-in character only');
-  RTsticker.stickersByKind('shape').forEach(function (s) {
-    assert.strictEqual(s.image, undefined, s.id + ' must not name an image file — shape reuse only');
-    assert.ok(['A', 'B', 'C', 'D', 'E'].indexOf(s.shape) !== -1, s.id + ' names a shape outside A–E');
+  RTsticker.stickersByKind('place').forEach(function (s) {
+    assert.strictEqual(s.image, undefined, s.id + ' must not name an image file — place reuse only');
+    assert.ok(['A', 'B', 'C', 'D', 'E'].indexOf(s.shape) !== -1, s.id + ' names a place outside A–E');
+    assert.ok(s.place && s.place.indexOf('shape-') === 0, s.id + ' does not name its place: ' + s.place);
   });
 });
 
@@ -2793,7 +2813,7 @@ test('sticker-2: preview and attach — preview names label, kind, and feeling; 
     assert.ok(p.line.indexOf(s.label) !== -1 && p.line.indexOf(s.feeling) !== -1, 'preview line does not name the sticker and its feeling');
     var attached = RTsticker.attachLineFor(s.id);
     assert.ok(attached.indexOf(s.label) !== -1, 'attach line does not name the sticker');
-    assert.ok(attached.indexOf('test moment') !== -1, 'attach line does not name the test moment');
+    assert.ok(attached.indexOf('story moment') !== -1, 'attach line does not name the story moment');
     assert.ok(attached.indexOf('NOT sent') !== -1, 'attach line does not say NOT sent');
   });
   assert.strictEqual(RTsticker.previewFor('sticker-99'), null, 'preview for an unknown sticker is not null');
@@ -2847,8 +2867,8 @@ test('sticker-5: return/resume — last sticker persists in the one save, resume
   assert.strictEqual(RT.loadSave().lastSticker, 'sticker:sticker-08:previewed:2026-12-03', 'setLastSticker value did not survive');
   assert.strictEqual(RT.setLastSticker('not-a-record'), null, 'clearing the last sticker did not persist');
   assert.strictEqual(RT.loadSave().lastSticker, null, 'bad last sticker was kept');
-  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'shapes:done:2026-12-03', lastMood: 'mood:warm-nostalgic:done:2026-12-03', lastSticker: 'sticker:sticker-01:attached:2026-12-03' });
-  assert.strictEqual(RT.loadSave().lastHalfcard, 'shapes:done:2026-12-03', 'half-card record lost alongside the sticker record');
+  RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: 'places:done:2026-12-03', lastMood: 'mood:warm-nostalgic:done:2026-12-03', lastSticker: 'sticker:sticker-01:attached:2026-12-03' });
+  assert.strictEqual(RT.loadSave().lastHalfcard, 'places:done:2026-12-03', 'half-card record lost alongside the sticker record');
   assert.strictEqual(RT.loadSave().lastMood, 'mood:warm-nostalgic:done:2026-12-03', 'mood record lost alongside the sticker record');
   assert.strictEqual(RT.loadSave().lastSticker, 'sticker:sticker-01:attached:2026-12-03', 'sticker record lost alongside the others');
   RT.writeSave({ lastShape: null, taps: 0, poster: 'poster', sound: 'muted', owner: 'device-shared', lastMoment: null, lastVisit: null, visits: 0, lastHalfcard: null, lastMood: null, lastSticker: 'not-a-record' });
@@ -2907,7 +2927,7 @@ test('sticker-8: page — Stickers button in the Today strip after Mood, sheet w
   assert.ok(indexSrc.indexOf('id="sticker-preview-img"') !== -1, 'no preview image in the sheet');
   assert.ok(indexSrc.indexOf('id="sticker-preview-label"') !== -1, 'no preview label in the sheet');
   assert.ok(indexSrc.indexOf('id="sticker-attach"') !== -1, 'no attach button in the sheet');
-  assert.ok(indexSrc.indexOf('Attach to test moment') !== -1, 'attach button does not name the test moment');
+  assert.ok(indexSrc.indexOf('Attach to story moment') !== -1, 'attach button does not name the story moment');
   assert.ok(indexSrc.indexOf('id="sticker-attached"') !== -1, 'no attached block in the sheet');
   assert.ok(indexSrc.indexOf('id="sticker-attached-line"') !== -1, 'no attached line in the sheet');
   assert.ok(indexSrc.indexOf('id="sticker-share"') !== -1, 'no sticker Share button');
@@ -2981,16 +3001,9 @@ test('sticker-11: Stages 2–4, Welcome, Between visits, Half-card, and Mood int
   assert.ok(indexSrc.indexOf('rich-menu-poc5-test.png') !== -1, 'Rich Menu preview is gone');
 });
 
-test('sticker-12: the sticker module is clean — no scene word, no rising-sun word, no cut word, no banned substring, no copied character', function () {
+test('sticker-12: the sticker module is clean — the story guard holds, no rising-sun word, no cut word, no banned substring, no copied character', function () {
   var code = stickerSrc.replace(/\/\*[\s\S]*?\*\//g, '');
-  ['Chofu', 'Yokosuka', 'Tachikawa', 'Miki', 'Jiro', 'Aya',
-   'WILLIAMS', 'OKABAYASHI', 'REED', 'locker', 'tunnel',
-   'neighbour', 'neighbor', 'mission', 'district', 'stadium', 'field',
-   'Soma', 'Tokyo', 'Hana', 'Taro', 'Mika', 'Sora', 'pigeon',
-   'kite', 'snap', 'job', '32'
-  ].forEach(function (w) {
-    assert.ok(code.indexOf(w) === -1, 'scene content in js/sticker.js: ' + w);
-  });
+  assertStoryGuard(code, 'js/sticker.js');
   assert.ok(stickerSrc.indexOf('sun') === -1, 'the word "sun" appears in js/sticker.js');
   assert.ok(stickerSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/sticker.js');
   assert.ok(stickerSrc.indexOf('DOMContentLoaded') !== -1, 'sticker.js does not self-initialise on DOMContentLoaded');
@@ -3202,15 +3215,16 @@ test('welcome-first-6: Welcome sits above every sheet, and every specific destin
  * opens to five choices; each opens the same composer (500 chars,
  * tick, Send). Meet choices are test choices only — no real friend
  * matched, no real meet up or event booked, no real invite sent. */
-test('respond-1: five choices, in order, three Respond + two Meet, titles exact', function () {
-  assert.strictEqual(RTrespond.RESPOND_CHOICES.length, 5, 'expected five Respond choices');
+test('respond-1: ten choices, in order, three Respond + two Meet + five More, titles exact', function () {
+  assert.strictEqual(RTrespond.RESPOND_CHOICES.length, 10, 'expected ten Respond choices');
   assert.deepStrictEqual(RTrespond.RESPOND_CHOICES.map(function (c) { return c.id; }),
-    ['tell', 'question', 'town', 'friends', 'invite']);
+    ['tell', 'question', 'town', 'friends', 'invite', 'voice', 'place', 'walk', 'host', 'respondback']);
   assert.deepStrictEqual(RTrespond.RESPOND_CHOICES.map(function (c) { return c.title; }),
-    ['Your Tell', 'Your Question', 'Your Town', 'New Friends', 'Invite']);
+    ['Your Tell', 'Your Question', 'Your Town', 'New Friends', 'Invite', 'Your Voice', 'Your Place', 'Shared Walk', 'Host a Gathering', 'Respond back']);
   assert.deepStrictEqual(RTrespond.RESPOND_CHOICES.map(function (c) { return c.group; }),
-    ['respond', 'respond', 'respond', 'meet', 'meet']);
+    ['respond', 'respond', 'respond', 'meet', 'meet', 'more', 'more', 'more', 'more', 'more']);
   assert.strictEqual(RTrespond.RESPOND_CHOICES.filter(function (c) { return c.group === 'meet'; }).length, 2, 'Meet must hold exactly two choices');
+  assert.strictEqual(RTrespond.RESPOND_CHOICES.filter(function (c) { return c.group === 'more'; }).length, 5, 'More must hold exactly five choices');
 });
 
 test('respond-2: every choice has a full plain sentence saying what it is for — no placeholder label alone', function () {
@@ -3357,22 +3371,133 @@ test('respond-10: "Respond" stays the label everywhere — no "Talk back", no "G
   assert.ok(indexSrc.indexOf('Start exploring — TEST') !== -1, 'Start exploring — TEST label is gone');
 });
 
-test('respond-11: new code and page are clean — no banned, sun, or neon word in the Respond work', function () {
-  ['job', '32', 'sun', 'neon', 'Chofu', 'Tokyo', 'locker', 'tunnel', 'mission', 'field', 'district'].forEach(function (w) {
-    assert.ok(respondSrc.indexOf(w) === -1, 'banned word in js/respond.js: ' + w);
-  });
+test('respond-11: new code and page are clean — the story guard holds in the Respond work', function () {
+  assertStoryGuard(stripComments(respondSrc), 'js/respond.js');
   assert.ok(respondSrc.toLowerCase().indexOf('neon') === -1, 'the cut word appears in js/respond.js');
   // The new choice HTML in the page carries the same sweep: the
-  // choice sentences name places and stories, never a banned word.
+  // choice sentences name places and stories, never banned content.
   var choicesHtml = indexSrc.slice(indexSrc.indexOf('<div id="talk-choices">'), indexSrc.indexOf('<div id="talk-composer"'));
-  ['job', '32', 'sun', 'neon', 'Chofu', 'Tokyo', 'locker', 'tunnel', 'mission', 'field', 'district'].forEach(function (w) {
-    assert.ok(choicesHtml.indexOf(w) === -1, 'banned word in the Respond choices HTML: ' + w);
-  });
+  assertStoryGuard(choicesHtml, 'Respond choices HTML');
   // Shenmue warmth only in the new styles: cedar and warm cream
   // already in the palette, no new colour, no cut hex.
   assert.ok(stylesSrc.indexOf('.respond-choice-list') !== -1, 'no Respond choice styles');
   assert.ok(stylesSrc.indexOf('#talk-back-to-choices') !== -1, 'no Back to choices style');
   assert.ok(stylesSrc.indexOf('#talk-choice-label') !== -1, 'no choice label style');
+});
+
+/* ================= 39. Story catalogue + TASK logo (2026-12-03) =================
+ * The build stopped being a test shell: js/stories.js holds the full
+ * catalogue — 5 core stories, one neighbour per place, plus 16 more
+ * from the same streets — and the approved TASK logo identifies the
+ * app in the header and on Welcome. The catalogue, the modules, and
+ * the page must agree, title for title, and the logo must be the
+ * converted PNG (the console lists PNG/JPG/JPEG/GIF/BMP, not WebP). */
+test('stories-1: catalogue counts — 5 core, 16 extra, 21 total, validates clean', function () {
+  assert.deepStrictEqual(RTstories.count(), { core: 5, extra: 16, total: 21 });
+  assert.deepStrictEqual(RTstories.validate(), [], 'story catalogue does not validate clean');
+  assert.strictEqual(RTstories.core().length, 5);
+  assert.strictEqual(RTstories.extra().length, 16);
+  assert.strictEqual(RTstories.all().length, 21);
+  // Every story is a full story, not a label: id, title, place,
+  // neighbour, a story of at least 80 chars ending in a full stop,
+  // and a purpose of at least 20 chars.
+  RTstories.all().forEach(function (s) {
+    assert.ok(s.id && s.title && s.place && s.neighbour, 'story is missing id, title, place, or neighbour: ' + JSON.stringify(s));
+    assert.ok(typeof s.story === 'string' && s.story.length >= 80, 'story text too short: ' + s.id);
+    assert.ok(s.story.charAt(s.story.length - 1) === '.', 'story text is not a full sentence: ' + s.id);
+    assert.ok(typeof s.purpose === 'string' && s.purpose.length >= 20, 'story purpose is missing or too short: ' + s.id);
+    assert.ok(RTstories.moods().indexOf(s.mood) !== -1, 'story names an unknown mood: ' + s.id);
+    assert.ok(RTstories.formats().indexOf(s.format) !== -1, 'story names an unknown format: ' + s.id);
+  });
+  // Ids are distinct across core and extra.
+  var ids = RTstories.all().map(function (s) { return s.id; });
+  assert.strictEqual(new Set(ids).size, 21, 'story ids are not distinct');
+  // Core stories each sit on one of the five places. Hero art is
+  // honest: only Rin's jacket has art (the shell poster and Flex
+  // hero); the other four core heroes are null — that art was never
+  // made, and no filename is invented for it. A hero, when present,
+  // must name a file that exists.
+  assert.strictEqual(RTstories.byId('rin-jacket').hero, 'img/poc9-test-main-on-street.webp', 'Rin\'s jacket hero is not the shell poster art');
+  ['fence-trade', 'miki-lost-ball', 'umi-wall', 'ishinomaki-ridge'].forEach(function (id) {
+    assert.strictEqual(RTstories.byId(id).hero, null, 'core story claims art that was never made: ' + id);
+  });
+  RTstories.core().forEach(function (s) {
+    assert.ok(s.shape && s.shape.indexOf('shape-') === 0, 'core story has no place: ' + s.id);
+    if (s.hero) {
+      assert.ok(fs.existsSync(path.join(APP, s.hero)), 'core story art file is missing: ' + s.hero);
+    }
+  });
+  RTstories.extra().forEach(function (s) {
+    assert.ok(!s.shape, 'extra story claims a place on the map: ' + s.id);
+  });
+  assert.strictEqual(RTstories.byId('fence-trade').title, 'The fence trade');
+  assert.strictEqual(RTstories.byId('nope'), null);
+  assert.strictEqual(RTstories.byShape('shape-d').title, 'Mrs. Umi\'s wall of promises');
+  assert.strictEqual(RTstories.byShape('shape-z'), null);
+});
+
+test('stories-2: catalogue agrees with the engine, the feed, and the sheets — one title per place, everywhere', function () {
+  // The engine's place titles are the catalogue's core titles.
+  ['shape-a', 'shape-b', 'shape-c', 'shape-d', 'shape-e'].forEach(function (shape) {
+    assert.strictEqual(RT.placeTitleFor(shape), RTstories.shapeTitle(shape), 'engine and catalogue disagree on ' + shape);
+  });
+  // The Today feed's moment titles are the same five titles.
+  RTfeed.MOMENTS.forEach(function (m) {
+    assert.strictEqual(m.title, RTstories.shapeTitle(m.shape), 'feed moment and catalogue disagree on ' + m.id);
+    assert.strictEqual(RTfeed.momentForShape(m.shape).id, m.id);
+  });
+  // The half-card and mood sheets visit the same five places, in
+  // the same order, under the same titles.
+  assert.deepStrictEqual(['A', 'B', 'C', 'D', 'E'].map(function (letter) { return RThalfcard.stepTitle(letter); }),
+    RTstories.core().map(function (s) { return s.title; }), 'half-card steps and catalogue disagree');
+  assert.deepStrictEqual(['A', 'B', 'C', 'D', 'E'].map(function (letter) { return RTmood.stepTitle(letter); }),
+    RTstories.core().map(function (s) { return s.title; }), 'mood steps and catalogue disagree');
+  // The five place stickers name the same five titles, and the
+  // hero art the catalogue names is the art the shell already uses.
+  RTsticker.stickersByKind('place').forEach(function (st) {
+    assert.ok(st.label.indexOf(RTstories.shapeTitle(st.place)) === 0, 'place sticker does not name its story: ' + st.id);
+  });
+  assert.strictEqual(RTstories.heroFor('shape-a'), null, 'catalogue hero for the fence trade is not null — that art was never made');
+  assert.strictEqual(RTstories.heroFor('shape-c'), RT.SCENE_POSTER, 'catalogue hero for Rin\'s jacket is not the shell poster art');
+});
+
+test('stories-3: page carries the catalogue — all 21 titles, the 16 extra in the Today story library, script order, story guard', function () {
+  RTstories.all().forEach(function (s) {
+    assert.ok(indexSrc.indexOf(s.title) !== -1, 'story title is not in the page: ' + s.title);
+  });
+  // The Today story library lists exactly the 16 extra stories.
+  var lib = indexSrc.match(/<ul id="story-library"[\s\S]*?<\/ul>/);
+  assert.ok(lib, 'story library list not found in the page');
+  RTstories.extra().forEach(function (s) {
+    assert.ok(lib[0].indexOf(s.title) !== -1, 'extra story is not in the story library: ' + s.title);
+  });
+  RTstories.core().forEach(function (s) {
+    assert.ok(lib[0].indexOf(s.title) === -1, 'core story does not belong in the extra library: ' + s.title);
+  });
+  // The catalogue loads before the Respond module that reads it.
+  assert.ok(indexSrc.indexOf('js/stories.js') !== -1, 'the stories script is not in the page');
+  assert.ok(indexSrc.indexOf('js/stories.js') < indexSrc.indexOf('js/respond.js'), 'stories.js must load before respond.js');
+  assertStoryGuard(stripComments(storiesSrc), 'js/stories.js');
+});
+
+test('stories-4: TASK logo — the approved logo as PNG in the header and on Welcome', function () {
+  // The converted PNG: real PNG, 1600x1600, at its measured size
+  // and hash. The original WebP is untouched (see the record).
+  var buf = fs.readFileSync(path.join(APP, 'img/task-logo.png'));
+  assert.strictEqual(buf.length, 268124, 'logo PNG size changed: ' + buf.length);
+  assert.strictEqual(buf.slice(0, 4).toString('hex'), '89504e47', 'logo is not a PNG file');
+  assert.strictEqual(buf.slice(4, 8).toString('hex'), '0d0a1a0a', 'logo PNG signature is wrong');
+  assert.strictEqual(buf.readUInt32BE(16), 1600, 'logo PNG width is not 1600');
+  assert.strictEqual(buf.readUInt32BE(20), 1600, 'logo PNG height is not 1600');
+  assert.strictEqual(crypto.createHash('sha256').update(buf).digest('hex'), 'aa604fe6c33e72190c2cc991ab328bab8e561f2f2ce0299bad1cac03a5a5f59d', 'logo PNG sha256 mismatch — the file was regenerated or replaced');
+  // The welcome module names the logo file, and the page shows it
+  // in the header (replacing the "?" button) and on Welcome.
+  assert.strictEqual(RTwelcome.LOGO_IMG, 'img/task-logo.png', 'welcome module does not name the logo PNG');
+  assert.ok(indexSrc.indexOf('<img src="img/task-logo.png" alt="TASK logo — how it works">') !== -1, 'header does not carry the logo image');
+  assert.ok(indexSrc.indexOf('<img class="welcome-logo" src="img/task-logo.png"') !== -1, 'Welcome sheet does not carry the logo image');
+  assert.ok(indexSrc.indexOf('id="howto-btn"') !== -1, 'how-it-works button is gone');
+  assert.ok(stylesSrc.indexOf('.welcome-logo') !== -1, 'no welcome-logo styling');
+  assert.ok(stylesSrc.indexOf('#howto-btn img') !== -1, 'no header logo image styling');
 });
 
 /* ================= summary ================= */

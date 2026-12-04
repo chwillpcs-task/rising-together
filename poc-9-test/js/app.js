@@ -195,8 +195,8 @@
 
     sendBtn.addEventListener('click', function () {
       if (inFlight) { return; }
-      var clamped = window.RT.clampMessage(box.value);
-      if (!clamped.text) {
+      var raw = window.RT.clampMessage(box.value);
+      if (!raw.text) {
         status.textContent = 'Write something first — the message was empty, so nothing was sent.';
         return;
       }
@@ -204,6 +204,15 @@
         status.textContent = 'Tick the box to say you choose to send this to the team, then tap Send. Nothing was sent.';
         return;
       }
+      // Respond choices (2026-12-03): the sent message is the
+      // visitor's own words, prefixed with the choice title so the
+      // team knows which choice it came from ("Your Tell: ...").
+      // The prefix counts inside the same 500-character clamp.
+      var choiceId = (window.RTrespond && window.RTrespond.currentChoice)
+        ? window.RTrespond.currentChoice() : null;
+      var fullText = (choiceId && window.RTrespond.prefixedText)
+        ? window.RTrespond.prefixedText(choiceId, box.value) : box.value;
+      var clamped = window.RT.clampMessage(fullText);
       if (clamped.truncated) {
         status.textContent = 'Your message was longer than 500 characters, so it was trimmed to the first 500. Sending the trimmed message…';
       } else {
@@ -656,10 +665,14 @@
         if (statusEl) {
           statusEl.textContent = resumed || 'Test shell open. Tap “Tap to play”, then tap a shape (A–E).';
         }
-        // ?talkback=1: open the Respond sheet on boot (GO BACK §5).
+        // ?talkback=1: open the Respond sheet on boot (GO BACK §5),
+        // on the choices view, not straight into the composer.
         if (deepLink.talkback) {
           var talkSheet = document.getElementById('talkback-sheet');
-          if (talkSheet) { talkSheet.hidden = false; }
+          if (talkSheet) {
+            talkSheet.hidden = false;
+            if (window.RTrespond && window.RTrespond.showChoices) { window.RTrespond.showChoices(); }
+          }
         }
         // Stage 3: a shared moment link (?moment=<id>, in the page
         // query or liff.state) lands on that moment's detail in the

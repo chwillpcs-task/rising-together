@@ -8,13 +8,24 @@
   Art direction for every story: Japanese anime + modern gaming, Shenmue
   warmth only — weathered cedar, muted sage, slate-blue twilight, warm
   tungsten lantern light, golden-hour light.
-  Hero art: only Rin's jacket has art (img/poc9-test-main-on-street.webp,
-  the shell poster and Flex hero). The other four core heroes are null —
-  that art was never made; the image generation limit was reached in the
-  Gemini conversation (extract p. 49), and no new images are made here.
-  A null hero means "no art yet", never a missing file: hero stays null
-  until the art exists, and no filename is invented for art that was
-  never made. Nothing in the build renders a catalogue hero yet.
+  Hero art: all five core stories now have art (2026-12-04).
+  Fence trade — img/poc9-test-fence.webp; Miki's lost ball —
+  img/poc9-test-field.webp; Rin's jacket —
+  img/poc9-test-main-on-street.webp; Mrs. Umi's wall —
+  img/poc9-test-cafe-wall.webp; the ridge —
+  img/poc9-test-ridge.webp. Extra stories stay hero null — no art
+  was made for them, and no filename is invented for art that was
+  never made. A null hero means "no art yet", never a missing file.
+  Honest check on the four new heroes, read one by one: anime /
+  modern-gaming, Shenmue warmth only, no disc, no rays, no beams,
+  no radial fan. Fence trade: main signs 肉まん and パン屋 correct;
+  small background signs hold some garbled characters — not claimed
+  correct. Café wall: main signs 喫茶, 営業中, ドブ板, 本日の定食
+  ¥900 correct; small handwritten meal slips are small and
+  illegible — not claimed correct. Field and ridge: no text in the
+  image, so no garbled text is possible there. The moment view
+  shows the story's hero at the top of its moment, with an alt
+  naming the story place; a null hero shows nothing.
 */
 (function (root, factory) {
   var RTstories = factory();
@@ -34,7 +45,7 @@
       title: 'The fence trade',
       mood: 'warm-nostalgic',
       format: 'ambient-walk',
-      hero: null, /* no art yet — see the header note */
+      hero: 'img/poc9-test-fence.webp',
       story: 'Snow is falling on the fence between the base houses and the shopping street in Chofu. A baker on the Japanese side holds out a box of warm nikuman, steamed buns, and a parent from the base houses holds out a crate of winter oranges. They trade across the fence before the last train leaves, and the same cold road is lit on both sides.',
       purpose: 'Two families share food on the same cold street, before anyone called it an alliance.'
     },
@@ -47,7 +58,7 @@
       title: "Miki's lost ball",
       mood: 'exploratory-diorama',
       format: 'spatial-atlas',
-      hero: null, /* no art yet — see the header note */
+      hero: 'img/poc9-test-field.webp',
       story: "Miki stands on the open field where the old gridiron used to be, and her ball has rolled away across the grass. She asks for a hand to find it, and together you trace the faint chalk line of the old field under the new stadium. The fences and the base houses are gone, and the park is open to everyone.",
       purpose: 'Some things stay after a place changes — a ball, a chalk line, and neighbours who remember.'
     },
@@ -73,7 +84,7 @@
       title: "Mrs. Umi's wall of promises",
       mood: 'steady-handoff',
       format: 'ledger-proof',
-      hero: null, /* no art yet — see the header note */
+      hero: 'img/poc9-test-cafe-wall.webp',
       story: "Mrs. Umi keeps a wall of handwritten meal slips in her café on Dobuita Street, lunch tabs from American sailors and local dockworkers that neither side can read alone. She asks for a hand to match three slips and carry them back to her counter, and as the wall shrinks, the café grows livelier and a bilingual daily board appears outside.",
       purpose: 'A debt that is really a promise — a meal shared, and a wall that gets smaller every time neighbours read it together.'
     },
@@ -86,7 +97,7 @@
       title: 'The ridge that gave its soil',
       mood: 'quiet-focus',
       format: 'spatial-atlas',
-      hero: null, /* no art yet — see the header note */
+      hero: 'img/poc9-test-ridge.webp',
       story: 'The steward walks the high ground above the coast in Ishinomaki, where earth was cut from the ridge to raise the shoreline after the earthquake and the wave in 2011. She asks for a hand to place three wayfinding markers along the ridge — the path to safety, the water and power point, and the shared pavilion — and as each marker locks in, the bare gravel lights up with shade, paths, and places to meet.',
       purpose: 'Land that already gave its soil to rebuild the coast, and neighbours who turn the high ground into a place to meet before any alarm sounds.'
     }
@@ -304,6 +315,14 @@
     var s = byShape(shape);
     return s ? s.hero : null;
   }
+  // Alt text for a moment hero: the story title and its place, so
+  // the image names the place it shows. Null when the shape has no
+  // story or no hero — the moment view then shows nothing.
+  function heroAltFor(shape) {
+    var s = byShape(shape);
+    if (!s || !s.hero) { return null; }
+    return s.title + ' — ' + s.place;
+  }
   function validate() {
     var problems = [];
     var all = CORE.concat(EXTRA);
@@ -331,6 +350,7 @@
     byShape: byShape,
     shapeTitle: shapeTitle,
     heroFor: heroFor,
+    heroAltFor: heroAltFor,
     moods: function () { return MOODS.slice(); },
     formats: function () { return FORMATS.slice(); },
     count: function () { return { core: CORE.length, extra: EXTRA.length, total: CORE.length + EXTRA.length }; },

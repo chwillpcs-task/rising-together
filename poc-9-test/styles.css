@@ -38,15 +38,19 @@ body {
 .line-top-row { display: flex; align-items: center; gap: 10px; }
 .line-top h1 { margin: 0; font-size: 20px; line-height: 1.2; flex: 1; }
 .line-top-place { font-size: 13px; color: #eafff0; }
+/* Help button, 2026-12-04: one visible, calm button, top left.
+ * All informational text lives behind it. A pill with the TASK
+ * logo and the word Help, 44px tall, never just an icon. */
 #howto-btn {
   flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 44px;
   min-height: 44px;
-  padding: 0;
+  padding: 4px 12px 4px 4px;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: 24px;
   border: 2px solid #fff;
   background: transparent;
   color: #fff;
@@ -56,10 +60,11 @@ body {
   line-height: 1;
   cursor: pointer;
 }
-/* The TASK logo inside the header button: the logo identifies this
- * test, replacing the old "?" button. The round button crops the
- * logo's white corners. */
-#howto-btn img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+#howto-btn span { color: #fff; }
+/* The TASK logo inside the Help button: the logo identifies this
+ * test, replacing the old "?" button. The round logo crops the
+ * logo's white corners; the word Help sits beside it. */
+#howto-btn img { display: block; width: 36px; height: 36px; object-fit: cover; border-radius: 50%; }
 /* The TASK logo at the top of the Welcome screen. */
 .welcome-logo { display: block; width: 120px; height: 120px; margin: 8px auto; border-radius: 24px; }
 .greeting {
@@ -552,3 +557,91 @@ body {
 .respond-choice-list button span { display: block; margin-top: 4px; font-size: 14px; color: #374151; }
 #talk-choice-label { font-size: 14px; color: #111; background: #EFE3CC; border: 1px solid #8A6B4F; border-radius: 12px; padding: 10px 12px; }
 #talk-back-to-choices { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-size: 16px; color: #111; background: #f3f4f6; border: 0; border-radius: 20px; cursor: pointer; }
+
+/* First view: Chofu, a visual transformation from Kanto Mura,
+ * in four screens, 2026-12-04. One visual, one moment, one
+ * thing to do per screen. In the first view the deeper shell is
+ * hidden — the Today strip, the game with its five shapes, the
+ * bottom action bar, and the probe line — and the first-view
+ * panel shows instead. Leaving the first view (More stories, or
+ * a deep link) shows the deeper shell again. No new colour —
+ * LINE green for the one action, grey for the quiet link, as
+ * elsewhere in this shell. Shenmue warmth, the one palette. */
+body.first-view .today-strip,
+body.first-view .game-wrap,
+body.first-view .line-actions,
+body.first-view .line-action-status,
+body.first-view .probe-status { display: none; }
+body:not(.first-view) #first-view { display: none; }
+.first-view-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: #f3f4f1;
+  overflow-y: auto;
+}
+.first-transform {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #3A4A5E;
+}
+#first-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  transition: opacity 0.3s ease;
+}
+#first-image[data-frame="close"] { transform: scale(1.6); }
+.first-caption { margin: 0; font-size: 17px; font-weight: bold; color: #111; text-align: center; }
+.first-position { margin: 0; font-size: 13px; color: #6b7280; text-align: center; }
+#first-next {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+  background: #06C755;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+#first-next[hidden], #first-respond[hidden], #first-more[hidden] { display: none; }
+#first-respond {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+  background: #06C755;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+#first-more {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-size: 15px;
+  color: #111;
+  background: transparent;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+/* Welcome first line, 2026-12-04: Carl's exact line for the
+ * first user, one line only, no panels, no mascots, no actions
+ * on the Welcome sheet itself. */
+.first-line { margin: 8px 0 12px; font-size: 17px; font-weight: bold; color: #111; text-align: center; }

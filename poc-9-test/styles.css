@@ -327,6 +327,14 @@ body {
   z-index: 50;
 }
 .sheet[hidden] { display: none; }
+/* Welcome first, unconditional (2026-12-03 18:48): the Welcome
+ * sheet sits above every other sheet. Every sheet shares z-index
+ * 50, so a destination sheet later in the page (half-card, mood,
+ * sticker) painted OVER Welcome on a specific-link open and the
+ * visitor never saw Welcome at all. At 60, Welcome is always the
+ * first card seen; a destination that opened at boot waits
+ * underneath it and is revealed when Welcome closes. */
+#welcome-sheet { z-index: 60; }
 .sheet h2 { margin: 0 0 8px; font-size: 18px; color: #111; }
 .sheet .status { font-size: 14px; color: #374151; }
 .sheet .sheet-note { font-size: 14px; color: #374151; }

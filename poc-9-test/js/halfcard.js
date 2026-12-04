@@ -13,7 +13,7 @@
  * user does, discovers, decides, returns — not pushed content.
  *
  * POC proof (agenda item 1): POC-9, tools only, all together,
- * conflicts checked: share vs return, talk-back vs share, deep
+ * conflicts checked: share vs return, respond vs share, deep
  * links vs return/resume, Flex vs Rich Menu. Separate LIFF app for
  * the test; the live Chofu LIFF is not overwritten.
  *
@@ -30,8 +30,8 @@
  *   no person, no scene, no story, no names, no real content.
  * - A consequence card after the job: a Flex-format PREVIEW only,
  *   NOT sent — the same rule as Stage 4 Step 20/21. Its Share /
- *   Talk back / Return to chat buttons are wired to the existing
- *   share / talk-back / return behaviour. Nothing is sent by the
+ *   Respond / Return to chat buttons are wired to the existing
+ *   share / respond / return behaviour. Nothing is sent by the
  *   preview itself.
  * - Return/resume: closing the sheet returns to the shell, and the
  *   last half-card job is remembered in the one device save
@@ -43,7 +43,7 @@
  * - Share vs return: one action lock across the consequence
  *   card's Share and Return buttons — while either is in flight
  *   the other is disabled, so a share-then-return tap cannot race.
- * - Talk-back vs share: Talk back opens the Talk back sheet and
+ * - Respond vs share: Respond opens the Respond sheet and
  *   sends nothing by itself; Share uses the existing RTtalk.share
  *   (opt-in tap, honest outside-LINE answer). Neither fires the
  *   other.
@@ -192,7 +192,7 @@ function parseHalfcardParam(search, liffState) {
 
 /* The consequence card as Flex-format data (preview only, NOT
  * sent): a bubble with a hero, two body lines, and three footer
- * actions — open the test app, talk back, and a postback that
+ * actions — open the test app, respond, and a postback that
  * names this test. liffUrl is RTtalk.LIFF_URL. Never throws. */
 function consequenceFlex(liffUrl, result) {
   var link = halfcardLink(liffUrl);
@@ -222,7 +222,7 @@ function consequenceFlex(liffUrl, result) {
         type: 'box', layout: 'vertical', spacing: 'sm',
         contents: [
           { type: 'button', style: 'primary', color: '#06C755', action: { type: 'uri', label: 'Open the test app', uri: link } },
-          { type: 'button', style: 'secondary', color: '#06C755', action: { type: 'uri', label: 'Talk back', uri: base + '?episode=1&talkback=1' } },
+          { type: 'button', style: 'secondary', color: '#06C755', action: { type: 'uri', label: 'Respond', uri: base + '?episode=1&talkback=1' } },
           { type: 'button', style: 'secondary', action: { type: 'postback', label: 'Test job done', data: 'halfcard-test=done' } }
         ]
       }
@@ -297,13 +297,13 @@ function createActionLock() {
   };
 }
 
-/* The three consequence actions, as data: Share, Talk back, Return
- * to chat. Talk back and Return are in-app; Share uses the
+/* The three consequence actions, as data: Share, Respond, Return
+ * to chat. Respond and Return are in-app; Share uses the
  * existing RTtalk.share with the half-card deep link carried as
  * the extra query. Nothing here sends by itself. */
 var CONSEQUENCE_ACTIONS = [
   { id: 'share', label: 'Share' },
-  { id: 'talk', label: 'Talk back' },
+  { id: 'talk', label: 'Respond' },
   { id: 'return', label: 'Return to chat' }
 ];
 var SHARE_EXTRA_QUERY = 'halfcard=1&job=shapes';

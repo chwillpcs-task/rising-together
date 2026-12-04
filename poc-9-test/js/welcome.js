@@ -64,6 +64,21 @@
  * shell, open Today, tap to play, or talk back. Nothing is sent
  * from this screen, and nothing leaves this test app.
  *
+ * First card (Carl, 2026-12-03 18:17 CST, his words): "How about
+ * the first card or window as a welcome instead of going directly
+ * into 'play'" — the Welcome screen is the first card on load, not
+ * the poster. It opens first unless a specific deep link names a
+ * moment, a half-card, a mood, a sticker, or talk-back; then that
+ * destination opens and Welcome stays one tap away on the Welcome
+ * button in the Today strip. A plain link, a shape link, and a clean
+ * load all open Welcome first. The decision waits for LIFF init, so
+ * a specific link carried in liff.state is seen too, and the page
+ * query wins wholly over liff.state, never a merge — the same
+ * one-source rule as the other deep links. The two original mascots
+ * greet on the Welcome screen, working labels only, naming is
+ * Carl's call, no names, no dialogue. One clear button, "Start
+ * exploring — TEST", goes into Playing / shapes.
+ *
  * Node: require('./welcome.js'). Browser: window.RTwelcome.
  * Self-initialising on DOMContentLoaded; it does not touch app.js.
  */
@@ -110,6 +125,47 @@ var PANELS = [
 
 var NEXT_TARGETS = ['play', 'shell', 'today', 'talk'];
 
+/* The one clear first button on the Welcome screen: it closes the
+ * Welcome screen and goes into Playing / shapes, through the
+ * poster's own tap-to-play button. The page carries this label
+ * verbatim — one source only, this constant. */
+var PLAY_LABEL = 'Start exploring — TEST';
+
+/* First-card decision (pure, Node-testable). A specific deep link
+ * names a moment, a half-card, a mood, a sticker, or talk-back —
+ * then Welcome does NOT open first; that destination opens and
+ * Welcome stays one tap away. Everything else — a plain link, a
+ * shape link, a clean load — opens Welcome first. One source only:
+ * the page query wins wholly when it names any recognised param,
+ * else liff.state wins wholly; never a merge. Never throws. */
+function parseFirstParams(q) {
+  var out = { names: false, specific: false };
+  if (!q || typeof q !== 'string') { return out; }
+  try {
+    var s = q.charAt(0) === '?' ? q.slice(1) : q;
+    var params = new URLSearchParams(s);
+    var keys = ['episode', 'hotspot', 'talkback', 'moment', 'halfcard', 'mood', 'sticker'];
+    for (var i = 0; i < keys.length; i++) {
+      if (params.get(keys[i]) !== null) { out.names = true; }
+    }
+    if (params.get('moment')) { out.specific = true; }
+    if (params.get('halfcard') === '1') { out.specific = true; }
+    if (params.get('mood') === '1') { out.specific = true; }
+    if (params.get('sticker') === '1') { out.specific = true; }
+    var tb = params.get('talkback');
+    if (tb === '1' || tb === 'true') { out.specific = true; }
+  } catch (e) {
+    return { names: false, specific: false };
+  }
+  return out;
+}
+
+function shouldOpenWelcomeFirst(search, liffState) {
+  var fromSearch = parseFirstParams(search);
+  var chosen = fromSearch.names ? fromSearch : parseFirstParams(liffState);
+  return !chosen.specific;
+}
+
 function panelById(id) {
   for (var i = 0; i < PANELS.length; i++) {
     if (PANELS[i].id === id) { return PANELS[i]; }
@@ -151,6 +207,63 @@ function wireWelcome(doc) {
        * visitor in the shell itself. */
     });
   }
+  /* The one clear first button: "Start exploring — TEST" closes
+   * Welcome and goes into Playing / shapes, through the poster's
+   * own tap-to-play button. Talk back, Share, and Return to chat
+   * reach the existing in-app actions: Talk back opens the Talk
+   * back sheet, Share and Return tap the bottom action bar's own
+   * buttons, so this module sends nothing itself. */
+  var startBtn = doc.getElementById('welcome-play');
+  if (startBtn) {
+    startBtn.addEventListener('click', function () {
+      sheet.hidden = true;
+      var poster = doc.getElementById('poster');
+      var playBtn = doc.getElementById('poster-play');
+      if (poster && playBtn && !poster.hidden) { playBtn.click(); }
+    });
+  }
+  var welcomeTalk = doc.getElementById('welcome-talk');
+  if (welcomeTalk) {
+    welcomeTalk.addEventListener('click', function () {
+      sheet.hidden = true;
+      var talkSheet = doc.getElementById('talkback-sheet');
+      if (talkSheet) { talkSheet.hidden = false; }
+    });
+  }
+  var welcomeShare = doc.getElementById('welcome-share');
+  if (welcomeShare) {
+    welcomeShare.addEventListener('click', function () {
+      var barShare = doc.getElementById('share-btn');
+      if (barShare) { barShare.click(); }
+    });
+  }
+  var welcomeReturn = doc.getElementById('welcome-return');
+  if (welcomeReturn) {
+    welcomeReturn.addEventListener('click', function () {
+      var barReturn = doc.getElementById('return-btn');
+      if (barReturn) { barReturn.click(); }
+    });
+  }
+  /* First card: Welcome opens first on load, unless a specific
+   * deep link names a moment, a half-card, a mood, a sticker, or
+   * talk-back. The decision waits for LIFF init, so a specific link
+   * carried in liff.state is seen too — the page query wins wholly
+   * over liff.state, never a merge. If LIFF is not there at all,
+   * the page query alone decides. A failure here opens nothing:
+   * Welcome stays one tap away on the Welcome button. */
+  function openFirst() {
+    try {
+      var stateStr = (typeof window !== 'undefined' && window.RTtalk && window.RTtalk.getStateString)
+        ? window.RTtalk.getStateString() : null;
+      var search = (typeof window !== 'undefined' && window.location) ? window.location.search : '';
+      if (shouldOpenWelcomeFirst(search, stateStr)) { sheet.hidden = false; }
+    } catch (e) { /* Welcome stays one tap away on the Welcome button. */ }
+  }
+  if (typeof window !== 'undefined' && window.RTtalk && window.RTtalk.init) {
+    try { window.RTtalk.init().then(openFirst); } catch (e) { openFirst(); }
+  } else {
+    openFirst();
+  }
   return true;
 }
 
@@ -166,6 +279,9 @@ if (typeof window !== 'undefined') {
     NO_SEND_NOTE: NO_SEND_NOTE,
     COMMITMENT_LINE: COMMITMENT_LINE,
     NEXT_TARGETS: NEXT_TARGETS,
+    PLAY_LABEL: PLAY_LABEL,
+    parseFirstParams: parseFirstParams,
+    shouldOpenWelcomeFirst: shouldOpenWelcomeFirst,
     panelById: panelById,
     wireWelcome: wireWelcome
   };
@@ -177,6 +293,9 @@ if (typeof module !== 'undefined' && module.exports) {
     NO_SEND_NOTE: NO_SEND_NOTE,
     COMMITMENT_LINE: COMMITMENT_LINE,
     NEXT_TARGETS: NEXT_TARGETS,
+    PLAY_LABEL: PLAY_LABEL,
+    parseFirstParams: parseFirstParams,
+    shouldOpenWelcomeFirst: shouldOpenWelcomeFirst,
     panelById: panelById,
     wireWelcome: wireWelcome
   };

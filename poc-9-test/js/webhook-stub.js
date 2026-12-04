@@ -132,7 +132,7 @@ function handleEvent(event, store, fns) {
   // review, no external call. The reply is free (outside quota).
   var retryKey = newRetryKey(store);
   var messages = isPing
-    ? [{ type: 'text', text: 'POC test received — this was a platform test, nothing was stored about you beyond the test record below.' }]
+    ? [{ type: 'text', text: 'Test received — this was a platform test, nothing was stored about you beyond the test record below.' }]
     : [{ type: 'text', text: 'Thank you — a person at TASK has read your words and will answer here in chat. Nothing you wrote is published or shared.' }];
   var replyOk = false;
   try {

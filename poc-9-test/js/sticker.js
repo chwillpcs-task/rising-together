@@ -29,11 +29,12 @@
  *   mascot — MASCOT-01 and MASCOT-02, the two original TASK
  *     mascots, reused as sticker expressions. Same images as
  *     the figures strip, no new art. No names, no dialogue.
- *   shape — the five generic test shapes A to E, reused as
- *     emoji-like reactions. No new art.
+ *   place — the five places, reused as emoji-like reactions,
+ *     each one carrying its neighbour's story and its letter.
+ *     No new art.
  *   emoji — one built-in emoji character, no asset at all.
  * - Tap a sticker to preview it, tap Attach to attach it to
- *   the generic test moment. The attached preview is a preview
+ *   the story moment. The attached preview is a preview
  *   only, NOT sent.
  * - Every sticker names one of five feelings — warm, cheerful,
  *   calm, playful, bright — the same five faces as the emotion
@@ -61,10 +62,10 @@
 var NO_SEND_NOTE = 'Nothing is sent from this sheet — no push, no broadcast, no notification, no message. The preview above is a preview only, NOT sent.';
 var NOT_SENT_LABEL = 'NOT sent in this build — preview only.';
 
-/* The one generic test moment a sticker attaches to: tap the
- * five test shapes in order. No place, no person, no scene, no
- * story, no names. */
-var MOMENT_TITLE = 'Test moment — tap shapes A to E in order';
+/* The one story moment a sticker attaches to: visit the five
+ * places in order. One neighbour per place, from the story
+ * catalogue (js/stories.js). */
+var MOMENT_TITLE = 'Five places — visit them in order';
 
 /* The five feelings, matching the five faces of the emotion
  * strip (POC-6). Every sticker names exactly one of these. */
@@ -73,8 +74,8 @@ var FEELINGS = ['warm', 'cheerful', 'calm', 'playful', 'bright'];
 /* The eight test stickers, zero-cost only. Kinds:
  * 'mascot' — an original mascot image already in this build,
  *   reused as a sticker expression. No name, no dialogue.
- * 'shape' — a generic test shape, reused as an emoji-like
- *   reaction. No new art.
+ * 'place' — one of the five places, reused as an emoji-like
+ *   reaction, marked with its letter. No new art.
  * 'emoji' — a built-in emoji character. No asset at all.
  * No sticker here is a copy of any existing character, and no
  * sticker here cost anything: built-in or reuse only. */
@@ -83,16 +84,16 @@ var STICKERS = [
     feeling: 'warm', image: 'img/poc9-test-mascot-01.webp', mascot: 'MASCOT-01' },
   { id: 'sticker-02', label: 'Plum companion — waving', kind: 'mascot',
     feeling: 'cheerful', image: 'img/poc9-test-mascot-02.webp', mascot: 'MASCOT-02' },
-  { id: 'sticker-03', label: 'Shape A — reaction', kind: 'shape',
-    feeling: 'warm', shape: 'A' },
-  { id: 'sticker-04', label: 'Shape B — reaction', kind: 'shape',
-    feeling: 'playful', shape: 'B' },
-  { id: 'sticker-05', label: 'Shape C — reaction', kind: 'shape',
-    feeling: 'calm', shape: 'C' },
-  { id: 'sticker-06', label: 'Shape D — reaction', kind: 'shape',
-    feeling: 'bright', shape: 'D' },
-  { id: 'sticker-07', label: 'Shape E — reaction', kind: 'shape',
-    feeling: 'cheerful', shape: 'E' },
+  { id: 'sticker-03', label: 'The fence trade — reaction', kind: 'place',
+    feeling: 'warm', shape: 'A', place: 'shape-a' },
+  { id: 'sticker-04', label: "Miki's lost ball — reaction", kind: 'place',
+    feeling: 'playful', shape: 'B', place: 'shape-b' },
+  { id: 'sticker-05', label: 'The jacket that fits nobody — reaction', kind: 'place',
+    feeling: 'calm', shape: 'C', place: 'shape-c' },
+  { id: 'sticker-06', label: "Mrs. Umi's wall of promises — reaction", kind: 'place',
+    feeling: 'bright', shape: 'D', place: 'shape-d' },
+  { id: 'sticker-07', label: 'The ridge that gave its soil — reaction', kind: 'place',
+    feeling: 'cheerful', shape: 'E', place: 'shape-e' },
   { id: 'sticker-08', label: 'Built-in emoji — thumbs up', kind: 'emoji',
     feeling: 'cheerful', glyph: '👍' }
 ];
@@ -134,13 +135,13 @@ function previewLineFor(id) {
   return p ? p.line : null;
 }
 
-/* The attached line: the sticker, attached to the generic test
+/* The attached line: the sticker, attached to the story
  * moment. A preview only, NOT sent. Returns null for an unknown
  * id. Never throws. */
 function attachLineFor(id) {
   var s = stickerFor(id);
   if (!s) { return null; }
-  return 'Attached to the test moment — ' + s.label + ' (' + s.feeling + '). ' +
+  return 'Attached to the story moment — ' + s.label + ' (' + s.feeling + '). ' +
     'Preview only, NOT sent.';
 }
 
@@ -248,7 +249,7 @@ function shareExtraQuery(stickerId) {
 }
 
 /* Browser wiring only: open/close the sheet, the eight sticker
- * buttons, the preview, the attach to the generic test moment,
+ * buttons, the preview, the attach to the story moment,
  * and the three actions. No send. No Rich Menu is created here,
  * no webhook, no push. Runs on DOMContentLoaded; in Node (no
  * document) it does nothing. */
@@ -308,10 +309,10 @@ function wireSticker(doc) {
       }
     }
     if (previewMark) {
-      /* Shape stickers show their letter; the emoji sticker shows
+      /* Place stickers show their letter; the emoji sticker shows
        * its built-in character; mascot stickers show the image
        * above, so the mark stays empty for them. */
-      previewMark.textContent = s.kind === 'shape' ? s.shape : (s.kind === 'emoji' ? s.glyph : '');
+      previewMark.textContent = s.kind === 'place' ? s.shape : (s.kind === 'emoji' ? s.glyph : '');
     }
     if (previewLabel) { previewLabel.textContent = previewLineFor(s.id); }
     if (attachedBox) { attachedBox.hidden = true; }

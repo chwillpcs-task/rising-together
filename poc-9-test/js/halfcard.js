@@ -25,18 +25,20 @@
  *   shell there is no real LINE chat above the sheet, and the sheet
  *   says so. It is a preview of the sheet sizes, not a claim that
  *   chat is visible when it is not.
- * - One generic test job only: tap shapes A to E in order, inside
- *   45 seconds (inside the agenda's 30-60 second span). No place,
- *   no person, no scene, no story, no names, no real content.
+ * - One story job only: visit the five places in order — the
+ *   fence trade, Miki's lost ball, Rin's jacket, Mrs. Umi's wall,
+ *   and the ridge — inside 45 seconds (inside the agenda's 30-60
+ *   second span). One neighbour per place, from the story
+ *   catalogue (js/stories.js), cross-checked by the tests.
  * - A consequence card after the job: a Flex-format PREVIEW only,
  *   NOT sent — the same rule as Stage 4 Step 20/21. Its Share /
  *   Respond / Return to chat buttons are wired to the existing
  *   share / respond / return behaviour. Nothing is sent by the
  *   preview itself.
  * - Return/resume: closing the sheet returns to the shell, and the
- *   last half-card job is remembered in the one device save
+ *   last half-card run is remembered in the one device save
  *   (RT.setLastHalfcard), so the next open says what happened last.
- *   A deep link with a job parameter (?halfcard=1&job=shapes)
+ *   A deep link with a job parameter (?halfcard=1&job=places)
  *   lands on the half-card.
  *
  * Conflicts, checked here, not just claimed:
@@ -72,16 +74,27 @@ var NO_SEND_NOTE = 'Nothing is sent from this sheet — no push, no broadcast, n
 var NOT_SENT_LABEL = 'NOT sent in this build — preview only.';
 var HONEST_CHAT_NOTE = 'Preview of the sheet sizes — in this test shell there is no real LINE chat above the sheet. In LINE the chat stays visible above it; here there is no chat above it, and this does not claim there is.';
 
-/* The one generic test job: tap the five test shapes in order,
- * inside 45 seconds — inside the agenda's 30-60 second span.
- * JOB_STEPS are the existing shapes A-E, by letter only. */
-var JOB_ID = 'shapes';
+/* The one story job: visit the five places in order, inside
+ * 45 seconds — inside the agenda's 30-60 second span.
+ * JOB_STEPS are the five places, by letter only; STEP_PLACES
+ * names each place with its story title. */
+var JOB_ID = 'places';
 var JOB_DURATION_SEC = 45;
 var JOB_MIN_SEC = 30;
 var JOB_MAX_SEC = 60;
 var JOB_STEPS = ['A', 'B', 'C', 'D', 'E'];
-var JOB_TITLE = 'Test job — tap shapes A to E in order';
-var JOB_START_HINT = 'Tap Shape A to start the 45-second timer.';
+var STEP_PLACES = {
+  'A': 'The fence trade',
+  'B': "Miki's lost ball",
+  'C': 'The jacket that fits nobody',
+  'D': "Mrs. Umi's wall of promises",
+  'E': 'The ridge that gave its soil'
+};
+function stepTitle(letter) {
+  return STEP_PLACES[letter] || null;
+}
+var JOB_TITLE = 'Visit the five places in order';
+var JOB_START_HINT = 'Tap the fence trade to start the 45-second timer.';
 
 /* The two sheet sizes. Tall is about 75% of the screen, Compact
  * about 50% — the agenda's sizes, named on screen. */
@@ -115,15 +128,15 @@ function remainingSec(startedMs, nowMs) {
   return (left < 0) ? 0 : left;
 }
 
-/* The next shape letter the job expects, or null when all five are
- * tapped. taps is the list of letters tapped so far, in order. */
+/* The next place letter the job expects, or null when all five are
+ * visited. taps is the list of letters tapped so far, in order. */
 function nextExpected(taps) {
   var list = Array.isArray(taps) ? taps : [];
   if (list.length >= JOB_STEPS.length) { return null; }
   return JOB_STEPS[list.length];
 }
 
-/* One tap on a shape letter. Returns { ok, taps, done, reason }.
+/* One tap on a place letter. Returns { ok, taps, done, reason }.
  * Wrong order and repeats are refused — the taps list is unchanged
  * and the reason says why. Never throws. */
 function tapStep(taps, letter) {
@@ -154,15 +167,17 @@ function jobState(taps, secondsLeft) {
 
 function progressLine(taps) {
   var list = Array.isArray(taps) ? taps : [];
-  if (!list.length) { return 'Tapped: none yet — ' + JOB_STEPS.join(', ') + ' in order.'; }
-  return 'Tapped: ' + list.join(', ') + ' — next: ' + (nextExpected(list) || 'done') + '.';
+  if (!list.length) { return 'Visited: none yet — the fence trade first, then the other four places, in order.'; }
+  var titles = list.map(function (l) { return stepTitle(l); });
+  var next = nextExpected(list);
+  return 'Visited: ' + titles.join(', ') + ' — next: ' + (next ? stepTitle(next) : 'done') + '.';
 }
 function timerLine(secondsLeft) {
   return secondsLeft + ' seconds left.';
 }
 
 /* The deep link for the half-card: the test LIFF URL with
- * ?episode=1&halfcard=1&job=shapes. liffUrl is RTtalk.LIFF_URL. */
+ * ?episode=1&halfcard=1&job=places. liffUrl is RTtalk.LIFF_URL. */
 function halfcardLink(liffUrl) {
   var base = (typeof liffUrl === 'string' && liffUrl) ? liffUrl : '';
   return base + '?episode=1&halfcard=1&job=' + JOB_ID;
@@ -200,14 +215,14 @@ function consequenceFlex(liffUrl, result) {
   var done = result === 'done';
   return {
     type: 'flex',
-    altText: 'Half-card test — ' + (done ? 'test job done.' : 'test job did not finish.'),
+    altText: 'Half-card test — ' + (done ? 'five places visited.' : 'five places not all visited.'),
     contents: {
       type: 'bubble',
       hero: {
         type: 'box', layout: 'vertical', backgroundColor: '#06C755',
         paddingAll: '20px',
         contents: [
-          { type: 'text', text: done ? 'Test job done' : 'Time ran out', weight: 'bold', size: 'xl', color: '#FFFFFF', wrap: true },
+          { type: 'text', text: done ? 'Five places visited' : 'Time ran out', weight: 'bold', size: 'xl', color: '#FFFFFF', wrap: true },
           { type: 'text', text: 'A preview card — format only.', size: 'sm', color: '#FFFFFF', margin: 'sm', wrap: true }
         ]
       },
@@ -223,7 +238,7 @@ function consequenceFlex(liffUrl, result) {
         contents: [
           { type: 'button', style: 'primary', color: '#06C755', action: { type: 'uri', label: 'Open the test app', uri: link } },
           { type: 'button', style: 'secondary', color: '#06C755', action: { type: 'uri', label: 'Respond', uri: base + '?episode=1&talkback=1' } },
-          { type: 'button', style: 'secondary', action: { type: 'postback', label: 'Test job done', data: 'halfcard-test=done' } }
+          { type: 'button', style: 'secondary', action: { type: 'postback', label: 'Five places visited', data: 'halfcard-test=done' } }
         ]
       }
     }
@@ -232,19 +247,19 @@ function consequenceFlex(liffUrl, result) {
 
 function consequenceBody(result) {
   if (result === 'done') {
-    return 'Test job done — shapes A to E tapped in order, inside 45 seconds.';
+    return "Five places visited — the fence trade, Miki's lost ball, Rin's jacket, Mrs. Umi's wall, and the ridge, in order, inside 45 seconds.";
   }
   if (result === 'timed-out') {
-    return 'Time ran out — the test job did not finish. Try again from the sheet.';
+    return 'Time ran out — the five places were not all visited. Try again from the sheet.';
   }
   if (result === 'left') {
-    return 'Left unfinished — the sheet was closed before the test job was done.';
+    return 'Left unfinished — the sheet was closed before all five places were visited.';
   }
-  return 'Test job — shapes A to E, in order, inside 45 seconds.';
+  return 'Visit the five places, in order, inside 45 seconds.';
 }
 
 /* The record saved for return/resume: one string
- * 'shapes:<result>:<date>', result 'done', 'timed-out', or 'left'.
+ * 'places:<result>:<date>', result 'done', 'timed-out', or 'left'.
  * A plain string — the engine stores it as-is in the one device
  * save (RT.setLastHalfcard) and validates it there. Returns the
  * string, or null when the date is not a real ISO date. */
@@ -273,12 +288,12 @@ function resumeHalfcardLine(lastHalfcard) {
   var rec = parseLastHalfcard(lastHalfcard);
   if (!rec) { return null; }
   if (rec.result === 'done') {
-    return 'Welcome back — last half-card job: shapes, done on ' + rec.at + '.';
+    return 'Welcome back — last half-card: five places visited, done on ' + rec.at + '.';
   }
   if (rec.result === 'timed-out') {
-    return 'Welcome back — last half-card job: shapes, time ran out on ' + rec.at + '.';
+    return 'Welcome back — last half-card: time ran out on ' + rec.at + '.';
   }
-  return 'Welcome back — last half-card job: shapes, left unfinished on ' + rec.at + '.';
+  return 'Welcome back — last half-card: left unfinished on ' + rec.at + '.';
 }
 
 /* One action lock across the consequence card's Share and Return
@@ -306,7 +321,7 @@ var CONSEQUENCE_ACTIONS = [
   { id: 'talk', label: 'Respond' },
   { id: 'return', label: 'Return to chat' }
 ];
-var SHARE_EXTRA_QUERY = 'halfcard=1&job=shapes';
+var SHARE_EXTRA_QUERY = 'halfcard=1&job=places';
 
 /* Browser wiring only: open/close the sheet, the two sizes, the
  * five shape taps with a 45-second display countdown, the
@@ -467,8 +482,8 @@ function wireHalfcard(doc) {
       if (!out.ok) {
         if (progressEl) {
           progressEl.textContent = (out.reason === 'wrong-order')
-            ? 'Tap in order — next is Shape ' + (nextExpected(taps) || '') + '.'
-            : 'That shape is already tapped — next is Shape ' + (nextExpected(taps) || '') + '.';
+            ? 'Tap in order — next is ' + (stepTitle(nextExpected(taps)) || '') + '.'
+            : 'That place is already visited — next is ' + (stepTitle(nextExpected(taps)) || '') + '.';
         }
         return;
       }
@@ -530,7 +545,7 @@ function wireHalfcard(doc) {
     });
   }
 
-  /* Deep-link landing: ?halfcard=1&job=shapes in the page query,
+  /* Deep-link landing: ?halfcard=1&job=places in the page query,
    * else liff.state — one source only, never a merge. */
   try {
     var stateStr = (window.RTtalk && window.RTtalk.getStateString)
@@ -553,6 +568,8 @@ var api = {
   JOB_MIN_SEC: JOB_MIN_SEC,
   JOB_MAX_SEC: JOB_MAX_SEC,
   JOB_STEPS: JOB_STEPS,
+  STEP_PLACES: STEP_PLACES,
+  stepTitle: stepTitle,
   JOB_TITLE: JOB_TITLE,
   JOB_START_HINT: JOB_START_HINT,
   MODES: MODES,

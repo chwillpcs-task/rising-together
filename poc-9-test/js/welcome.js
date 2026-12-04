@@ -71,8 +71,19 @@
  * First card (Carl, 2026-12-03 18:17 CST, his words): "How about
  * the first card or window as a welcome instead of going directly
  * into 'play'" — the Welcome screen is the first card on load, not
- * the poster. One clear button, "Start exploring — TEST", goes into
- * Exploring / the five places.
+ * the poster. One clear button, "Begin in Chofu", goes into the
+ * Chofu sequence — four screens, visual first.
+ *
+ * First story, 2026-12-04 (Carl, his words): the first story has
+ * always been set for Chofu, not a written story but a visual
+ * transformation from Kanto Mura, not just one screen. Welcome
+ * carries one line only, Carl's exact line, 2026-12-04 11:04 CST:
+ * "Rising Together, brought to you by TASK. Together, Advocate,
+ * Serve & Keep." All informational text lives behind the Help
+ * button, in the Help sheet — not in Welcome, not on the first
+ * screens. The four panels, the mascots, and the Respond / Share /
+ * Return actions moved there, 2026-12-04; they are still in the
+ * page and still wired from this module, behind Help.
  *
  * First card, unconditional (Carl, 2026-12-03 18:48 CST, his words:
  * "I don't see any welcome first" — Welcome showed once, at 6:41 PM,
@@ -155,11 +166,18 @@ var PANELS = [
 
 var NEXT_TARGETS = ['play', 'shell', 'today', 'talk'];
 
-/* The one clear first button on the Welcome screen: it closes the
- * Welcome screen and goes into Exploring / the five places, through
- * the poster's own tap-to-explore button. The page carries this label
- * verbatim — one source only, this constant. */
-var PLAY_LABEL = 'Start exploring — TEST';
+/* The Welcome line, Carl's exact words, 2026-12-04 11:04 CST.
+ * One source only, with js/first.js: this constant, and the page
+ * carries it verbatim in the Welcome sheet. */
+var FIRST_LINE = 'Rising Together, brought to you by TASK. Together, Advocate, Serve & Keep.';
+
+/* The one clear first button on the Welcome screen: it closes
+ * the Welcome screen and goes into the Chofu sequence — four
+ * screens, visual first. On a deep-link open the shell is in
+ * deeper mode, and the button reaches the poster's own
+ * tap-to-explore button instead, as before. The page carries
+ * this label verbatim — one source only, this constant. */
+var PLAY_LABEL = 'Begin in Chofu';
 
 /* First-card decision (pure, Node-testable). UNCONDITIONAL since
  * 2026-12-03 18:48 (Carl: "I don't see any welcome first"): Welcome
@@ -224,15 +242,39 @@ function wireWelcome(doc) {
   if (closeBtn) {
     closeBtn.addEventListener('click', function () { sheet.hidden = true; });
   }
-  var nextBtns = sheet.querySelectorAll('[data-welcome-next]');
+  /* The four panels live behind Help now, in the Help sheet —
+   * so the panel buttons are wired from the whole document,
+   * not from the Welcome sheet. */
+  function enterFirstView() {
+    var firstView = (typeof window !== 'undefined') ? window.RTfirstView : null;
+    if (firstView && firstView.enterFirstView) { firstView.enterFirstView(); return; }
+    if (doc.body) { doc.body.classList.add('first-view'); }
+  }
+  function closeHelp() {
+    var help = doc.getElementById('howto-sheet');
+    if (help) { help.hidden = true; }
+  }
+  function goPlay() {
+    /* First view (a plain open): Begin in Chofu enters the
+     * Chofu sequence, screen 1. Deeper mode (a deep-link open):
+     * the shell is not in first view, so reach the poster's own
+     * tap-to-explore button instead, as before. */
+    if (doc.body && doc.body.classList.contains('first-view')) {
+      enterFirstView();
+      return;
+    }
+    var poster = doc.getElementById('poster');
+    var playBtn = doc.getElementById('poster-play');
+    if (poster && playBtn && !poster.hidden) { playBtn.click(); }
+  }
+  var nextBtns = doc.querySelectorAll('[data-welcome-next]');
   for (var i = 0; i < nextBtns.length; i++) {
     nextBtns[i].addEventListener('click', function (ev) {
       var target = ev.target ? ev.target.getAttribute('data-welcome-next') : null;
       sheet.hidden = true;
+      closeHelp();
       if (target === 'play') {
-        var poster = doc.getElementById('poster');
-        var playBtn = doc.getElementById('poster-play');
-        if (poster && playBtn && !poster.hidden) { playBtn.click(); }
+        goPlay();
       } else if (target === 'today') {
         var todayBtn = doc.getElementById('today-open');
         if (todayBtn) { todayBtn.click(); }
@@ -240,13 +282,12 @@ function wireWelcome(doc) {
         var talkSheet = doc.getElementById('talkback-sheet');
         if (talkSheet) { talkSheet.hidden = false; }
       }
-      /* 'shell' needs nothing more: closing the sheet leaves the
+      /* 'shell' needs nothing more: closing the sheets leaves the
        * visitor in the shell itself. */
     });
   }
-  /* The one clear first button: "Start exploring — TEST" closes
-   * Welcome and goes into Exploring / the five places, through the
-   * poster's own tap-to-explore button. Respond, Share, and Return to chat
+  /* The one clear first button: "Begin in Chofu" closes Welcome
+   * and goes into the Chofu sequence. Respond, Share, and Return to chat
    * reach the existing in-app actions: Respond opens the Talk
    * back sheet, Share and Return tap the bottom action bar's own
    * buttons, so this module sends nothing itself. */
@@ -254,15 +295,14 @@ function wireWelcome(doc) {
   if (startBtn) {
     startBtn.addEventListener('click', function () {
       sheet.hidden = true;
-      var poster = doc.getElementById('poster');
-      var playBtn = doc.getElementById('poster-play');
-      if (poster && playBtn && !poster.hidden) { playBtn.click(); }
+      goPlay();
     });
   }
   var welcomeTalk = doc.getElementById('welcome-talk');
   if (welcomeTalk) {
     welcomeTalk.addEventListener('click', function () {
       sheet.hidden = true;
+      closeHelp();
       var talkSheet = doc.getElementById('talkback-sheet');
       if (talkSheet) { talkSheet.hidden = false; }
     });
@@ -270,6 +310,7 @@ function wireWelcome(doc) {
   var welcomeShare = doc.getElementById('welcome-share');
   if (welcomeShare) {
     welcomeShare.addEventListener('click', function () {
+      closeHelp();
       var barShare = doc.getElementById('share-btn');
       if (barShare) { barShare.click(); }
     });
@@ -277,6 +318,7 @@ function wireWelcome(doc) {
   var welcomeReturn = doc.getElementById('welcome-return');
   if (welcomeReturn) {
     welcomeReturn.addEventListener('click', function () {
+      closeHelp();
       var barReturn = doc.getElementById('return-btn');
       if (barReturn) { barReturn.click(); }
     });
@@ -327,6 +369,7 @@ if (typeof window !== 'undefined') {
     COMMITMENT_LINE: COMMITMENT_LINE,
     NEXT_TARGETS: NEXT_TARGETS,
     PLAY_LABEL: PLAY_LABEL,
+    FIRST_LINE: FIRST_LINE,
     parseFirstParams: parseFirstParams,
     shouldOpenWelcomeFirst: shouldOpenWelcomeFirst,
     panelById: panelById,
@@ -342,6 +385,7 @@ if (typeof module !== 'undefined' && module.exports) {
     COMMITMENT_LINE: COMMITMENT_LINE,
     NEXT_TARGETS: NEXT_TARGETS,
     PLAY_LABEL: PLAY_LABEL,
+    FIRST_LINE: FIRST_LINE,
     parseFirstParams: parseFirstParams,
     shouldOpenWelcomeFirst: shouldOpenWelcomeFirst,
     panelById: panelById,

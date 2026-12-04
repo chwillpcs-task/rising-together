@@ -244,6 +244,7 @@
     var statusEl = document.getElementById('today-status');
     var detailTitle = document.getElementById('today-detail-title');
     var detailText = document.getElementById('today-detail-text');
+    var detailHero = document.getElementById('today-detail-hero');
     var detailStatus = document.getElementById('today-detail-status');
     var detailOpen = document.getElementById('today-detail-open');
     var detailShare = document.getElementById('today-detail-share');
@@ -298,6 +299,24 @@
       }
       currentMoment = opened;
       if (detailTitle) { detailTitle.textContent = opened.title; }
+      // The story's hero at the top of its moment, from the
+      // catalogue (js/stories.js): the image, with an alt naming
+      // the story place. A story with no hero shows nothing here —
+      // the image stays hidden and carries no src, so no broken
+      // image is ever rendered.
+      if (detailHero && window.RTstories) {
+        var hero = window.RTstories.heroFor(opened.deepLink.hotspot);
+        var heroAlt = window.RTstories.heroAltFor(opened.deepLink.hotspot);
+        if (hero) {
+          detailHero.src = hero;
+          detailHero.alt = heroAlt || opened.title;
+          detailHero.hidden = false;
+        } else {
+          detailHero.removeAttribute('src');
+          detailHero.alt = '';
+          detailHero.hidden = true;
+        }
+      }
       if (detailText) { detailText.textContent = opened.note; }
       if (detailStatus) { detailStatus.textContent = ''; }
       if (window.RT && window.RT.setLastMoment) { window.RT.setLastMoment(opened.id); }

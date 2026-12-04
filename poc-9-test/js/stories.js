@@ -16,6 +16,13 @@
   img/poc9-test-ridge.webp. Extra stories stay hero null — no art
   was made for them, and no filename is invented for art that was
   never made. A null hero means "no art yet", never a missing file.
+  First story, 2026-12-04: Chofu, not Rin — a visual
+  transformation from Kanto Mura, in four screens, in
+  js/first.js: the fence image (Kanto Mura, 1971, wide, then
+  close on the fence) and the field image (Chofu today, wide,
+  then close on the chalk lines and the ball). The catalogue
+  itself is unchanged: five core stories, sixteen extra, one
+  neighbour per place.
   Honest check on the four new heroes, read one by one: anime /
   modern-gaming, Shenmue warmth only, no disc, no rays, no beams,
   no radial fan. Fence trade: main signs 肉まん and パン屋 correct;

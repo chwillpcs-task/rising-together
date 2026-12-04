@@ -1,11 +1,11 @@
 /* Rising Together POC-5 — clean shell test boot, 2026-11-29.
- * Tools themselves only. Boots the five generic test shapes at the
- * shape a shared deep link names (or shape A by default), wires
+ * Tools themselves only. Boots the five places at the place a
+ * shared deep link names (or the fence trade by default), wires
  * respond (opt-in, <=500 chars, never silent), the Share / Talk
  * back / Return to chat action bar, the How-to and Respond sheets,
- * the poster-first tap-to-play, and the friend state in the top bar.
+ * the poster-first tap-to-explore, and the friend state in the top bar.
  * Return / resume: the device save is read on boot, so a returning
- * visitor sees the shape they tapped last.
+ * visitor sees the place they opened last.
  *
  * LINE is for the whole audience here: people who have used LINE for
  * years, and people outside Japan who have never opened it before.
@@ -27,8 +27,8 @@
  * - Save-on-leave: pagehide and visibilitychange write the current
  *   save (RT.saveNow), in every scene — here the one TestScene.
  * - Share preserves the place: the shared hotspot is the current
- *   shape, else the arrival hotspot, and the shared line is the
- *   current piece's line.
+ *   place, else the arrival hotspot, and the shared line is the
+ *   current story's line.
  */
 
 (function () {
@@ -61,10 +61,10 @@
     });
   }
 
-  // The share button shares the CURRENT shape: the engine tracks the
-  // last tapped shape, else the deep-link hotspot the visitor arrived
-  // on (so a share preserves the place). Shapes D and E share as the
-  // plain test (they are not deep-linkable).
+  // The share button shares the CURRENT place: the engine tracks the
+  // last opened place, else the deep-link hotspot the visitor arrived
+  // on (so a share preserves the place). All five places are
+  // deep-linkable.
   function currentHotspot() {
     if (window.RT && window.RT.getCurrentHotspot) {
       var hs = window.RT.getCurrentHotspot();
@@ -230,7 +230,7 @@
   /* The Today screen (Stage 3, filed steps 17–19): the feed as a
    * screen inside the shell. List newest first with followed first
    * (Step 18: a follow survives closing and reopening, device-only);
-   * a moment opens its shape in this shell (Step 19, GO BACK §10 —
+   * a moment opens its place in this shell (Step 19, GO BACK §10 —
    * never a placeholder); from a moment the visitor can share that
    * moment's deep link or respond about it; a shared moment link
    * (?moment=<id>) lands on that moment. Returns { openMoment,
@@ -297,7 +297,7 @@
         return;
       }
       currentMoment = opened;
-      if (detailTitle) { detailTitle.textContent = 'TEST ' + opened.title; }
+      if (detailTitle) { detailTitle.textContent = opened.title; }
       if (detailText) { detailText.textContent = opened.note; }
       if (detailStatus) { detailStatus.textContent = ''; }
       if (window.RT && window.RT.setLastMoment) { window.RT.setLastMoment(opened.id); }
@@ -404,8 +404,8 @@
       if (window.RT && window.RT.jumpToShape) { window.RT.jumpToShape(shapeId); }
       sheet.hidden = true;
       var gameStatus = document.getElementById('game-status');
-      if (gameStatus && window.RT && window.RT.shareLineFor) {
-        gameStatus.textContent = 'Opened: ' + window.RT.shareLineFor(shapeId);
+      if (gameStatus && window.RT && window.RT.placeTitleFor) {
+        gameStatus.textContent = 'Opened: ' + window.RT.placeTitleFor(shapeId) + '.';
       }
     }
     function openSheet() {
@@ -428,7 +428,7 @@
       closeBtn.addEventListener('click', function () { sheet.hidden = true; });
     }
     if (flexOpen) {
-      flexOpen.addEventListener('click', function () { openShape('shape-a'); });
+      flexOpen.addEventListener('click', function () { openShape('shape-c'); });
     }
     if (flexTalk) {
       flexTalk.addEventListener('click', openTalkBack);
@@ -482,8 +482,8 @@
   /* The Between-visits screen (gap-fill, 2026-12-03): what changed
    * since the last visit, what is next, and one gentle next step.
    * Pull only — it renders on every open, from the device save and
-   * the TEST moments, and sends nothing. The next-step button opens
-   * that moment's shape in this shell (GO BACK §10 — never a
+   * the story moments, and sends nothing. The next-step button opens
+   * that moment's place in this shell (GO BACK §10 — never a
    * placeholder) and remembers it as the last moment; the Respond
    * button opens the Respond sheet. */
   function wireGaps() {
@@ -520,7 +520,7 @@
         changedList.innerHTML = '';
         summary.newMoments.forEach(function (m) {
           var li = document.createElement('li');
-          li.textContent = 'TEST ' + m.title + ' — ' + m.date;
+          li.textContent = m.title + ' — ' + m.date;
           changedList.appendChild(li);
         });
       }
@@ -560,7 +560,7 @@
     }
   }
 
-  // Poster first, tap to play. The poster hides only on the tap, and
+  // Poster first, tap to explore. The poster hides only on the tap, and
   // sound starts only inside that same tap (RT.playTapTone). Muted
   // until then; nothing sounds on load or on boot.
   function wirePoster() {
@@ -574,7 +574,7 @@
       window.RT.writeSave(next);
       window.RT.playTapTone();
       poster.hidden = true;
-      if (statusEl) { statusEl.textContent = 'Playing — tap a shape (A–E).'; }
+      if (statusEl) { statusEl.textContent = 'Exploring — tap a place.'; }
     });
   }
 
@@ -659,11 +659,16 @@
           parent: 'game',
           deepLink: deepLink,
           onShape: function (hit) {
-            if (statusEl) { statusEl.textContent = 'Tapped shape ' + hit.replace('shape-', '').toUpperCase() + ' — saved on this device.'; }
+            if (statusEl) {
+              var title = (window.RT.placeTitleFor) ? window.RT.placeTitleFor(hit) : null;
+              statusEl.textContent = title
+                ? 'Opened ' + title + ' — saved on this device.'
+                : 'Opened a place — saved on this device.';
+            }
           }
         });
         if (statusEl) {
-          statusEl.textContent = resumed || 'Test shell open. Tap “Tap to play”, then tap a shape (A–E).';
+          statusEl.textContent = resumed || 'Test open. Tap “Tap to explore”, then tap a place.';
         }
         // ?talkback=1: open the Respond sheet on boot (GO BACK §5),
         // on the choices view, not straight into the composer.

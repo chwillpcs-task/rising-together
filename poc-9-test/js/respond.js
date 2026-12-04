@@ -4,12 +4,16 @@
  * Your Town / Meet: New Friends or / Invite- networking, meet up,
  * event"
  *
- * Respond now opens to five choices, in plain adult language, in
+ * Respond now opens to ten choices, in plain adult language, in
  * poc-9-test/ only. Each choice opens the SAME Respond composer
  * (up to 500 characters, tick "I choose to send this message to
  * the team", tap Send). The message goes to the chat the visitor
  * opened this from, only when they tick and tap Send. Nothing is
  * sent silently, and nothing is sent from outside LINE.
+ *
+ * The first five are Carl's own list. The second five are the
+ * elevated adds, already told to Carl: Your Voice, Your Place,
+ * Shared Walk, Host a Gathering, Respond back.
  *
  * No real meet up, event, or networking is booked here, no real
  * friend is matched, and no real invite is sent — these are test
@@ -37,10 +41,11 @@
 (function (root) {
   'use strict';
 
-  // The five choices, in the order they appear on screen. Each one
+  // The ten choices, in the order they appear on screen. Each one
   // carries a full plain sentence saying what it is for — never a
   // placeholder label alone. Group "respond" is the three Tell /
-  // Question / Town choices; group "meet" is the two Meet choices.
+  // Question / Town choices; group "meet" is the two Meet choices;
+  // group "more" is the five elevated adds.
   var RESPOND_CHOICES = [
     {
       id: 'tell',
@@ -76,6 +81,41 @@
       title: 'Invite',
       sentence: 'Invite someone here — networking, a meet up, or an event. Tell the team what you have in mind. This is a test choice only — no real meet up or event is booked, and no real invite is sent.',
       placeholder: 'What meet up or event do you have in mind?'
+    },
+    {
+      id: 'voice',
+      group: 'more',
+      title: 'Your Voice',
+      sentence: 'Say it in your own words here — the team answers back, and your Tell becomes a conversation.',
+      placeholder: 'Say it in your own words — the team answers back.'
+    },
+    {
+      id: 'place',
+      group: 'more',
+      title: 'Your Place',
+      sentence: 'Pin a place in your town here — that place becomes a story other people can visit, in LINE. This is a test choice only — no real place is pinned outside this test app.',
+      placeholder: 'What place in your town should become a story?'
+    },
+    {
+      id: 'walk',
+      group: 'more',
+      title: 'Shared Walk',
+      sentence: 'Meet to walk a place together here — in real life, with the story as your guide. This is a test choice only — no real walk is arranged, and no one is matched.',
+      placeholder: 'What place would you walk together, and when?'
+    },
+    {
+      id: 'host',
+      group: 'more',
+      title: 'Host a Gathering',
+      sentence: 'Host a gathering here — in your town, in your place. The app helps you invite, helps people find it, and helps them respond. This is a test choice only — no real gathering is booked, and no real invite is sent.',
+      placeholder: 'What gathering would you host, and where?'
+    },
+    {
+      id: 'respondback',
+      group: 'more',
+      title: 'Respond back',
+      sentence: 'Ask the team to respond back here — when you Tell, Ask, or Show Your Town, the team responds back to you, in LINE, so you know you were heard, and the story continues.',
+      placeholder: 'What would you like the team to respond back about?'
     }
   ];
 

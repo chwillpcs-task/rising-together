@@ -233,13 +233,13 @@ function createActionLock() {
   };
 }
 
-/* The three actions after an attach: Share, Talk back, Return to
- * chat. Talk back and Return are in-app; Share uses the existing
+/* The three actions after an attach: Share, Respond, Return to
+ * chat. Respond and Return are in-app; Share uses the existing
  * RTtalk.share with the sticker deep link carried as the extra
  * query. Nothing here sends by itself. */
 var ACTIONS = [
   { id: 'share', label: 'Share' },
-  { id: 'talk', label: 'Talk back' },
+  { id: 'talk', label: 'Respond' },
   { id: 'return', label: 'Return to chat' }
 ];
 function shareExtraQuery(stickerId) {

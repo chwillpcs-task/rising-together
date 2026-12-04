@@ -3011,6 +3011,145 @@ test('sticker-12: the sticker module is clean — no scene word, no rising-sun w
   });
 });
 
+/* ================= 36. Welcome first — first card on load (2026-12-03) =================
+ * Carl, 2026-12-03 18:17 CST, his words: "How about the first card
+ * or window as a welcome instead of going directly into 'play'" —
+ * the Welcome screen is the first card on load, not the poster.
+ * It opens first unless a specific deep link names a moment, a
+ * half-card, a mood, a sticker, or talk-back; then that destination
+ * opens and Welcome stays one tap away on the Welcome button. A
+ * plain link, a shape link, and a clean load all open Welcome
+ * first. The decision waits for LIFF init, so a specific link
+ * carried in liff.state is seen too; the page query wins wholly
+ * over liff.state, never a merge. One clear button, "Start
+ * exploring — TEST", goes into Playing / shapes. The two original
+ * mascots greet on the Welcome screen, working labels only, naming
+ * is Carl's call. The four panels, Talk back, Share, and Return
+ * are unchanged, and every earlier screen still works. */
+test('welcome-first-1: shouldOpenWelcomeFirst — clean, plain, and shape links open Welcome; specific links do not', function () {
+  assert.strictEqual(typeof RTwelcome.shouldOpenWelcomeFirst, 'function', 'no shouldOpenWelcomeFirst export');
+  assert.strictEqual(typeof RTwelcome.parseFirstParams, 'function', 'no parseFirstParams export');
+  // Clean load, plain link, shape link: Welcome first.
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', null), true, 'a clean load must open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst(null, null), true, 'a null load must open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1', null), true, 'a plain link must open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&hotspot=shape-a', null), true, 'a shape link must open Welcome first, not go straight to play');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&hotspot=shape-c', null), true, 'a shape-c link must open Welcome first');
+  // Specific links: the destination opens, Welcome stays one tap away.
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&hotspot=shape-a&moment=moment-a', null), false, 'a moment link must not open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?moment=moment-b', null), false, 'a bare moment link must not open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&halfcard=1&job=shapes', null), false, 'a half-card link must not open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&mood=1&format=warm-nostalgic', null), false, 'a mood link must not open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&sticker=1&pick=sticker-01', null), false, 'a sticker link must not open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?talkback=1', null), false, 'a talk-back link must not open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1&talkback=1', null), false, 'an episode talk-back link must not open Welcome first');
+  // Bad values are not specific links: Welcome first.
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?halfcard=0&job=shapes', null), true, 'halfcard=0 must not count as a half-card link');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?mood=2&format=warm-nostalgic', null), true, 'mood=2 must not count as a mood link');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?sticker=0&pick=sticker-01', null), true, 'sticker=0 must not count as a sticker link');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?talkback=0', null), true, 'talkback=0 must not count as a talk-back link');
+  // liff.state: seen too, page query wins wholly, never a merge.
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', '?episode=1&hotspot=shape-a&moment=moment-a'), false, 'a moment link in liff.state must not open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', '?halfcard=1&job=shapes'), false, 'a half-card link in liff.state must not open Welcome first');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?hotspot=shape-a', '?episode=1&moment=moment-b'), true, 'a shape link in the page query wins wholly over a moment link in liff.state');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('?episode=1', '?moment=moment-a'), true, 'a plain page query wins wholly over a moment link in liff.state');
+  assert.strictEqual(RTwelcome.shouldOpenWelcomeFirst('', ''), true, 'an empty state must open Welcome first');
+  assert.doesNotThrow(function () {
+    RTwelcome.shouldOpenWelcomeFirst(undefined, undefined);
+    RTwelcome.shouldOpenWelcomeFirst(42, {});
+    RTwelcome.shouldOpenWelcomeFirst('?moment=%', null);
+  });
+  assert.deepStrictEqual(RTwelcome.parseFirstParams('?episode=1&moment=moment-a'), { names: true, specific: true });
+  assert.deepStrictEqual(RTwelcome.parseFirstParams('?episode=1'), { names: true, specific: false });
+  assert.deepStrictEqual(RTwelcome.parseFirstParams(''), { names: false, specific: false });
+  assert.deepStrictEqual(RTwelcome.parseFirstParams(null), { names: false, specific: false });
+});
+
+test('welcome-first-2: page — one clear Start exploring button, two mascots, Talk back / Share / Return, How-to says Welcome first', function () {
+  assert.strictEqual(RTwelcome.PLAY_LABEL, 'Start exploring — TEST', 'the first button label is not Start exploring — TEST');
+  assert.ok(indexSrc.indexOf('id="welcome-play"') !== -1, 'no Start exploring button in the page');
+  assert.ok(indexSrc.indexOf(RTwelcome.PLAY_LABEL) !== -1, 'the page does not carry the first button label verbatim — one source only');
+  assert.ok(indexSrc.indexOf('id="welcome-talk"') !== -1, 'no Talk back button on the Welcome screen');
+  assert.ok(indexSrc.indexOf('id="welcome-share"') !== -1, 'no Share button on the Welcome screen');
+  assert.ok(indexSrc.indexOf('id="welcome-return"') !== -1, 'no Return to chat button on the Welcome screen');
+  // The two original mascots greet on the Welcome screen, working
+  // labels only, naming is Carl's call — no names, no dialogue.
+  assert.ok(indexSrc.indexOf('src="img/poc9-test-mascot-01.webp"') !== -1, 'MASCOT-01 is not on the Welcome screen');
+  assert.ok(indexSrc.indexOf('src="img/poc9-test-mascot-02.webp"') !== -1, 'MASCOT-02 is not on the Welcome screen');
+  assert.ok(fs.existsSync(path.join(APP, 'img/poc9-test-mascot-01.webp')), 'MASCOT-01 image file is missing');
+  assert.ok(fs.existsSync(path.join(APP, 'img/poc9-test-mascot-02.webp')), 'MASCOT-02 image file is missing');
+  assert.ok(indexSrc.indexOf("naming is Carl's call") !== -1, 'the Welcome screen does not say naming is Carl’s call');
+  assert.ok(indexSrc.indexOf('id="welcome-open"') !== -1, 'Welcome stays one tap away only on the Welcome button — and it is gone');
+  // How-to now says Welcome first, not poster first. The poster's
+  // own comment still says the shapes stay behind the poster until
+  // the tap — that is the poster, not the entry point — so the
+  // check reads the How-to sheet, not the whole page.
+  var howto = indexSrc.match(/<div id="howto-sheet"[\s\S]*?<\/div>\n<\/body>/);
+  assert.ok(howto, 'How-to sheet not found');
+  assert.ok(howto[0].indexOf('Welcome first:') !== -1, 'the How-to sheet still says poster first');
+  assert.ok(howto[0].indexOf('Poster first:') === -1, 'the How-to sheet still says poster first');
+  assert.ok(indexSrc.indexOf('Start exploring — TEST') !== -1, 'the How-to sheet does not name the Start exploring button');
+  assert.ok(stylesSrc.indexOf('.welcome-mascots') !== -1, 'no mascot row styling');
+  assert.ok(stylesSrc.indexOf('.welcome-actions') !== -1, 'no Welcome action row styling');
+  assert.ok(stylesSrc.indexOf('#welcome-play') !== -1, 'no Start exploring button styling');
+});
+
+test('welcome-first-3: wiring — first button goes to play, Talk back / Share / Return reach the existing in-app actions, decision waits for LIFF init', function () {
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-play')") !== -1, 'welcome.js does not wire the Start exploring button');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-talk')") !== -1, 'welcome.js does not wire the Welcome Talk back button');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-share')") !== -1, 'welcome.js does not wire the Welcome Share button');
+  assert.ok(welcomeSrc.indexOf("getElementById('welcome-return')") !== -1, 'welcome.js does not wire the Welcome Return button');
+  // The first button closes Welcome and taps the poster's own play
+  // button — it does not start play itself.
+  assert.ok(welcomeSrc.indexOf("getElementById('poster-play')") !== -1, 'the first button does not reach the poster play button');
+  // Share and Return tap the bottom action bar's own buttons, so
+  // this module sends nothing itself.
+  assert.ok(welcomeSrc.indexOf("getElementById('share-btn')") !== -1, 'Welcome Share does not tap the bottom Share button');
+  assert.ok(welcomeSrc.indexOf("getElementById('return-btn')") !== -1, 'Welcome Return does not tap the bottom Return button');
+  // The decision waits for LIFF init, so a specific link carried in
+  // liff.state is seen too.
+  assert.ok(welcomeSrc.indexOf('RTtalk.init') !== -1, 'the first-card decision does not wait for LIFF init');
+  assert.ok(welcomeSrc.indexOf('getStateString') !== -1, 'the first-card decision does not read liff.state');
+  assert.ok(welcomeSrc.indexOf('shouldOpenWelcomeFirst') !== -1, 'the wiring does not use the first-card decision');
+  // app.js stays untouched for Welcome — the module is self-contained.
+  assert.ok(appSrc.indexOf('welcome-open') === -1, 'app.js was edited to wire Welcome — the welcome module must be self-contained');
+  assert.ok(appSrc.indexOf('RTwelcome') === -1, 'app.js references the welcome module');
+  assert.ok(appSrc.indexOf('welcome-sheet') === -1, 'app.js references the welcome sheet');
+  assert.ok(appSrc.indexOf('welcome-play') === -1, 'app.js references the Start exploring button');
+});
+
+test('welcome-first-4: no send mechanism — the first-card change adds no push, broadcast, network, or LINE send/share call', function () {
+  assert.strictEqual(typeof RTwelcome.send, 'undefined', 'the welcome module must not export a send');
+  ['sendLinePush', 'api.line.me/v2/bot/message/push', 'setTimeout', 'setInterval',
+   'fetch(', 'XMLHttpRequest', 'pushMessage', 'sendBroadcast', 'multicast',
+   'sendMessages', 'RTtalk.send', 'RTtalk.share', 'https://'].forEach(function (w) {
+    assert.ok(welcomeSrc.indexOf(w) === -1, 'send/push/network mechanism in js/welcome.js: ' + w);
+  });
+  assert.ok(welcomeSrc.indexOf('no push, no broadcast') !== -1, 'the no-send note does not name what is not sent');
+});
+
+test('welcome-first-5: every earlier screen still works — Today, Surfaces, Between visits, Half-card, Mood, Stickers, poster, return/resume', function () {
+  assert.ok(indexSrc.indexOf('id="today-sheet"') !== -1, 'Today sheet is gone');
+  assert.ok(indexSrc.indexOf('id="surfaces-sheet"') !== -1, 'Surfaces sheet is gone');
+  assert.ok(indexSrc.indexOf('id="gaps-sheet"') !== -1, 'Between-visits sheet is gone');
+  assert.ok(indexSrc.indexOf('id="halfcard-sheet"') !== -1, 'Half-card sheet is gone');
+  assert.ok(indexSrc.indexOf('id="mood-sheet"') !== -1, 'Mood sheet is gone');
+  assert.ok(indexSrc.indexOf('id="sticker-sheet"') !== -1, 'Stickers sheet is gone');
+  assert.ok(indexSrc.indexOf('id="poster"') !== -1, 'poster is gone');
+  assert.ok(indexSrc.indexOf('id="poster-play"') !== -1, 'Tap to play is gone');
+  assert.strictEqual(RT.TEST_FIGURES.length, 17, 'figure strip changed — still 17 figures, no new art');
+  assert.strictEqual(RThalfcard.JOB_DURATION_SEC, 45, 'half-card timing changed');
+  assert.strictEqual(RTmood.MOODS.length, 6, 'mood count changed');
+  assert.strictEqual(RTsticker.STICKERS.length, 8, 'sticker count changed');
+  assert.strictEqual(RTwelcome.PANELS.length, 4, 'welcome panel count changed');
+  var save = RT.defaultSave();
+  assert.ok('lastHalfcard' in save && 'lastMood' in save && 'lastSticker' in save && 'lastMoment' in save && 'lastVisit' in save,
+    'return/resume save lost a field — Welcome remembers nothing it should not, and must not lose what the other screens remember');
+  assert.ok(appSrc.indexOf('Welcome back, ') !== -1, 'profile greeting is gone');
+  assert.ok(appSrc.indexOf('RTtalk.share') !== -1, 'Share wiring is gone');
+  assert.ok(appSrc.indexOf('RTtalk.close') !== -1, 'Return to chat wiring is gone');
+});
+
 /* ================= summary ================= */
 (async function () {
   for (var i = 0; i < pendingAsync.length; i++) {

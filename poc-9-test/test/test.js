@@ -2253,6 +2253,59 @@ test('welcome-8: self-contained — app.js untouched, wiring is DOMContentLoaded
   assert.ok(welcomeSrc.indexOf('location.href') === -1, 'welcome.js navigates away');
 });
 
+test('welcome-9: 2026-12-06 fix — after Begin or Close dismisses Welcome, pageshow must not re-show it; the Welcome button still re-opens it on demand', function () {
+  function wel() {
+    var handlers = {};
+    return {
+      hidden: true, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn) { handlers[t] = fn; },
+      _handlers: handlers,
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['welcome-open', 'welcome-sheet', 'welcome-close', 'welcome-play', 'welcome-talk',
+   'welcome-share', 'welcome-return', 'howto-sheet', 'today-open', 'talkback-sheet',
+   'poster', 'poster-play'].forEach(function (id) { ids[id] = wel(); });
+  var body = wel();
+  body.classList.add('first-view');
+  var winHandlers = {};
+  var savedWindow = global.window;
+  global.window = {
+    RTtalk: { init: function () { return new Promise(function () {}); }, getStateString: function () { return ''; } },
+    location: { search: '' },
+    addEventListener: function (t, fn) { winHandlers[t] = fn; }
+  };
+  try {
+    var doc = {
+      body: body, defaultView: undefined,
+      getElementById: function (id) { return ids[id] || null; },
+      querySelectorAll: function () { return []; },
+      createElement: function () { return wel(); }
+    };
+    assert.strictEqual(RTwelcome.wireWelcome(doc), true, 'welcome wiring did not run');
+    assert.strictEqual(ids['welcome-sheet'].hidden, false, 'Welcome is not first on load');
+    /* Simulate what the championship Begin listener does. */
+    global.window.RTwelcomeDismissed = true;
+    body.dataset.welcomeDismissed = '1';
+    ids['welcome-sheet'].hidden = true;
+    assert.ok(winHandlers.pageshow, 'no pageshow handler was registered');
+    winHandlers.pageshow();
+    assert.strictEqual(ids['welcome-sheet'].hidden, true, 'pageshow re-showed Welcome after Begin dismissed it');
+    /* The Welcome button re-opens it on demand and clears the flag. */
+    ids['welcome-open']._handlers.click();
+    assert.strictEqual(ids['welcome-sheet'].hidden, false, 'the Welcome button did not re-open Welcome on demand');
+    assert.strictEqual(global.window.RTwelcomeDismissed, false, 'the Welcome button did not clear the dismissed flag');
+    winHandlers.pageshow();
+    assert.strictEqual(ids['welcome-sheet'].hidden, false, 'pageshow hid Welcome when it was not dismissed');
+  } finally {
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
 /* ================= 35. Half-card Tall/Compact LIFF + Flex chat loop (Spinoff Agenda item 1, 2026-12-03) =================
  * Take (agenda item 1): a Flex card in chat opens a half-height
  * LIFF sheet (Tall about 75%, Compact about 50%), the chat stays
@@ -4015,6 +4068,129 @@ test('champ-10: reduced motion — the module honours it and offers still frames
   assert.ok(champCss.indexOf('prefers-reduced-motion: reduce') !== -1, 'no reduced-motion rule in championship.css');
   assert.ok(champCss.indexOf('.champ-stills') !== -1, 'no still-frames rule in championship.css');
   assert.ok(indexSrc.indexOf('id="champ-still"') !== -1, 'no Still frames button in the page');
+});
+
+test('champ-11: 2026-12-06 fix — the championship panel is a flex column in view, so the stage takes real height', function () {
+  assert.ok(champCss.indexOf('#championship { display: none; }') !== -1, 'the panel is not hidden until Begin');
+  assert.ok(champCss.indexOf('body.champ-view #championship { display: flex; flex-direction: column; }') !== -1,
+    'the panel is not a flex column in the championship view — the stage collapses to zero height and the image renders 0px tall');
+  assert.ok(champCss.indexOf('min-height: 220px') !== -1, 'the stage has no height floor');
+  assert.ok(champCss.indexOf('#championship[data-beat="room"] .champ-img { object-fit: contain; }') !== -1,
+    'the room plate is not shown whole — cover crops the two outer players\' names off at the edges of a portrait stage');
+});
+
+test('champ-12: 2026-12-06 fix — open() marks Welcome dismissed and reports running; closing to the four-screen sequence keeps Welcome dismissed', function () {
+  function el() {
+    var handlers = {};
+    return {
+      hidden: false, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn, cap) { handlers[t] = { fn: fn, cap: !!cap }; },
+      _handlers: handlers,
+      appendChild: function (c) { this._child = c; },
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['championship', 'champ-stage', 'champ-caption', 'champ-note', 'champ-position', 'champ-progress',
+   'champ-next', 'champ-pause', 'champ-still', 'champ-replay', 'champ-respond', 'champ-more',
+   'welcome-play', 'welcome-sheet', 'talkback-sheet'].forEach(function (id) { ids[id] = el(); });
+  var body = el();
+  body.classList.add('first-view');
+  var doc = {
+    body: body, defaultView: undefined,
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function () { var e = el(); e.appendChild = function () {}; return e; }
+  };
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(doc);
+    assert.ok(wired && typeof wired.isRunning === 'function', 'the controller does not expose isRunning');
+    assert.strictEqual(wired.isRunning(), false, 'the opening reports running before it opens');
+    wired.open();
+    assert.strictEqual(wired.isRunning(), true, 'open() does not report running');
+    assert.strictEqual(global.window.RTwelcomeDismissed, true, 'open() did not mark Welcome dismissed');
+    assert.strictEqual(body.dataset.welcomeDismissed, '1', 'open() did not set the body dismissed flag');
+    wired.closeToFirstView();
+    assert.strictEqual(wired.isRunning(), false, 'close did not stop reporting running');
+    assert.strictEqual(global.window.RTwelcomeDismissed, true, 'closing to the four-screen sequence cleared the dismissed flag');
+  } finally {
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-13: 2026-12-06 fix — the Welcome re-open gate: plain open may re-open, dismissed or championship-running may not', function () {
+  function fakeBody(dataset, classes) {
+    return {
+      dataset: dataset || {},
+      classList: { contains: function (c) { return (classes || []).indexOf(c) !== -1; } }
+    };
+  }
+  assert.strictEqual(RTwelcome.welcomeMayReopen({ body: fakeBody({}, []) }), true, 'a plain open may not re-open Welcome');
+  assert.strictEqual(RTwelcome.welcomeMayReopen({ body: fakeBody({ welcomeDismissed: '1' }, []) }), false, 'a dismissed Welcome may re-open');
+  assert.strictEqual(RTwelcome.welcomeMayReopen({ body: fakeBody({}, ['champ-view']) }), false, 'Welcome may re-open while the championship opening is running');
+  assert.strictEqual(RTwelcome.welcomeMayReopen(null), true, 'no document may not re-open Welcome');
+  assert.strictEqual(RTwelcome.welcomeMayReopen({}), true, 'a document without a body may not re-open Welcome');
+  var savedWindow = global.window;
+  global.window = { RTwelcomeDismissed: true };
+  try {
+    assert.strictEqual(RTwelcome.welcomeMayReopen({ body: fakeBody({}, []) }), false, 'the window dismissed flag does not block re-opening');
+  } finally {
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+atest('welcome-10: 2026-12-06 fix — a late LIFF init resolving after Begin must not re-show Welcome', async function () {
+  function wel() {
+    var handlers = {};
+    return {
+      hidden: true, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn) { handlers[t] = fn; },
+      _handlers: handlers,
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['welcome-open', 'welcome-sheet', 'welcome-close', 'welcome-play', 'welcome-talk',
+   'welcome-share', 'welcome-return', 'howto-sheet', 'today-open', 'talkback-sheet',
+   'poster', 'poster-play'].forEach(function (id) { ids[id] = wel(); });
+  var body = wel();
+  body.classList.add('first-view');
+  var resolveInit;
+  var savedWindow = global.window;
+  global.window = {
+    RTtalk: { init: function () { return new Promise(function (res) { resolveInit = res; }); }, getStateString: function () { return ''; } },
+    location: { search: '' },
+    addEventListener: function () {}
+  };
+  try {
+    var doc = {
+      body: body, defaultView: undefined,
+      getElementById: function (id) { return ids[id] || null; },
+      querySelectorAll: function () { return []; },
+      createElement: function () { return wel(); }
+    };
+    assert.strictEqual(RTwelcome.wireWelcome(doc), true, 'welcome wiring did not run');
+    assert.strictEqual(ids['welcome-sheet'].hidden, false, 'Welcome is not first on load');
+    /* Begin is tapped while LIFF init is still pending. */
+    global.window.RTwelcomeDismissed = true;
+    body.dataset.welcomeDismissed = '1';
+    ids['welcome-sheet'].hidden = true;
+    body.classList.add('champ-view');
+    /* LIFF init resolves late, after the tap. */
+    resolveInit('line');
+    await new Promise(function (res) { setTimeout(res, 0); });
+    await new Promise(function (res) { setTimeout(res, 0); });
+    assert.strictEqual(ids['welcome-sheet'].hidden, true, 'the late LIFF init re-showed Welcome after Begin');
+  } finally {
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
 });
 
 /* ================= summary ================= */

@@ -66,6 +66,7 @@ var RTsticker = require(path.join(APP, 'js', 'sticker.js'));
 var RTrespond = require(path.join(APP, 'js', 'respond.js'));
 var RTstories = require(path.join(APP, 'js', 'stories.js'));
 var RTfirst = require(path.join(APP, 'js', 'first.js'));
+var RTchamp = require(path.join(APP, 'js', 'championship.js'));
 var engineSrc = read('js/engine.js');
 var liffSrc = read('js/liff.js');
 var appSrc = read('js/app.js');
@@ -78,6 +79,8 @@ var stickerSrc = read('js/sticker.js');
 var respondSrc = read('js/respond.js');
 var storiesSrc = read('js/stories.js');
 var firstSrc = read('js/first.js');
+var champSrc = read('js/championship.js');
+var champCss = read('championship.css');
 var indexSrc = read('index.html');
 var stylesSrc = read('styles.css');
 var readmeSrc = read('README.md');
@@ -86,7 +89,7 @@ var flexJson = readJson('flex-poc5-test.json');
 var richJson = readJson('rich-menu-poc5-test.json');
 var ownFiles = ['index.html', 'styles.css', 'js/engine.js', 'js/liff.js', 'js/app.js',
   'js/feed.js', 'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js',
-  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'js/first.js', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
+  'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'js/first.js', 'js/championship.js', 'championship.css', 'flex-poc5-test.json', 'rich-menu-poc5-test.json'];
 var ownSrc = ownFiles.map(read).join('\n');
 
 /* ---- story guard (2026-12-03): the build now tells full stories, so
@@ -157,7 +160,7 @@ test('liff sdk: vendored, expected size', function () {
 /* ================= 3. syntax ================= */
 test('syntax: node --check passes on every JS file incl. both vendors', function () {
   ['js/engine.js', 'js/liff.js', 'js/app.js', 'js/feed.js',
-   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'js/first.js', 'test/test.js',
+   'js/webhook-stub.js', 'js/surfaces.js', 'js/gaps.js', 'js/welcome.js', 'js/halfcard.js', 'js/mood.js', 'js/sticker.js', 'js/respond.js', 'js/stories.js', 'js/first.js', 'js/championship.js', 'test/test.js',
    'vendor/phaser.min.js', 'vendor/liff-sdk.js'].forEach(function (p) {
     execSync('node --check ' + JSON.stringify(path.join(APP, p)), { stdio: 'pipe' });
   });
@@ -3821,6 +3824,197 @@ test('first-5: the deeper shell is intact — every earlier screen, all five sha
   assert.strictEqual(RTstories.byId('rin-jacket').hero, 'img/poc9-test-main-on-street.webp', 'Rin’s hero changed');
   assert.ok(indexSrc.indexOf("Rin's jacket") !== -1, 'Rin’s story is gone from the page');
   assert.ok(indexSrc.indexOf('data-moment="moment-c"') !== -1, 'Rin’s moment is gone from the Today strip');
+});
+
+
+/* ================= 36. Chofu championship opening (2026-12-06) =================
+ * Brief v1.0, Corrections 002/003/004/005/007, CODEX 001. This module is
+ * NOT covered by the old story guard (that guard bans the very words
+ * this opening needs — the room, the cast names, the snap) — it is
+ * tested here on its own terms. The guard-checked files (index,
+ * styles, engine, liff, app, stories, first, welcome) must still
+ * pass their own guard tests: the opening's words live only in
+ * js/championship.js, championship.css, and the plate filenames. */
+test('champ-1: files present — module, css, three plates copied unchanged from the repo root', function () {
+  ['js/championship.js', 'championship.css',
+   'img/chofu-room.jpg', 'img/chofu-bowl.jpg', 'img/chofu-street.jpg'
+  ].forEach(function (f) {
+    assert.ok(fs.existsSync(path.join(APP, f)), 'missing ' + f);
+  });
+  assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(path.join(APP, 'img/chofu-room.jpg'))).digest('hex'),
+    'd357de067696035c20433f6ae46d540dabbbef6a306af2ff0cdf081dd3939825', 'room plate changed from the root asset');
+  assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(path.join(APP, 'img/chofu-bowl.jpg'))).digest('hex'),
+    '9fb39209581801348614519c52dec5f7b606ee277c9dc6627119c1f838ca3047', 'bowl plate changed from the root asset');
+  assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(path.join(APP, 'img/chofu-street.jpg'))).digest('hex'),
+    '171a28085ad0495aa72af19d8890f00189c9547e026a69c39c1ce18ff1d1313c', 'street plate changed from the root asset');
+});
+
+test('champ-2: five beats, 36 seconds working reference, in the brief order', function () {
+  assert.strictEqual(RTchamp.beatCount(), 5, 'expected five beats');
+  assert.strictEqual(RTchamp.totalSeconds(), 36, 'working reference is 36 seconds');
+  assert.deepStrictEqual(RTchamp.BEATS.map(function (b) { return b.id; }),
+    ['room', 'walk', 'play', 'change', 'today'], 'beats are not in the brief order');
+  assert.deepStrictEqual(RTchamp.BEATS.map(function (b) { return b.seconds; }),
+    [10, 6, 4, 11, 5], 'beat seconds are not the brief working reference');
+  assert.strictEqual(RTchamp.BEATS.reduce(function (a, b) { return a + b.seconds; }, 0), 36, 'beat seconds do not add to 36');
+  RTchamp.BEATS.forEach(function (b) {
+    assert.ok(b.caption && b.caption.length > 0, 'beat ' + b.id + ' has no caption');
+    assert.ok(b.note && b.note.length > 0, 'beat ' + b.id + ' has no note');
+  });
+  assert.strictEqual(RTchamp.beatAt(0).id, 'room');
+  assert.strictEqual(RTchamp.beatAt(4).id, 'today');
+  assert.strictEqual(RTchamp.beatAt(99).id, 'today');
+  assert.strictEqual(RTchamp.beatAt(-1).id, 'room');
+});
+
+test('champ-3: elapsed time maps to the right beat, boundaries inclusive of the beat start', function () {
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(0), 0);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(9.9), 0);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(10), 1);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(15.9), 1);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(16), 2);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(19.9), 2);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(20), 3);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(30.9), 3);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(31), 4);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(36), 4);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(99), 4);
+  assert.strictEqual(RTchamp.beatIndexAtElapsed(-5), 0);
+  assert.strictEqual(RTchamp.nextBeatIndex(0), 1);
+  assert.strictEqual(RTchamp.nextBeatIndex(4), 4);
+  assert.strictEqual(RTchamp.isLastBeat(4), true);
+  assert.strictEqual(RTchamp.isLastBeat(3), false);
+  assert.strictEqual(RTchamp.beatPositionLabel(0), '1 / 5');
+  assert.strictEqual(RTchamp.beatPositionLabel(4), '5 / 5');
+});
+
+test('champ-4: cast — three names, dramatization roles, no other cast', function () {
+  assert.deepStrictEqual(RTchamp.castNames(), ['OKABAYASHI', 'REED', 'WILLIAMS']);
+  assert.strictEqual(RTchamp.castByRole('quarterback').name, 'OKABAYASHI');
+  assert.strictEqual(RTchamp.castByRole('fullback').name, 'REED');
+  assert.strictEqual(RTchamp.castByRole('tailback').name, 'WILLIAMS');
+  assert.strictEqual(RTchamp.castByRole('coach'), null, 'no coach role exists in the cast');
+  assert.strictEqual(RTchamp.CAST.length, 3, 'cast is not exactly three');
+});
+
+test('champ-5: one play — formation and after-snap positions differ, Tony leads, Henry follows', function () {
+  var f = RTchamp.playPosition('quarterback', false);
+  var a = RTchamp.playPosition('quarterback', true);
+  assert.ok(f && a, 'quarterback positions missing');
+  assert.notDeepStrictEqual(f, a, 'the play does not move');
+  var fbF = RTchamp.playPosition('fullback', false);
+  var fbA = RTchamp.playPosition('fullback', true);
+  assert.ok(fbA.y < fbF.y, 'the fullback does not move ahead through the gap');
+  var tbF = RTchamp.playPosition('tailback', false);
+  var tbA = RTchamp.playPosition('tailback', true);
+  assert.ok(tbA.x !== tbF.x || tbA.y !== tbF.y, 'the tailback does not move');
+  assert.strictEqual(RTchamp.playPosition('coach', false), null, 'an unknown role has a position');
+  assert.strictEqual(RTchamp.playPosition(null, false), null, 'a null role has a position');
+});
+
+test('champ-6: depiction — rear views only, names on backs, no jersey number anywhere in this module', function () {
+  var stripped = stripComments(champSrc);
+  assert.ok(stripped.indexOf('32') === -1, 'a jersey number appears in the module');
+  RTchamp.CAST.forEach(function (c) {
+    var svg = RTchamp.figureSvg(c.role);
+    assert.ok(svg.indexOf('<svg') !== -1, 'no figure drawn for ' + c.role);
+    assert.ok(svg.indexOf(c.name) !== -1, 'name is not on the back for ' + c.role);
+    assert.ok(svg.indexOf('32') === -1, 'a number appears in the figure for ' + c.role);
+    assert.ok(svg.toLowerCase().indexOf('face') === -1, 'a face is named in the figure for ' + c.role);
+  });
+  assert.ok(champSrc.indexOf('no faces') !== -1, 'the no-faces rule is not stated in the module');
+  assert.ok(champSrc.indexOf('no likeness') !== -1, 'the no-likeness rule is not stated in the module');
+  assert.ok(champSrc.indexOf('no dialogue') !== -1, 'the no-dialogue rule is not stated in the module');
+});
+
+test('champ-7: no send, no network, no audio, no Japanese in the experience', function () {
+  var stripped = stripComments(champSrc);
+  assert.strictEqual(typeof RTchamp.send, 'undefined', 'the module must not export a send');
+  ['fetch(', 'XMLHttpRequest', 'api.line.me', 'sendLinePush', 'pushMessage',
+   'sendBroadcast', 'multicast', 'sendMessages', 'RTtalk.send', 'RTtalk.share',
+   'https://', 'setInterval', '<audio', 'AudioContext'
+  ].forEach(function (w) {
+    assert.ok(stripped.indexOf(w) === -1, 'send/network/audio mechanism in js/championship.js: ' + w);
+  });
+  assert.ok(/[\u3040-\u30ff]/.test(champSrc) === false, 'Japanese wording is in the module before competent review');
+  assert.ok(champSrc.indexOf('Japanese review') !== -1, 'the Japanese-review requirement is not stated');
+  assert.ok(champCss.toLowerCase().indexOf('neon') === -1, 'the cut word appears in championship.css');
+});
+
+test('champ-8: page wiring — panel, controls, script before welcome.js, first view preserved', function () {
+  assert.ok(indexSrc.indexOf('<link rel="stylesheet" href="championship.css">') !== -1, 'championship.css is not linked');
+  assert.ok(indexSrc.indexOf('js/championship.js') !== -1, 'championship.js is not in the page');
+  assert.ok(indexSrc.indexOf('js/championship.js') < indexSrc.indexOf('js/welcome.js'), 'championship.js must load before welcome.js so its Welcome listener runs first');
+  ['championship', 'champ-stage', 'champ-caption', 'champ-note', 'champ-position',
+   'champ-progress', 'champ-next', 'champ-pause', 'champ-still',
+   'champ-replay', 'champ-respond', 'champ-more'
+  ].forEach(function (id) {
+    assert.ok(indexSrc.indexOf('id="' + id + '"') !== -1, 'missing championship element id: ' + id);
+  });
+  assert.ok(indexSrc.indexOf('id="welcome-play"') !== -1, 'Welcome button is gone');
+  assert.ok(indexSrc.indexOf('id="first-view"') !== -1, 'the four-screen first view is gone');
+  assert.strictEqual(RTfirst.screenCount(), 4, 'the four-screen baseline changed');
+  assert.deepStrictEqual(RTfirst.sequenceIds(), ['chofu-1971', 'chofu-fence', 'chofu-today', 'chofu-field'], 'the four-screen sequence changed');
+  assert.ok(champSrc.indexOf('stopImmediatePropagation') !== -1, 'the Welcome handover does not stop the old wiring on a plain open');
+  assert.ok(champSrc.indexOf("classList.contains('first-view')") !== -1, 'the Welcome handover is not limited to a plain open');
+});
+
+test('champ-9: wiring runs on a fake document — beats advance, last beat shows Respond, More stories, Replay', function () {
+  function el() {
+    var handlers = {};
+    return {
+      hidden: false, textContent: '', innerHTML: '', style: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn, cap) { handlers[t] = { fn: fn, cap: !!cap }; },
+      _handlers: handlers,
+      appendChild: function (c) { this._child = c; },
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['championship', 'champ-stage', 'champ-caption', 'champ-note', 'champ-position', 'champ-progress',
+   'champ-next', 'champ-pause', 'champ-still', 'champ-replay', 'champ-respond', 'champ-more',
+   'welcome-play', 'welcome-sheet', 'talkback-sheet'].forEach(function (id) { ids[id] = el(); });
+  var body = el();
+  body.classList.add('first-view');
+  var doc = {
+    body: body, defaultView: undefined,
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function () { var e = el(); e.appendChild = function () {}; return e; }
+  };
+  var wired = RTchamp.wireChampionship(doc);
+  assert.ok(wired && typeof wired.show === 'function', 'wiring did not return a controller');
+  assert.strictEqual(wired.show(0), 0, 'show(0) did not return 0');
+  assert.strictEqual(ids['championship'].getAttribute('data-beat'), 'room', 'first beat is not the room');
+  assert.strictEqual(ids['champ-caption'].textContent, 'Chofu High School — the room before the championship game', 'room caption is wrong');
+  assert.strictEqual(wired.show(2), 2, 'show(2) did not return 2');
+  assert.strictEqual(ids['championship'].getAttribute('data-beat'), 'play', 'third beat is not the play');
+  assert.ok(ids['champ-stage'].innerHTML.indexOf('OKABAYASHI') !== -1, 'the play does not show the quarterback');
+  assert.ok(ids['champ-stage'].innerHTML.indexOf('REED') !== -1, 'the play does not show the fullback');
+  assert.ok(ids['champ-stage'].innerHTML.indexOf('WILLIAMS') !== -1, 'the play does not show the tailback');
+  assert.strictEqual(wired.show(4), 4, 'show(4) did not return 4');
+  assert.strictEqual(ids['champ-next'].hidden, true, 'Next still shows on the last beat');
+  assert.strictEqual(ids['champ-respond'].hidden, false, 'Respond does not show on the last beat');
+  assert.strictEqual(ids['champ-more'].hidden, false, 'More stories does not show on the last beat');
+  assert.strictEqual(ids['champ-replay'].hidden, false, 'Replay does not show on the last beat');
+  assert.strictEqual(ids['champ-position'].textContent, '5 / 5', 'last beat position label is wrong');
+  var start = ids['welcome-play']._handlers.click;
+  assert.ok(start && start.cap === true, 'the Welcome button listener is not capture-phase');
+  wired.open();
+  assert.strictEqual(body.classList.contains('champ-view'), true, 'open() did not enter the championship view');
+  assert.strictEqual(body.classList.contains('first-view'), false, 'open() did not leave the first view');
+  wired.closeToFirstView();
+  assert.strictEqual(body.classList.contains('champ-view'), false, 'close did not leave the championship view');
+});
+
+test('champ-10: reduced motion — the module honours it and offers still frames', function () {
+  assert.ok(champSrc.indexOf('prefers-reduced-motion: reduce') !== -1, 'no reduced-motion media query in the module');
+  assert.ok(champSrc.indexOf('champ-stills') !== -1, 'no still-frames class in the module');
+  assert.ok(champCss.indexOf('prefers-reduced-motion: reduce') !== -1, 'no reduced-motion rule in championship.css');
+  assert.ok(champCss.indexOf('.champ-stills') !== -1, 'no still-frames rule in championship.css');
+  assert.ok(indexSrc.indexOf('id="champ-still"') !== -1, 'no Still frames button in the page');
 });
 
 /* ================= summary ================= */

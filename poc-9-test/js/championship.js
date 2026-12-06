@@ -102,6 +102,30 @@
  * The flag is NOT cleared when the opening closes to the
  * four-screen sequence: Welcome stays closed for the visit.
  *
+ * 2026-12-06, Next double-advance fix: a live browser
+ * re-check (2:56-2:58 PM CST) saw each manual "Next" tap
+ * advance TWO beats — Room 1/5 straight to One play 3/5,
+ * One play 3/5 straight to Today 5/5. No duplicate listener
+ * exists in this module or anywhere else in the shell, and
+ * show() already clears the old beat timer before arming a
+ * fresh full-duration one, so the second advance came from a
+ * second activation of the control itself: a touch tap can
+ * deliver the click twice (tap plus a synthesized mouse
+ * click), and a fast double-tap lands twice, and every call
+ * advanced one beat unconditionally. A manual advance is
+ * therefore ignored if one landed less than 500 ms ago
+ * (NEXT_GUARD_MS), per control, so one tap can never skip a
+ * beat. 500 ms is far shorter than any beat (4-11 s), so a
+ * deliberate second tap after seeing the new beat is never
+ * swallowed. The same guard covers Pause, whose double tap
+ * would toggle twice and look like nothing happened. Still
+ * frames and Replay are idempotent — a second tap lands on
+ * the same state — so they need no guard. The vertical mark
+ * seen mid-transition in the Change beat is the intentional
+ * field-centre anchor (2px, 0.35, picture area only), not a
+ * wipe: no wipe or crossfade transition is defined for the
+ * Change frames; swaps are instant.
+ *
  * This module is NOT covered by the old story guard in
  * test/test.js (that guard was written for the clean POC-5 shell
  * and bans the very words this opening needs — the room, the
@@ -466,9 +490,32 @@ function wireChampionship(doc) {
     return true;
   }
 
-  nextBtn.addEventListener('click', function () { show(nextBeatIndex(current)); });
+  /* 2026-12-06, Next double-advance fix: one tap must advance
+   * exactly one beat. A touch tap can deliver the click twice,
+   * and a fast double-tap lands twice, and every activation
+   * used to advance unconditionally — so one tap skipped a
+   * beat in a live browser re-check. A manual activation is
+   * ignored if the same control was activated less than
+   * NEXT_GUARD_MS ago. The guard is per control, so tapping
+   * Next and then Pause at once still works. A negative delta
+   * (the clock moved backwards) never swallows a tap. */
+  var NEXT_GUARD_MS = 500;
+  var lastManualMs = { next: 0, pause: 0 };
+  function manualAdvanceAllowed(control) {
+    var now = Date.now();
+    var delta = now - lastManualMs[control];
+    if (delta >= 0 && delta < NEXT_GUARD_MS) { return false; }
+    lastManualMs[control] = now;
+    return true;
+  }
+
+  nextBtn.addEventListener('click', function () {
+    if (!manualAdvanceAllowed('next')) { return; }
+    show(nextBeatIndex(current));
+  });
   if (pauseBtn) {
     pauseBtn.addEventListener('click', function () {
+      if (!manualAdvanceAllowed('pause')) { return; }
       paused = !paused;
       pauseBtn.textContent = paused ? 'Resume' : 'Pause';
       schedule();

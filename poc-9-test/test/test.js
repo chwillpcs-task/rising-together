@@ -4193,6 +4193,316 @@ atest('welcome-10: 2026-12-06 fix — a late LIFF init resolving after Begin mus
   }
 });
 
+/* ================= 37. Chofu championship opening, revision v2 (2026-12-06) =================
+ * Carl's LINE verdict 12:08 CST, 6 Dec 2026 (NOT a pass): the v1
+ * room painting showed all three players light-skinned, the walk
+ * told no story, the play was a flat diagram, the change beat
+ * showed a schoolgirl who adds nothing, and the today bowl was a
+ * generic American football field. v2 replaces all five beats
+ * with new painted plates (v1.31, v1.36). The v1 plates stay on
+ * disk unchanged, so section 36 still passes; these tests check
+ * the v2 beats on their own terms. */
+test('champ-v2-1: v2 plates present, byte-identical to the verified art', function () {
+  var expected = {
+    'img/chofu-room-v2-2026-12-06.jpg': '3f798f2c807e05fb152ad1aa83cf3ecd73ac310f83b404faa63c1963833453b6',
+    'img/chofu-walk-v2-2026-12-06.png': '4a6fb60cb3db307abc8b9cdc9ea30ea908c18852380bf663e70d2e0fc6625c04',
+    'img/chofu-play-v2-2026-12-06.jpg': '5308c764c0491c90ac4f778c8c527fdb1c8974d224d6b78368c9654fb68f95ab',
+    'img/chofu-change-v2-2026-12-06-1.jpg': 'bd05720520911e2c7f5829fb02b3c6bcab6cf946b474d9f29ea73959b776f216',
+    'img/chofu-change-v2-2026-12-06-2.jpg': 'eff369ff86e3abb5ff8dc137332512354b819a23e303b9ab9cc1099ed5924729',
+    'img/chofu-change-v2-2026-12-06-3.jpg': 'c0b4bc53d0427852f6c705565a27e64466386542a039a77a9d8164317aed8017',
+    'img/chofu-change-v2-2026-12-06-4.jpg': '8dbf20ccce0a466d01de8a76cb3d43f16c7fb110790f789eba117af3d84bb8be',
+    'img/chofu-today-v2-2026-12-06.jpg': '0cc0f873bb2e9ac77b382cd184fe5fa55a43cc4d99962b23e9027a7bd8fe9eb1'
+  };
+  Object.keys(expected).forEach(function (f) {
+    assert.ok(fs.existsSync(path.join(APP, f)), 'missing v2 plate: ' + f);
+    assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(path.join(APP, f))).digest('hex'),
+      expected[f], 'v2 plate changed from the verified art: ' + f);
+  });
+});
+
+test('champ-v2-2: beats point at the v2 art, Change frames in order, frame timing', function () {
+  assert.deepStrictEqual(RTchamp.BEATS.map(function (b) { return b.img; }),
+    ['img/chofu-room-v2-2026-12-06.jpg', 'img/chofu-walk-v2-2026-12-06.png',
+     'img/chofu-play-v2-2026-12-06.jpg', 'img/chofu-change-v2-2026-12-06-1.jpg',
+     'img/chofu-today-v2-2026-12-06.jpg'], 'a beat does not use its v2 plate');
+  ['img/chofu-room.jpg', 'img/chofu-street.jpg', 'img/chofu-bowl.jpg',
+   'img/poc9-test-fence.webp', 'img/poc9-test-field.webp'].forEach(function (old) {
+    assert.ok(RTchamp.BEATS.every(function (b) { return b.img !== old; }),
+      'a beat still uses the rejected v1 plate: ' + old);
+  });
+  assert.deepStrictEqual(RTchamp.CHANGE_FRAMES, [
+    'img/chofu-change-v2-2026-12-06-1.jpg', 'img/chofu-change-v2-2026-12-06-2.jpg',
+    'img/chofu-change-v2-2026-12-06-3.jpg', 'img/chofu-change-v2-2026-12-06-4.jpg'],
+    'Change frames are not the four v2 frames in order');
+  assert.strictEqual(RTchamp.CHANGE_FRAME_MS, 2750, 'Change frame step is not 2750ms');
+  assert.strictEqual(RTchamp.changeFrameIndex(0), 0);
+  assert.strictEqual(RTchamp.changeFrameIndex(2749), 0);
+  assert.strictEqual(RTchamp.changeFrameIndex(2750), 1);
+  assert.strictEqual(RTchamp.changeFrameIndex(5500), 2);
+  assert.strictEqual(RTchamp.changeFrameIndex(8250), 3);
+  assert.strictEqual(RTchamp.changeFrameIndex(11000), 3);
+  assert.strictEqual(RTchamp.changeFrameIndex(-5), 0);
+  var note = fs.readFileSync(path.join(APP, 'img/chofu-change-v2-2026-12-06-note.txt'), 'utf8');
+  assert.ok(note.indexOf('800 x 800') !== -1, 'Change frames are not recorded as 800 x 800');
+});
+
+test('champ-v2-3: the removed line is gone everywhere in the championship opening', function () {
+  var removed = 'The run does not matter';
+  assert.ok(champSrc.indexOf(removed) === -1, 'the removed line is still in js/championship.js');
+  assert.ok(champCss.indexOf(removed) === -1, 'the removed line is still in championship.css');
+  var play = RTchamp.beatAt(2);
+  assert.strictEqual(play.caption, 'One play. John hands to Henry. Tony opens the lane.', 'play caption changed');
+  assert.strictEqual(play.note, 'No score is claimed. No outcome is claimed.', 'play note is not the replacement wording');
+  assert.ok(play.note.indexOf('does not matter') === -1, 'play note still dismisses the run');
+});
+
+test('champ-v2-4: Change beat renders four frames in order, first visible, rest hidden', function () {
+  function el() {
+    var handlers = {};
+    return {
+      hidden: false, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn, cap) { handlers[t] = { fn: fn, cap: !!cap }; },
+      _handlers: handlers,
+      appendChild: function (c) { this._child = c; },
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['championship', 'champ-stage', 'champ-caption', 'champ-note', 'champ-position', 'champ-progress',
+   'champ-next', 'champ-pause', 'champ-still', 'champ-replay', 'champ-respond', 'champ-more',
+   'welcome-play', 'welcome-sheet', 'talkback-sheet'].forEach(function (id) { ids[id] = el(); });
+  var body = el();
+  body.classList.add('first-view');
+  var doc = {
+    body: body, defaultView: undefined,
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function () { var e = el(); e.appendChild = function () {}; return e; }
+  };
+  var wired = RTchamp.wireChampionship(doc);
+  assert.strictEqual(wired.show(3), 3, 'show(3) did not return 3');
+  assert.strictEqual(ids['championship'].getAttribute('data-beat'), 'change', 'fourth beat is not the change');
+  var html = ids['champ-stage'].innerHTML;
+  var order = ['chofu-change-v2-2026-12-06-1.jpg', 'chofu-change-v2-2026-12-06-2.jpg',
+    'chofu-change-v2-2026-12-06-3.jpg', 'chofu-change-v2-2026-12-06-4.jpg'];
+  var last = -1;
+  order.forEach(function (f) {
+    var at = html.indexOf(f);
+    assert.ok(at !== -1, 'Change frame missing from the stage: ' + f);
+    assert.ok(at > last, 'Change frames are not in order: ' + f);
+    last = at;
+  });
+  assert.ok(html.indexOf('poc9-test-field.webp') === -1, 'the schoolgirl image is still in the Change beat');
+  assert.ok(html.indexOf('poc9-test-fence.webp') === -1, 'the old crossfade fence plate is still in the Change beat');
+  assert.ok(html.indexOf('champ-change-frame') !== -1, 'Change frames do not carry the frame class');
+  var hiddenCount = (html.match(/champ-change-hidden/g) || []).length;
+  assert.strictEqual(hiddenCount, 3, 'three of the four Change frames must start hidden, got ' + hiddenCount);
+});
+
+test('champ-v2-5: Change beat in stills mode shows all four frames at once', function () {
+  function el() {
+    var handlers = {};
+    return {
+      hidden: false, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn, cap) { handlers[t] = { fn: fn, cap: !!cap }; },
+      _handlers: handlers,
+      appendChild: function (c) { this._child = c; },
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['championship', 'champ-stage', 'champ-caption', 'champ-note', 'champ-position', 'champ-progress',
+   'champ-next', 'champ-pause', 'champ-still', 'champ-replay', 'champ-respond', 'champ-more',
+   'welcome-play', 'welcome-sheet', 'talkback-sheet'].forEach(function (id) { ids[id] = el(); });
+  var body = el();
+  body.classList.add('first-view');
+  var doc = {
+    body: body,
+    defaultView: { matchMedia: function () { return { matches: true }; } },
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function () { var e = el(); e.appendChild = function () {}; return e; }
+  };
+  var wired = RTchamp.wireChampionship(doc);
+  wired.show(3);
+  var html = ids['champ-stage'].innerHTML;
+  assert.strictEqual((html.match(/champ-change-hidden/g) || []).length, 0, 'a Change frame is hidden in stills mode');
+  assert.ok(ids['champ-stage'].classList.contains('champ-change-stills'), 'the stage does not carry the stills grid class');
+  assert.ok(champCss.indexOf('#champ-stage.champ-change-stills') !== -1, 'no stills grid rule for the Change frames');
+});
+
+test('champ-v2-6: Play beat is a painted plate, not a diagram', function () {
+  function el() {
+    var handlers = {};
+    return {
+      hidden: false, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn, cap) { handlers[t] = { fn: fn, cap: !!cap }; },
+      _handlers: handlers,
+      appendChild: function (c) { this._child = c; },
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['championship', 'champ-stage', 'champ-caption', 'champ-note', 'champ-position', 'champ-progress',
+   'champ-next', 'champ-pause', 'champ-still', 'champ-replay', 'champ-respond', 'champ-more',
+   'welcome-play', 'welcome-sheet', 'talkback-sheet'].forEach(function (id) { ids[id] = el(); });
+  var body = el();
+  body.classList.add('first-view');
+  var doc = {
+    body: body, defaultView: undefined,
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function () { var e = el(); e.appendChild = function () {}; return e; }
+  };
+  var wired = RTchamp.wireChampionship(doc);
+  assert.strictEqual(wired.show(2), 2, 'show(2) did not return 2');
+  var html = ids['champ-stage'].innerHTML;
+  assert.ok(html.indexOf('img/chofu-play-v2-2026-12-06.jpg') !== -1, 'Play beat does not render the v2 painting');
+  assert.ok(html.indexOf('champ-field') === -1, 'the flat diagram field is still rendered');
+  assert.ok(html.indexOf('champ-player') === -1, 'a diagram figure is still rendered');
+  assert.ok(html.indexOf('<svg') === -1, 'an SVG figure is still rendered in the Play beat');
+  assert.ok(html.indexOf('OKABAYASHI') !== -1 && html.indexOf('REED') !== -1 && html.indexOf('WILLIAMS') !== -1,
+    'Play alt text does not name the three players');
+  assert.strictEqual(wired.show(0), 0, 'show(0) did not return 0');
+  assert.ok(ids['champ-stage'].innerHTML.indexOf('img/chofu-room-v2-2026-12-06.jpg') !== -1, 'Room beat does not render the v2 picture');
+  assert.strictEqual(wired.show(1), 1, 'show(1) did not return 1');
+  assert.ok(ids['champ-stage'].innerHTML.indexOf('img/chofu-walk-v2-2026-12-06.png') !== -1, 'Walk beat does not render the v2 picture');
+  assert.strictEqual(wired.show(4), 4, 'show(4) did not return 4');
+  assert.ok(ids['champ-stage'].innerHTML.indexOf('img/chofu-today-v2-2026-12-06.jpg') !== -1, 'Today beat does not render the v2 picture');
+});
+
+test('champ-v2-7: the red-track defect and the artistic-transition disclosure are in the code and the README', function () {
+  assert.ok(champSrc.indexOf('red athletics track') !== -1, 'no red-track disclosure in js/championship.js');
+  assert.ok(champSrc.indexOf('Ajinomoto Stadium has no running track') !== -1, 'the track correction is not stated in js/championship.js');
+  assert.ok(champSrc.indexOf('artistic transition') !== -1, 'no artistic-transition disclosure in js/championship.js');
+  assert.ok(champSrc.indexOf('NOT a claim the old') !== -1 && champSrc.indexOf('exact modern pitch') !== -1,
+    'the exact-pitch disclaimer is not in js/championship.js');
+  assert.ok(champCss.indexOf('red athletics track') !== -1, 'no red-track disclosure in championship.css');
+  var readme = fs.readFileSync(path.join(APP, 'README.md'), 'utf8');
+  assert.ok(readme.indexOf('red athletics track') !== -1, 'no red-track disclosure in the README');
+  assert.ok(champCss.indexOf('.champ-change-frame') !== -1, 'no Change frame rule in championship.css');
+  assert.ok(champCss.indexOf('.champ-change-hidden') !== -1, 'no hidden-frame rule in championship.css');
+});
+
+test('champ-v2-8: full plates show whole in a portrait stage', function () {
+  assert.ok(champCss.indexOf('.champ-img {') !== -1, 'no base image rule in championship.css');
+  var base = champCss.slice(champCss.indexOf('.champ-img {'), champCss.indexOf('.champ-img {') + 200);
+  assert.ok(base.indexOf('object-fit: contain') !== -1, 'the base image rule is not contain — wide plates would crop in a portrait stage');
+  assert.ok(champCss.indexOf('#championship[data-beat="room"] .champ-img { object-fit: contain; }') !== -1,
+    'the room plate is not shown whole');
+});
+
+/* ================= 38. Chofu championship opening, revision v2 — Change chain fix (2026-12-06) =================
+ * Found in a real-browser render check the same day v2 was
+ * built: entering the Change beat armed the frame chain, then
+ * schedule() cleared it at once (schedule -> clearTimer ->
+ * clearChangeTimer), so the beat sat on frame 1 for its whole
+ * 11 seconds and the transformation never moved — while the
+ * beat itself still advanced to Today on time. The fix arms the
+ * chain after schedule() in show(). These tests pin that order
+ * with fake timers, and pin the anchor mark staying over the
+ * picture area only instead of reading as a scratch across the
+ * whole stage. */
+test('champ-v2-9: the Change frame chain survives entering the beat and advances frame by frame', function () {
+  function el() {
+    var handlers = {};
+    return {
+      hidden: false, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn, cap) { handlers[t] = { fn: fn, cap: !!cap }; },
+      _handlers: handlers,
+      appendChild: function (c) { this._child = c; },
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['championship', 'champ-stage', 'champ-caption', 'champ-note', 'champ-position', 'champ-progress',
+   'champ-next', 'champ-pause', 'champ-still', 'champ-replay', 'champ-respond', 'champ-more',
+   'welcome-play', 'welcome-sheet', 'talkback-sheet'].forEach(function (id) { ids[id] = el(); });
+  var frames = [0, 1, 2, 3].map(function (i) {
+    var f = el();
+    if (i !== 0) { f.classList.add('champ-change-hidden'); }
+    return f;
+  });
+  ids['champ-stage'].querySelectorAll = function () { return frames; };
+  var body = el();
+  body.classList.add('first-view');
+  var timers = [];
+  var nextTimerId = 1;
+  function fireChain() {
+    var at = -1;
+    for (var i = 0; i < timers.length; i++) { if (timers[i].ms === 2750) { at = i; break; } }
+    assert.ok(at !== -1, 'no Change chain timer is armed');
+    var cb = timers[at].fn;
+    timers.splice(at, 1);
+    cb();
+  }
+  function chainArmed() {
+    return timers.some(function (t) { return t.ms === 2750; });
+  }
+  function beatArmed() {
+    return timers.some(function (t) { return t.ms === 11000; });
+  }
+  function visibleFrame() {
+    for (var i = 0; i < frames.length; i++) {
+      if (!frames[i].classList.contains('champ-change-hidden')) { return i; }
+    }
+    return -1;
+  }
+  var doc = {
+    body: body,
+    defaultView: {
+      matchMedia: function () { return { matches: false }; },
+      setTimeout: function (fn, ms) { var id = nextTimerId++; timers.push({ id: id, fn: fn, ms: ms }); return id; },
+      clearTimeout: function (id) { timers = timers.filter(function (t) { return t.id !== id; }); }
+    },
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function () { var e = el(); e.appendChild = function () {}; return e; }
+  };
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(doc);
+    wired.open();
+    assert.strictEqual(wired.show(3), 3, 'show(3) did not return 3');
+    assert.ok(chainArmed(), 'entering the Change beat did not arm the frame chain — schedule() cancelled it');
+    assert.ok(beatArmed(), 'entering the Change beat did not arm the beat timer');
+    assert.strictEqual(visibleFrame(), 0, 'the first Change frame is not the visible one on entry');
+    fireChain();
+    assert.strictEqual(visibleFrame(), 1, 'the first chain step did not show frame 2');
+    assert.ok(chainArmed(), 'the chain did not re-arm after the first step');
+    fireChain();
+    assert.strictEqual(visibleFrame(), 2, 'the second chain step did not show frame 3');
+    fireChain();
+    assert.strictEqual(visibleFrame(), 3, 'the third chain step did not show frame 4');
+    assert.ok(!chainArmed(), 'the chain is still armed after the last frame');
+    assert.ok(beatArmed(), 'the beat timer did not survive the Change chain');
+    assert.strictEqual(wired.show(4), 4, 'show(4) did not return 4');
+    assert.ok(!chainArmed(), 'leaving the Change beat did not stop the frame chain');
+  } finally {
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-10: the field-centre anchor stays over the picture area, faint, not a full-height scratch', function () {
+  var at = champCss.indexOf('.champ-anchor {');
+  assert.ok(at !== -1, 'no anchor rule in championship.css');
+  var block = champCss.slice(at, champCss.indexOf('}', at) + 1);
+  assert.ok(block.indexOf('top: 17%') !== -1, 'the anchor is not confined to the picture area at the top');
+  assert.ok(block.indexOf('bottom: 17%') !== -1, 'the anchor is not confined to the picture area at the bottom');
+  assert.ok(block.indexOf('width: 2px') !== -1, 'the anchor is not a 2px mark');
+  assert.ok(block.indexOf('0.35') !== -1, 'the anchor is not faint (0.35)');
+  assert.ok(block.indexOf('top: 0') === -1, 'the anchor still runs the full stage height');
+});
+
 /* ================= summary ================= */
 (async function () {
   for (var i = 0; i < pendingAsync.length; i++) {

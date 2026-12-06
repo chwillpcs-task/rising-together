@@ -135,8 +135,23 @@
  * same fake-clock time as a manual tap. Pause keeps its own
  * small guard, because a double tap on Pause would toggle
  * twice and look like nothing happened. Still frames and
- * Replay are idempotent — a second tap lands on the same
- * state — so they need no guard. The vertical mark seen
+ * Replay was idempotent then — a second tap landed on the same
+ * state — so it needed no guard. Still frames was idempotent
+ * too, until 2026-12-06: a live browser re-check (3:24-3:30 PM
+ * CST) found Still frames was a one-way trap — its handler set
+ * stillsOnly = true and nothing ever set it back, so after one
+ * tap there was no way back to auto-advance except reloading
+ * the page, and Pause / Resume could not restart the timer
+ * either, because schedule() returns early while stillsOnly is
+ * true. So Still frames is now a toggle (tap again to turn
+ * stills off and resume auto-advance from the current beat
+ * with a full-duration timer), it gets its own small guard
+ * like Pause (a double-delivered tap must not toggle twice
+ * and look like nothing happened), Replay resets stillsOnly,
+ * and the button label says which way it goes — "Still
+ * frames" when motion is playing, "Play motion" when stills
+ * are on. Replay stays idempotent and needs no guard. The
+ * vertical mark seen
  * mid-transition in the Change beat is the intentional
  * field-centre anchor (2px, 0.35, picture area only), not a
  * wipe: no wipe or crossfade transition is defined for the
@@ -580,7 +595,13 @@ function wireChampionship(doc) {
    * an open. Pause keeps its own small guard, because a
    * double tap on Pause would toggle twice and look like
    * nothing happened; Pause changes no beat, so it does not
-   * touch lastAdvanceMs. */
+   * touch lastAdvanceMs. Still frames is a toggle since the
+   * 2026-12-06 one-way-trap fix (see the header), so it
+   * keeps its own small guard too, for the same reason —
+   * a double-delivered tap must not toggle stills on and
+   * straight off again and look like nothing happened.
+   * Toggling stills changes no beat, so it does not touch
+   * lastAdvanceMs either. */
   var ADVANCE_GUARD_MS = 500;
   var lastAdvanceMs = 0;
   function advanceAllowed() {
@@ -598,6 +619,15 @@ function wireChampionship(doc) {
     lastPauseMs = now;
     return true;
   }
+  var lastStillMs = 0;
+  function stillAllowed() {
+    var now = Date.now();
+    var delta = now - lastStillMs;
+    if (delta >= 0 && delta < ADVANCE_GUARD_MS) { return false; }
+    lastStillMs = now;
+    return true;
+  }
+  function stillLabel() { return stillsOnly ? 'Play motion' : 'Still frames'; }
 
   nextBtn.addEventListener('click', function () {
     if (!advanceAllowed()) { return; }
@@ -612,10 +642,23 @@ function wireChampionship(doc) {
       if (!paused && BEATS[current] && BEATS[current].id === 'change') { startChangeChain(); }
     });
   }
+  /* 2026-12-06, Still frames one-way-trap fix: Still frames
+   * is a toggle, not a one-way switch. Tap once for stills
+   * (no auto-advance, Change shows all four frames at once);
+   * tap again to turn stills off — show(current) re-renders
+   * the beat and schedule() arms a fresh full-duration timer,
+   * so auto-advance resumes from the current beat. The label
+   * always says which way the next tap goes. The guard stops
+   * a double-delivered tap toggling stills on and straight
+   * off again. open() deliberately does NOT reset stillsOnly:
+   * a reduced-motion visitor starts in stills mode by
+   * preference, and that preference survives a re-open. */
   if (stillBtn) {
+    stillBtn.textContent = stillLabel();
     stillBtn.addEventListener('click', function () {
-      stillsOnly = true;
-      panel.classList.add('champ-stills');
+      if (!stillAllowed()) { return; }
+      stillsOnly = !stillsOnly;
+      stillBtn.textContent = stillLabel();
       show(current);
     });
   }
@@ -623,6 +666,12 @@ function wireChampionship(doc) {
     replayBtn.addEventListener('click', function () {
       paused = false;
       if (pauseBtn) { pauseBtn.textContent = 'Pause'; }
+      /* Replay always returns to the normal auto-advancing
+       * opening from the Room — including after Still frames,
+       * which otherwise left no way back to auto-advance
+       * except reloading the page. */
+      stillsOnly = false;
+      if (stillBtn) { stillBtn.textContent = stillLabel(); }
       running = true;
       show(0);
     });

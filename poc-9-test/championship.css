@@ -1,0 +1,198 @@
+/* Rising Together — Chofu championship opening, 2026-12-06.
+ * Brief v1.0, Corrections 002/003/004/005/007. Shenmue warmth
+ * only: weathered cedar, muted sage, slate-blue twilight, warm
+ * tungsten light, golden-hour light. No bright electric colours.
+ * The opening panel is hidden until the visitor begins it; the
+ * four-screen sequence stays in place underneath, reached from
+ * "More stories" at the end. */
+#championship { display: none; }
+body.champ-view #championship { display: block; }
+body.champ-view #first-view { display: none; }
+body.champ-view .today-strip,
+body.champ-view .game-wrap,
+body.champ-view .line-actions,
+body.champ-view .line-action-status,
+body.champ-view .probe-status { display: none; }
+
+.champ-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #2b2620;
+  color: #f2ede2;
+}
+.champ-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #1d2b23;
+}
+.champ-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* Room plate: the painting is wide; keep the three players and
+ * the sign in frame. */
+#championship[data-beat="room"] .champ-img { object-position: 50% 42%; }
+/* Today plate: the bowl painting is wide; keep the bowl and the
+ * field in frame, not the empty sky. */
+#championship[data-beat="today"] .champ-img { object-position: 50% 38%; }
+/* Walk plate: keep the street and the fenced field in frame. */
+#championship[data-beat="walk"] .champ-img { object-position: 50% 55%; }
+
+/* Change beat: three plates over one another, crossfading in
+ * turn while the scale rises slowly. The anchor is one fixed
+ * chalk line at the field centre; it never moves. */
+.champ-change-a, .champ-change-b, .champ-change-c {
+  animation: champ-change 11s linear both;
+}
+.champ-change-b { animation-delay: 0s; opacity: 0; }
+.champ-change-c { animation-delay: 0s; opacity: 0; }
+@keyframes champ-change {
+  0% { opacity: 0; transform: scale(1); }
+  8% { opacity: 1; }
+  33% { opacity: 1; transform: scale(1.08); }
+  45% { opacity: 0; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+.champ-change-a { animation-name: champ-change-a; }
+.champ-change-b { animation-name: champ-change-b; }
+.champ-change-c { animation-name: champ-change-c; }
+@keyframes champ-change-a {
+  0% { opacity: 1; transform: scale(1); }
+  30% { opacity: 1; transform: scale(1.06); }
+  42% { opacity: 0; transform: scale(1.1); }
+  100% { opacity: 0; }
+}
+@keyframes champ-change-b {
+  0%, 30% { opacity: 0; transform: scale(1.06); }
+  42% { opacity: 1; }
+  66% { opacity: 1; transform: scale(1.1); }
+  78% { opacity: 0; transform: scale(1.14); }
+  100% { opacity: 0; }
+}
+@keyframes champ-change-c {
+  0%, 66% { opacity: 0; transform: scale(1.1); }
+  78% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1.16); }
+}
+.champ-anchor {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1px;
+  background: rgba(242, 237, 226, 0.55);
+}
+/* Still frames: no crossfade, no rise — one plate at a time,
+ * advanced by tap. The change beat shows the today field. */
+.champ-stills .champ-change-a,
+.champ-stills .champ-change-b,
+.champ-stills .champ-change-c,
+.champ-stills .champ-player,
+.champ-stills .champ-ball { animation: none !important; transition: none !important; }
+.champ-stills .champ-change-a { display: none; }
+.champ-stills .champ-change-c { display: none; }
+.champ-stills .champ-change-b { opacity: 1; }
+
+/* One play: a green field with yard lines, three rear-view
+ * figures, and a ball. The figures move once, on the snap. */
+.champ-field {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.25) 0 2px, transparent 2px 12.5%),
+    linear-gradient(#5d7d4a, #4a6b3c);
+  background-size: 100% 100%, 100% 100%;
+}
+.champ-field::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 58%;
+  height: 3px;
+  background: rgba(242, 237, 226, 0.8);
+}
+.champ-player {
+  position: absolute;
+  width: 62px;
+  margin-left: -31px;
+  margin-top: -90px;
+  transition: left 1.2s ease, top 1.2s ease;
+}
+.champ-player svg { width: 62px; height: 88px; display: block; }
+.champ-player.champ-fullback { width: 76px; margin-left: -38px; }
+.champ-player.champ-fullback svg { width: 76px; }
+.champ-player.champ-tailback { width: 58px; margin-left: -29px; }
+.champ-player.champ-tailback svg { width: 58px; }
+.champ-ball {
+  position: absolute;
+  left: 50%; top: 62%;
+  width: 12px; height: 8px;
+  margin-left: -6px;
+  background: #6b4a26;
+  border-radius: 50%;
+  transition: left 1.2s ease, top 1.2s ease;
+}
+.champ-ball.champ-snapped { left: 62%; top: 58%; }
+
+.champ-caption {
+  margin: 0;
+  padding: 12px 16px 2px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.champ-note {
+  margin: 0;
+  padding: 0 16px 10px;
+  font-size: 0.9rem;
+  color: #d8cdb8;
+}
+.champ-position {
+  margin: 0;
+  padding: 0 16px 8px;
+  font-size: 0.85rem;
+  color: #d8cdb8;
+}
+.champ-progress-track {
+  height: 4px;
+  margin: 0 16px 10px;
+  background: rgba(242, 237, 226, 0.25);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.champ-progress {
+  height: 100%;
+  width: 20%;
+  background: #ffb85c;
+  transition: width 0.6s ease;
+}
+.champ-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.champ-controls button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  border: 2px solid #f2ede2;
+  border-radius: 8px;
+  background: #f2ede2;
+  color: #2b2620;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.champ-controls button[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .champ-change-a, .champ-change-b, .champ-change-c,
+  .champ-player, .champ-ball, .champ-progress { animation: none !important; transition: none !important; }
+}

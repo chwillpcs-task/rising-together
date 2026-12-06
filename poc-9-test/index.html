@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rising Together — Chofu</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="championship.css">
 <!-- LIFF SDK and Phaser are vendored locally. No CDN at runtime.
      No manifest, no home-screen icon, no Service Worker: those are CUT. -->
 <script defer src="vendor/liff-sdk.js"></script>
@@ -17,6 +18,7 @@
 <script defer src="js/webhook-stub.js"></script>
 <script defer src="js/surfaces.js"></script>
 <script defer src="js/gaps.js"></script>
+<script defer src="js/championship.js"></script>
 <script defer src="js/welcome.js"></script>
 <script defer src="js/halfcard.js"></script>
 <script defer src="js/mood.js"></script>
@@ -80,6 +82,27 @@
     <button id="first-next" type="button">Continue</button>
     <button id="first-respond" type="button" hidden>Respond</button>
     <button id="first-more" type="button" hidden>More stories</button>
+  </div>
+
+  <!-- Championship opening, 2026-12-06: the first story now
+       begins here, in five beats, after Welcome. The panel is
+       empty in the page — the opening module fills it. The
+       four-screen sequence above is preserved unchanged and is
+       reached from this opening's More stories button. -->
+  <div id="championship" class="champ-panel" data-beat="room" hidden>
+    <div id="champ-stage" class="champ-stage"></div>
+    <p id="champ-caption" class="champ-caption"></p>
+    <p id="champ-note" class="champ-note"></p>
+    <p id="champ-position" class="champ-position" role="status"></p>
+    <div class="champ-progress-track" aria-hidden="true"><div id="champ-progress" class="champ-progress"></div></div>
+    <div class="champ-controls">
+      <button id="champ-next" type="button">Next</button>
+      <button id="champ-pause" type="button">Pause</button>
+      <button id="champ-still" type="button">Still frames</button>
+      <button id="champ-replay" type="button" hidden>Replay</button>
+      <button id="champ-respond" type="button" hidden>Respond</button>
+      <button id="champ-more" type="button" hidden>More stories</button>
+    </div>
   </div>
 
   <!-- The game fills the rest of the viewport. No scrolling page. -->

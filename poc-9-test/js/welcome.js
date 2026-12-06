@@ -221,6 +221,21 @@ function shouldOpenWelcomeFirst(search, liffState) {
   return true;
 }
 
+/* Pure, Node-testable gate, 2026-12-06 fix: Welcome may re-open
+ * only when it has not been dismissed for this visit and the
+ * championship opening is not running. The dismissed flag is
+ * set by "Begin in Chofu" and by Close, on window and on the
+ * body, so either module can set it and this one can read it.
+ * doc may be a fake document; window may be absent (Node). */
+function welcomeMayReopen(doc) {
+  if (typeof window !== 'undefined' && window.RTwelcomeDismissed) { return false; }
+  if (!doc || !doc.body) { return true; }
+  if (doc.body.dataset && doc.body.dataset.welcomeDismissed === '1') { return false; }
+  if (doc.body.classList && doc.body.classList.contains &&
+    doc.body.classList.contains('champ-view')) { return false; }
+  return true;
+}
+
 function panelById(id) {
   for (var i = 0; i < PANELS.length; i++) {
     if (PANELS[i].id === id) { return PANELS[i]; }
@@ -238,9 +253,38 @@ function wireWelcome(doc) {
   var sheet = doc.getElementById('welcome-sheet');
   var closeBtn = doc.getElementById('welcome-close');
   if (!openBtn || !sheet) { return false; }
-  openBtn.addEventListener('click', function () { sheet.hidden = false; });
+  /* Dismissed flag, 2026-12-06 fix: once the visitor taps
+   * "Begin in Chofu" or Close, Welcome stays closed for this
+   * visit. The flag lives on window and on the body, so the
+   * championship module can set it and this module can read it. */
+  function markWelcomeDismissed() {
+    if (typeof window !== 'undefined') { window.RTwelcomeDismissed = true; }
+    if (doc.body && doc.body.dataset) { doc.body.dataset.welcomeDismissed = '1'; }
+  }
+  function clearWelcomeDismissed() {
+    if (typeof window !== 'undefined') { window.RTwelcomeDismissed = false; }
+    if (doc.body && doc.body.dataset) { doc.body.dataset.welcomeDismissed = ''; }
+  }
+  /* The championship opening is running when its controller
+   * says so, or when the body is in the championship view. */
+  function champRunning() {
+    if (typeof window !== 'undefined' && window.RTchampView && window.RTchampView.isRunning) {
+      try { if (window.RTchampView.isRunning()) { return true; } } catch (e) { /* fall through to the body class */ }
+    }
+    return !!(doc.body && doc.body.classList && doc.body.classList.contains('champ-view'));
+  }
+  /* Welcome may re-open only when it has not been dismissed
+   * and the championship opening is not running. */
+  function mayReopenWelcome() {
+    if (!welcomeMayReopen(doc)) { return false; }
+    return !champRunning();
+  }
+  /* An explicit tap on the Welcome button re-opens Welcome on
+   * demand: that clears the dismissed flag set by Begin or
+   * Close, so Welcome stays one tap away. */
+  openBtn.addEventListener('click', function () { clearWelcomeDismissed(); sheet.hidden = false; });
   if (closeBtn) {
-    closeBtn.addEventListener('click', function () { sheet.hidden = true; });
+    closeBtn.addEventListener('click', function () { markWelcomeDismissed(); sheet.hidden = true; });
   }
   /* The four panels live behind Help now, in the Help sheet —
    * so the panel buttons are wired from the whole document,
@@ -271,6 +315,7 @@ function wireWelcome(doc) {
   for (var i = 0; i < nextBtns.length; i++) {
     nextBtns[i].addEventListener('click', function (ev) {
       var target = ev.target ? ev.target.getAttribute('data-welcome-next') : null;
+      markWelcomeDismissed();
       sheet.hidden = true;
       closeHelp();
       if (target === 'play') {
@@ -294,13 +339,20 @@ function wireWelcome(doc) {
   var startBtn = doc.getElementById('welcome-play');
   if (startBtn) {
     startBtn.addEventListener('click', function () {
+      /* Begin dismisses Welcome for this visit. If the
+       * championship module already opened — its listener runs
+       * first — do not re-enter the four-screen sequence here:
+       * that would put the old sequence back under the opening. */
+      markWelcomeDismissed();
       sheet.hidden = true;
+      if (champRunning()) { return; }
       goPlay();
     });
   }
   var welcomeTalk = doc.getElementById('welcome-talk');
   if (welcomeTalk) {
     welcomeTalk.addEventListener('click', function () {
+      markWelcomeDismissed();
       sheet.hidden = true;
       closeHelp();
       var talkSheet = doc.getElementById('talkback-sheet');
@@ -334,23 +386,35 @@ function wireWelcome(doc) {
    * opened at boot waits underneath Welcome (z-index 60) and is
    * revealed when Welcome closes — Welcome first, destination
    * second, never destination first. A failure here still leaves
-   * Welcome one tap away on the Welcome button. */
+   * Welcome one tap away on the Welcome button.
+   *
+   * 2026-12-06 fix, confirmed in a real browser: the "opens
+   * AGAIN after LIFF init" and "opens AGAIN on pageshow" steps
+   * were unconditional, so they re-showed Welcome AFTER the
+   * visitor had tapped "Begin in Chofu" — LIFF init in a real
+   * browser can resolve after the tap, and a pageshow can fire
+   * on a return while the opening is playing. Both re-open
+   * steps are now gated on mayReopenWelcome(): once Begin or
+   * Close has dismissed Welcome, or the championship opening
+   * is running, neither step re-shows it. Welcome first on load
+   * is unchanged: the flag starts clear, so the first open
+   * still shows Welcome, every time. */
   function openFirst() {
     try {
       var stateStr = (typeof window !== 'undefined' && window.RTtalk && window.RTtalk.getStateString)
         ? window.RTtalk.getStateString() : null;
       var search = (typeof window !== 'undefined' && window.location) ? window.location.search : '';
-      if (shouldOpenWelcomeFirst(search, stateStr)) { sheet.hidden = false; }
+      if (shouldOpenWelcomeFirst(search, stateStr) && mayReopenWelcome()) { sheet.hidden = false; }
     } catch (e) { /* Welcome stays one tap away on the Welcome button. */ }
   }
-  sheet.hidden = false;
+  if (mayReopenWelcome()) { sheet.hidden = false; }
   if (typeof window !== 'undefined' && window.RTtalk && window.RTtalk.init) {
     try { window.RTtalk.init().then(openFirst); } catch (e) { openFirst(); }
   } else {
     openFirst();
   }
   if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('pageshow', function () { sheet.hidden = false; });
+    window.addEventListener('pageshow', function () { if (mayReopenWelcome()) { sheet.hidden = false; } });
   }
   return true;
 }
@@ -372,6 +436,7 @@ if (typeof window !== 'undefined') {
     FIRST_LINE: FIRST_LINE,
     parseFirstParams: parseFirstParams,
     shouldOpenWelcomeFirst: shouldOpenWelcomeFirst,
+    welcomeMayReopen: welcomeMayReopen,
     panelById: panelById,
     wireWelcome: wireWelcome
   };
@@ -388,6 +453,7 @@ if (typeof module !== 'undefined' && module.exports) {
     FIRST_LINE: FIRST_LINE,
     parseFirstParams: parseFirstParams,
     shouldOpenWelcomeFirst: shouldOpenWelcomeFirst,
+    welcomeMayReopen: welcomeMayReopen,
     panelById: panelById,
     wireWelcome: wireWelcome
   };

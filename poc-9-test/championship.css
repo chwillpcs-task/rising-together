@@ -6,7 +6,14 @@
  * four-screen sequence stays in place underneath, reached from
  * "More stories" at the end. */
 #championship { display: none; }
-body.champ-view #championship { display: block; }
+/* 2026-12-06 fix, confirmed in a real browser: this was
+ * display:block, so the panel below was NOT a flex container
+ * and .champ-stage flex:1 did nothing — the stage collapsed to
+ * zero height (its image is positioned absolutely, out of flow)
+ * and the visitor saw only the dark panel background, a large
+ * dark rectangle, while the image element existed but rendered
+ * 0px tall. display:flex makes the stage take the space. */
+body.champ-view #championship { display: flex; flex-direction: column; }
 body.champ-view #first-view { display: none; }
 body.champ-view .today-strip,
 body.champ-view .game-wrap,
@@ -25,7 +32,11 @@ body.champ-view .probe-status { display: none; }
 .champ-stage {
   position: relative;
   flex: 1;
-  min-height: 0;
+  /* 2026-12-06 fix: a floor, so the stage can never collapse to
+   * zero height again even if the flex context changes — the
+   * image inside is positioned absolutely, so without a floor
+   * the stage has no content height of its own. */
+  min-height: 220px;
   overflow: hidden;
   background: #1d2b23;
 }
@@ -40,6 +51,12 @@ body.champ-view .probe-status { display: none; }
 /* Room plate: the painting is wide; keep the three players and
  * the sign in frame. */
 #championship[data-beat="room"] .champ-img { object-position: 50% 42%; }
+/* Room plate, 2026-12-06 fix, confirmed in a real browser: with
+ * cover, the portrait stage showed only the middle 46% of the
+ * wide plate — the two outer players' names were cut off at the
+ * edges. Contain shows the whole plate, all three names, with
+ * the stage colour as the frame. Scenic plates keep cover. */
+#championship[data-beat="room"] .champ-img { object-fit: contain; }
 /* Today plate: the bowl painting is wide; keep the bowl and the
  * field in frame, not the empty sky. */
 #championship[data-beat="today"] .champ-img { object-position: 50% 38%; }

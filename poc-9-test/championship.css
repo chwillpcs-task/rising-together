@@ -45,7 +45,7 @@ body.champ-view .probe-status { display: none; }
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 /* Room plate: the painting is wide; keep the three players and
@@ -55,7 +55,11 @@ body.champ-view .probe-status { display: none; }
  * cover, the portrait stage showed only the middle 46% of the
  * wide plate — the two outer players' names were cut off at the
  * edges. Contain shows the whole plate, all three names, with
- * the stage colour as the frame. Scenic plates keep cover. */
+ * the stage colour as the frame. In v2 the base image rule is
+ * contain too, so no wide plate crops at the edges in the
+ * portrait stage; the trade-off, stated plainly, is dark bands
+ * above and below a landscape plate — the picture reads smaller
+ * than a full-bleed cover plate would. */
 #championship[data-beat="room"] .champ-img { object-fit: contain; }
 /* Today plate: the bowl painting is wide; keep the bowl and the
  * field in frame, not the empty sky. */
@@ -63,101 +67,56 @@ body.champ-view .probe-status { display: none; }
 /* Walk plate: keep the street and the fenced field in frame. */
 #championship[data-beat="walk"] .champ-img { object-position: 50% 55%; }
 
-/* Change beat: three plates over one another, crossfading in
- * turn while the scale rises slowly. The anchor is one fixed
- * chalk line at the field centre; it never moves. */
-.champ-change-a, .champ-change-b, .champ-change-c {
-  animation: champ-change 11s linear both;
+/* Change beat, v2, 2026-12-06: four square frames in order, one
+ * at a time, full plate visible (contain). No crossfade of
+ * stills, no schoolgirl image. The anchor is one fixed chalk
+ * line at the field centre; it never moves.
+ * DEFECT, stated plainly: frame 4 shows a red athletics track
+ * around the pitch — Ajinomoto Stadium has no running track;
+ * that detail is invented. The sequence is an artistic
+ * transition, explicitly NOT a claim the old field occupied
+ * the exact modern pitch. */
+.champ-change-frame {
+  object-fit: contain;
 }
-.champ-change-b { animation-delay: 0s; opacity: 0; }
-.champ-change-c { animation-delay: 0s; opacity: 0; }
-@keyframes champ-change {
-  0% { opacity: 0; transform: scale(1); }
-  8% { opacity: 1; }
-  33% { opacity: 1; transform: scale(1.08); }
-  45% { opacity: 0; transform: scale(1.12); }
-  100% { opacity: 0; transform: scale(1.12); }
-}
-.champ-change-a { animation-name: champ-change-a; }
-.champ-change-b { animation-name: champ-change-b; }
-.champ-change-c { animation-name: champ-change-c; }
-@keyframes champ-change-a {
-  0% { opacity: 1; transform: scale(1); }
-  30% { opacity: 1; transform: scale(1.06); }
-  42% { opacity: 0; transform: scale(1.1); }
-  100% { opacity: 0; }
-}
-@keyframes champ-change-b {
-  0%, 30% { opacity: 0; transform: scale(1.06); }
-  42% { opacity: 1; }
-  66% { opacity: 1; transform: scale(1.1); }
-  78% { opacity: 0; transform: scale(1.14); }
-  100% { opacity: 0; }
-}
-@keyframes champ-change-c {
-  0%, 66% { opacity: 0; transform: scale(1.1); }
-  78% { opacity: 1; }
-  100% { opacity: 1; transform: scale(1.16); }
+.champ-change-hidden {
+  display: none !important;
 }
 .champ-anchor {
   position: absolute;
   left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 3px;
+  /* The square Change frames sit, full plate visible, in the
+   * middle of the taller portrait stage, with dark bands above
+   * and below. A line running the full stage height read as a
+   * scratch across those bands in the 2026-12-06 render check,
+   * so the mark is kept short and faint, over the picture area
+   * only (about the middle two-thirds of the stage), and the
+   * frames themselves carry the fixed viewpoint. */
+  top: 17%;
+  bottom: 17%;
+  width: 2px;
   margin-left: -1px;
-  background: rgba(242, 237, 226, 0.55);
+  background: rgba(242, 237, 226, 0.35);
+  pointer-events: none;
 }
-/* Still frames: no crossfade, no rise — one plate at a time,
- * advanced by tap. The change beat shows the today field. */
-.champ-stills .champ-change-a,
-.champ-stills .champ-change-b,
-.champ-stills .champ-change-c,
-.champ-stills .champ-player,
-.champ-stills .champ-ball { animation: none !important; transition: none !important; }
-.champ-stills .champ-change-a { display: none; }
-.champ-stills .champ-change-c { display: none; }
-.champ-stills .champ-change-b { opacity: 1; }
+/* Still frames: no animation, no chain — all four frames at
+ * once, in a grid, so the transformation reads without motion. */
+.champ-stills .champ-change-frame { animation: none !important; transition: none !important; }
+#champ-stage.champ-change-stills {
+  display: flex;
+  flex-wrap: wrap;
+}
+#champ-stage.champ-change-stills .champ-change-frame {
+  position: static;
+  width: 50%;
+  height: 50%;
+  object-fit: contain;
+}
+#champ-stage.champ-change-stills .champ-anchor { display: none; }
 
-/* One play: a green field with yard lines, three rear-view
- * figures, and a ball. The figures move once, on the snap. */
-.champ-field {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(255,255,255,0.25) 0 2px, transparent 2px 12.5%),
-    linear-gradient(#5d7d4a, #4a6b3c);
-  background-size: 100% 100%, 100% 100%;
-}
-.champ-field::before {
-  content: "";
-  position: absolute;
-  left: 0; right: 0; top: 58%;
-  height: 3px;
-  background: rgba(242, 237, 226, 0.8);
-}
-.champ-player {
-  position: absolute;
-  width: 62px;
-  margin-left: -31px;
-  margin-top: -90px;
-  transition: left 1.2s ease, top 1.2s ease;
-}
-.champ-player svg { width: 62px; height: 88px; display: block; }
-.champ-player.champ-fullback { width: 76px; margin-left: -38px; }
-.champ-player.champ-fullback svg { width: 76px; }
-.champ-player.champ-tailback { width: 58px; margin-left: -29px; }
-.champ-player.champ-tailback svg { width: 58px; }
-.champ-ball {
-  position: absolute;
-  left: 50%; top: 62%;
-  width: 12px; height: 8px;
-  margin-left: -6px;
-  background: #6b4a26;
-  border-radius: 50%;
-  transition: left 1.2s ease, top 1.2s ease;
-}
-.champ-ball.champ-snapped { left: 62%; top: 58%; }
+/* One play, v1: the flat diagram (green field, SVG figures, ball)
+ * was retired in v2, 2026-12-06 — the play is now a painted
+ * plate. Its CSS is gone with it. */
 
 .champ-caption {
   margin: 0;
@@ -210,6 +169,5 @@ body.champ-view .probe-status { display: none; }
 }
 .champ-controls button[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .champ-change-a, .champ-change-b, .champ-change-c,
-  .champ-player, .champ-ball, .champ-progress { animation: none !important; transition: none !important; }
+  .champ-change-frame, .champ-progress { animation: none !important; transition: none !important; }
 }

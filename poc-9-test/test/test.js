@@ -4719,6 +4719,214 @@ test('champ-v2-16: the Change beat defines no wipe or crossfade — the vertical
   assert.ok(block.indexOf('animation') === -1, 'the Change frames define an animation — frame swaps are not instant');
 });
 
+/* ================= 40. Chofu championship opening, Next double-advance fix, round 2 (2026-12-06) =================
+ * Round 1 (section 39) used a per-control 500 ms guard. It
+ * stopped a double-delivered tap, but NOT the timer-plus-tap
+ * race: a second live re-check (3:13-3:16 PM CST) showed Room
+ * to Walk passing three times, while a Next tap from Play
+ * made late in its short 4-second beat still landed on Today,
+ * skipping Change — the Play timer had already fired (Play to
+ * Change) a moment before the tap (Change to Today), so one
+ * tap appeared to skip a beat. Round 2 replaces the
+ * per-control guard with one global advance guard: the last
+ * beat advance, from the auto-advance timer OR from a manual
+ * Next tap, is recorded in lastAdvanceMs, and a manual Next
+ * tap landing less than 500 ms after any advance is ignored.
+ * Round 2 also preloads the next beat's plate (all four
+ * Change frames when the next beat is the Change), so a Next
+ * tap shows the image at once instead of a dark stage for
+ * 1-2 seconds while the plate loads. These tests drive the
+ * real Next / Pause handlers on a fake document with fake
+ * timers and a stubbed Date.now, and pin: a tap just after
+ * the timer fires is ignored, a tap just before the timer
+ * fires goes one beat only and the old timer is gone, Next
+ * from every beat moves exactly one beat, Pause plus Next
+ * while paused steps one beat and stays paused, the next
+ * plate is preloaded exactly once, and the global guard —
+ * not the per-control one — is in the code. */
+test('champ-v2-17: a Next tap just after the Play timer fires is ignored, and a tap after the guard advances', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    assert.strictEqual(wired.show(2), 2, 'show(2) did not reach the play');
+    assert.deepStrictEqual(f.timersMs(), [4000], 'the Play timer is not the only timer armed');
+    assert.ok(f.fireTimerMs(4000), 'the Play timer did not fire');
+    assert.strictEqual(f.beat(), 'change', 'the Play timer did not advance to the change');
+    assert.deepStrictEqual(f.timersMs(), [2750, 11000], 'after the Play timer fired the armed timers are not the Change chain plus the full Change beat timer');
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'change', 'a Next tap just after the timer fired advanced again — one tap skipped Change');
+    assert.deepStrictEqual(f.timersMs(), [2750, 11000], 'the ignored Next tap disturbed the timers');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'today', 'a Next tap after the guard did not advance');
+    assert.strictEqual(f.ids['champ-position'].textContent, '5 / 5', 'position did not read 5 / 5 after the guarded Next tap');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-18: a Next tap just before the Play timer would fire goes to Change only, and the old Play timer is gone', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    assert.strictEqual(wired.show(2), 2, 'show(2) did not reach the play');
+    assert.deepStrictEqual(f.timersMs(), [4000], 'the Play timer is not the only timer armed');
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'change', 'one Next tap from the play did not go to the change');
+    assert.deepStrictEqual(f.timersMs(), [2750, 11000], 'after the manual Next the armed timers are not the Change chain plus the full Change beat timer');
+    assert.strictEqual(f.fireTimerMs(4000), false, 'the old Play timer survived the manual Next and could still fire');
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'change', 'a second Next tap inside the guard advanced again');
+    assert.deepStrictEqual(f.timersMs(), [2750, 11000], 'the ignored second tap disturbed the timers');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'today', 'a Next tap after the guard did not advance');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-19: Next from every beat advances exactly one beat, unpaused', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    assert.strictEqual(f.beat(), 'room', 'open did not start on the room');
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'walk', 'Next from the room did not go to the walk only');
+    assert.strictEqual(f.ids['champ-position'].textContent, '2 / 5', 'position did not read 2 / 5');
+    assert.deepStrictEqual(f.timersMs(), [6000], 'the timer after the first Next is not the full Walk duration');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'play', 'Next from the walk did not go to the play only');
+    assert.strictEqual(f.ids['champ-position'].textContent, '3 / 5', 'position did not read 3 / 5');
+    assert.deepStrictEqual(f.timersMs(), [4000], 'the timer after the second Next is not the full Play duration');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'change', 'Next from the play did not go to the change only');
+    assert.strictEqual(f.ids['champ-position'].textContent, '4 / 5', 'position did not read 4 / 5');
+    assert.deepStrictEqual(f.timersMs(), [2750, 11000], 'the timers after the third Next are not the Change chain plus the full Change beat timer');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'today', 'Next from the change did not go to the today only');
+    assert.strictEqual(f.ids['champ-position'].textContent, '5 / 5', 'position did not read 5 / 5');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-20: Pause stops auto-advance, Next while paused steps one beat and stays paused, Resume re-arms the full timer', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    assert.deepStrictEqual(f.timersMs(), [10000], 'open did not arm exactly the Room beat timer');
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Resume', 'Pause did not change its label to Resume');
+    assert.deepStrictEqual(f.timersMs(), [], 'Pause did not stop the beat timer');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'walk', 'Next while paused did not step one beat to the walk');
+    assert.deepStrictEqual(f.timersMs(), [], 'Next while paused re-armed a beat timer — the opening resumed on its own');
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Resume', 'Next while paused changed the Pause label — the opening did not stay paused');
+    clock.advance(600);
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Pause', 'Resume after the guard did not restore the Pause label');
+    assert.deepStrictEqual(f.timersMs(), [6000], 'resuming did not re-arm the full Walk beat timer');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+/* A fake document that records every img element the module
+ * creates, so the preload test can see exactly which plates
+ * were preloaded, and how often. */
+function champV2PreloadDoc() {
+  var f = champV2FakeDoc();
+  var created = [];
+  var origCreate = f.doc.createElement;
+  f.doc.createElement = function (tag) {
+    var e = origCreate(tag);
+    if (tag === 'img') { created.push(e); }
+    return e;
+  };
+  return {
+    f: f,
+    srcs: function () { return created.map(function (e) { return e.src; }); }
+  };
+}
+
+test('champ-v2-21: the next beat\'s plate is preloaded, exactly once, and no baseline image is preloaded', function () {
+  var p = champV2PreloadDoc();
+  var f = p.f;
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    /* Wiring calls show(0), which preloads the next beat. */
+    assert.ok(p.srcs().indexOf('img/chofu-walk-v2-2026-12-06.png') !== -1, 'wiring did not preload the Walk plate');
+    wired.open();
+    assert.strictEqual(p.srcs().filter(function (s) { return s === 'img/chofu-walk-v2-2026-12-06.png'; }).length, 1,
+      'the Walk plate was preloaded more than once');
+    assert.strictEqual(wired.show(1), 1, 'show(1) did not reach the walk');
+    assert.ok(p.srcs().indexOf('img/chofu-play-v2-2026-12-06.jpg') !== -1, 'entering the Walk did not preload the Play plate');
+    assert.strictEqual(wired.show(2), 2, 'show(2) did not reach the play');
+    ['img/chofu-change-v2-2026-12-06-1.jpg', 'img/chofu-change-v2-2026-12-06-2.jpg',
+     'img/chofu-change-v2-2026-12-06-3.jpg', 'img/chofu-change-v2-2026-12-06-4.jpg'].forEach(function (src) {
+      assert.ok(p.srcs().indexOf(src) !== -1, 'entering the Play did not preload ' + src);
+    });
+    assert.strictEqual(wired.show(3), 3, 'show(3) did not reach the change');
+    assert.ok(p.srcs().indexOf('img/chofu-today-v2-2026-12-06.jpg') !== -1, 'entering the Change did not preload the Today plate');
+    assert.strictEqual(wired.show(4), 4, 'show(4) did not reach the last beat');
+    var known = ['img/chofu-room-v2-2026-12-06.jpg', 'img/chofu-walk-v2-2026-12-06.png',
+      'img/chofu-play-v2-2026-12-06.jpg', 'img/chofu-change-v2-2026-12-06-1.jpg',
+      'img/chofu-change-v2-2026-12-06-2.jpg', 'img/chofu-change-v2-2026-12-06-3.jpg',
+      'img/chofu-change-v2-2026-12-06-4.jpg', 'img/chofu-today-v2-2026-12-06.jpg'];
+    var seen = {};
+    p.srcs().forEach(function (s) {
+      assert.ok(known.indexOf(s) !== -1, 'a plate outside the opening was preloaded: ' + s);
+      assert.ok(!seen[s], 'a plate was preloaded twice: ' + s);
+      seen[s] = true;
+    });
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-22: the global advance guard is in the code, the per-control guard is gone, and the removed line is still gone', function () {
+  assert.ok(champSrc.indexOf('lastAdvanceMs') !== -1, 'no global last-advance record in js/championship.js');
+  assert.ok(champSrc.indexOf('function advanceAllowed') !== -1, 'no advanceAllowed guard in js/championship.js');
+  assert.ok(champSrc.indexOf('ADVANCE_GUARD_MS') !== -1, 'no ADVANCE_GUARD_MS constant in js/championship.js');
+  assert.ok(champSrc.indexOf('lastManualMs') === -1, 'the per-control guard record is still in js/championship.js');
+  assert.ok(champSrc.indexOf('manualAdvanceAllowed') === -1, 'the per-control guard function is still in js/championship.js');
+  var recordedTimer = champSrc.indexOf('lastAdvanceMs = Date.now()');
+  assert.ok(recordedTimer !== -1, 'the timer callback does not record its advance');
+  var recordedManual = champSrc.indexOf('lastAdvanceMs = now');
+  assert.ok(recordedManual !== -1, 'the manual guard does not record its advance');
+  assert.ok(champSrc.indexOf('function preloadNextBeat') !== -1, 'no preloadNextBeat in js/championship.js');
+  assert.ok(champSrc.indexOf('The run does not matter') === -1, 'the removed line is back in js/championship.js');
+});
+
 /* ================= summary ================= */
 (async function () {
   for (var i = 0; i < pendingAsync.length; i++) {

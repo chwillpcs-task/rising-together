@@ -67,6 +67,18 @@
  * listener on the Welcome button, on a plain open only, and lets
  * the existing wiring run on any other open.
  *
+ * 2026-12-06 fix, confirmed in a real browser: tapping "Begin
+ * in Chofu" DID open this opening, but Welcome stayed on screen
+ * over it. The hide itself worked — the sheet was re-shown
+ * afterwards by welcome.js, whose LIFF-init callback re-opens
+ * Welcome when init resolves, and init in a real browser can
+ * resolve after the tap. So Begin now also sets the shared
+ * dismissed flag (window.RTwelcomeDismissed and the body flag)
+ * that welcome.js checks before any re-open, and open() exposes
+ * isRunning() so welcome.js can tell the opening is running.
+ * The flag is NOT cleared when the opening closes to the
+ * four-screen sequence: Welcome stays closed for the visit.
+ *
  * This module is NOT covered by the old story guard in
  * test/test.js (that guard was written for the clean POC-5 shell
  * and bans the very words this opening needs — the room, the
@@ -333,6 +345,11 @@ function wireChampionship(doc) {
   }
 
   function open() {
+    /* 2026-12-06 fix: mark Welcome dismissed for this visit, so
+     * the async re-opener in welcome.js cannot re-show it after
+     * Begin. The flag is set here and in the Begin listener. */
+    if (typeof window !== 'undefined') { window.RTwelcomeDismissed = true; }
+    if (doc.body && doc.body.dataset) { doc.body.dataset.welcomeDismissed = '1'; }
     panel.hidden = false;
     if (doc.body) {
       doc.body.classList.remove('first-view');
@@ -344,6 +361,7 @@ function wireChampionship(doc) {
     show(0);
     return true;
   }
+  function isRunning() { return running; }
   function closeToFirstView() {
     clearTimer();
     running = false;
@@ -400,6 +418,10 @@ function wireChampionship(doc) {
       if (!doc.body || !doc.body.classList.contains('first-view')) { return; }
       if (ev && ev.stopImmediatePropagation) { ev.stopImmediatePropagation(); }
       if (ev && ev.preventDefault) { ev.preventDefault(); }
+      /* 2026-12-06 fix: mark Welcome dismissed BEFORE opening,
+       * so the async re-opener in welcome.js cannot re-show it. */
+      if (typeof window !== 'undefined') { window.RTwelcomeDismissed = true; }
+      if (doc.body && doc.body.dataset) { doc.body.dataset.welcomeDismissed = '1'; }
       var sheet = doc.getElementById('welcome-sheet');
       if (sheet) { sheet.hidden = true; }
       open();
@@ -407,7 +429,7 @@ function wireChampionship(doc) {
   }
 
   show(0);
-  return { show: show, open: open, closeToFirstView: closeToFirstView };
+  return { show: show, open: open, isRunning: isRunning, closeToFirstView: closeToFirstView };
 }
 
 if (typeof document !== 'undefined' && document.addEventListener) {

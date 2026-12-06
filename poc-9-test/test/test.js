@@ -4581,6 +4581,7 @@ function champV2FakeDoc() {
     },
     clickNext: function () { ids['champ-next']._handlers.click.fn(); },
     clickPause: function () { ids['champ-pause']._handlers.click.fn(); },
+    clickStill: function () { ids['champ-still']._handlers.click.fn(); },
     clickReplay: function () { ids['champ-replay']._handlers.click.fn(); }
   };
 }
@@ -4924,6 +4925,193 @@ test('champ-v2-22: the global advance guard is in the code, the per-control guar
   var recordedManual = champSrc.indexOf('lastAdvanceMs = now');
   assert.ok(recordedManual !== -1, 'the manual guard does not record its advance');
   assert.ok(champSrc.indexOf('function preloadNextBeat') !== -1, 'no preloadNextBeat in js/championship.js');
+  assert.ok(champSrc.indexOf('The run does not matter') === -1, 'the removed line is back in js/championship.js');
+});
+
+/* ================= 41. Chofu championship opening, Still frames one-way trap fix (2026-12-06) =================
+ * A live browser re-check (3:24-3:30 PM CST) found Still frames
+ * was a one-way trap: its handler set stillsOnly = true and
+ * nothing ever set it back, so after one tap there was no way
+ * back to auto-advance except reloading the page, and Pause /
+ * Resume could not restart the timer either, because
+ * schedule() returns early while stillsOnly is true. The fix:
+ * Still frames is a toggle (tap again to turn stills off and
+ * resume auto-advance from the current beat with a full-duration
+ * timer), it has its own small guard like Pause (a
+ * double-delivered tap must not toggle twice and look like
+ * nothing happened), Replay resets stillsOnly, and the button
+ * label says which way the next tap goes — "Still frames" when
+ * motion is playing, "Play motion" when stills are on. open()
+ * deliberately does NOT reset stillsOnly: a reduced-motion
+ * visitor starts in stills mode by preference, and that
+ * preference survives a re-open. These tests drive the real
+ * Still frames / Pause / Replay handlers on a fake document
+ * with fake timers and a stubbed Date.now. */
+test('champ-v2-23: Still frames on stops auto-advance, off resumes it with a full timer, and the label says which way it goes', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Still frames', 'the Still frames button does not start labelled Still frames');
+    wired.open();
+    assert.deepStrictEqual(f.timersMs(), [10000], 'open did not arm exactly the Room beat timer');
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Play motion', 'turning stills on did not change the label to Play motion');
+    assert.deepStrictEqual(f.timersMs(), [], 'turning stills on did not stop the beat timer');
+    assert.ok(f.ids['championship'].classList.contains('champ-stills'), 'turning stills on did not put the stills class on the panel');
+    assert.strictEqual(f.beat(), 'room', 'turning stills on changed the beat');
+    clock.advance(600);
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Still frames', 'turning stills off did not restore the Still frames label');
+    assert.ok(!f.ids['championship'].classList.contains('champ-stills'), 'turning stills off did not remove the stills class from the panel');
+    assert.deepStrictEqual(f.timersMs(), [10000], 'turning stills off did not resume auto-advance with the full Room timer');
+    assert.strictEqual(f.beat(), 'room', 'turning stills off changed the beat');
+    assert.ok(f.fireTimerMs(10000), 'the resumed Room timer did not fire');
+    assert.strictEqual(f.beat(), 'walk', 'the resumed timer did not advance to the walk');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-24: a second Still frames tap inside 500 ms toggles once only', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Play motion', 'the first Still frames tap did not turn stills on');
+    assert.deepStrictEqual(f.timersMs(), [], 'the first Still frames tap did not stop the beat timer');
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Play motion', 'a second Still frames tap inside the guard toggled stills back off — the tap looked like nothing happened');
+    assert.deepStrictEqual(f.timersMs(), [], 'the ignored second Still frames tap re-armed a timer');
+    clock.advance(600);
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Still frames', 'a Still frames tap after the guard did not turn stills off');
+    assert.deepStrictEqual(f.timersMs(), [10000], 'turning stills off after the guard did not resume auto-advance');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-25: Replay after Still frames resets stills and resumes auto-advance from the Room', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Play motion', 'the Still frames tap did not turn stills on');
+    assert.strictEqual(wired.show(4), 4, 'show(4) did not reach the last beat');
+    assert.strictEqual(f.ids['champ-replay'].hidden, false, 'Replay does not show on the last beat');
+    f.clickReplay();
+    assert.strictEqual(f.beat(), 'room', 'Replay after Still frames did not restart on the room');
+    assert.strictEqual(f.ids['champ-position'].textContent, '1 / 5', 'position did not read 1 / 5 after Replay');
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Still frames', 'Replay after Still frames did not restore the Still frames label');
+    assert.ok(!f.ids['championship'].classList.contains('champ-stills'), 'Replay after Still frames did not remove the stills class');
+    assert.deepStrictEqual(f.timersMs(), [10000], 'Replay after Still frames did not re-arm the full Room beat timer — auto-advance is still trapped');
+    assert.ok(f.fireTimerMs(10000), 'the Room timer after Replay did not fire');
+    assert.strictEqual(f.beat(), 'walk', 'auto-advance after Replay did not reach the walk');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-26: Pause and Resume work after leaving stills, and resuming while stills are on stays still', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    f.clickStill();
+    assert.deepStrictEqual(f.timersMs(), [], 'turning stills on did not stop the beat timer');
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Resume', 'Pause in stills mode did not change its label to Resume');
+    assert.deepStrictEqual(f.timersMs(), [], 'Pause in stills mode armed a timer');
+    clock.advance(600);
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Pause', 'Resume in stills mode did not restore the Pause label');
+    assert.deepStrictEqual(f.timersMs(), [], 'resuming while stills are on re-armed a timer — stills mode must hold auto-advance');
+    clock.advance(600);
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Still frames', 'turning stills off did not restore the Still frames label');
+    assert.deepStrictEqual(f.timersMs(), [10000], 'turning stills off after a Pause/Resume cycle did not resume auto-advance with the full Room timer');
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Resume', 'Pause after leaving stills did not change its label to Resume');
+    assert.deepStrictEqual(f.timersMs(), [], 'Pause after leaving stills did not stop the beat timer');
+    clock.advance(600);
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Pause', 'Resume after leaving stills did not restore the Pause label');
+    assert.deepStrictEqual(f.timersMs(), [10000], 'resuming after leaving stills did not re-arm the full Room beat timer');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-27: Next advances exactly one beat in and out of stills mode, and the Change grid gives way to the frame chain on leaving stills', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Play motion', 'the Still frames tap did not turn stills on');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'walk', 'Next in stills mode did not step one beat to the walk');
+    assert.deepStrictEqual(f.timersMs(), [], 'Next in stills mode re-armed a beat timer — stills mode must hold auto-advance');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'play', 'Next in stills mode did not step one beat to the play');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'change', 'Next in stills mode did not step one beat to the change');
+    assert.ok(f.ids['champ-stage'].classList.contains('champ-change-stills'), 'the Change beat in stills mode does not show the four-frame grid class');
+    assert.ok(f.ids['champ-stage'].innerHTML.indexOf('champ-change-hidden') === -1, 'the Change beat in stills mode hides frames — all four must show at once');
+    clock.advance(600);
+    f.clickStill();
+    assert.strictEqual(f.ids['champ-still'].textContent, 'Still frames', 'turning stills off on the Change beat did not restore the Still frames label');
+    assert.ok(!f.ids['champ-stage'].classList.contains('champ-change-stills'), 'turning stills off did not leave the Change grid layout');
+    assert.ok(f.ids['champ-stage'].innerHTML.indexOf('champ-change-hidden') !== -1, 'turning stills off did not hide the later Change frames — only frame 1 must show');
+    assert.strictEqual(f.visibleFrame(), 0, 'the first Change frame is not visible on leaving stills');
+    assert.deepStrictEqual(f.timersMs(), [2750, 11000], 'turning stills off on the Change beat did not arm the chain plus the full Change beat timer');
+    assert.ok(f.fireTimerMs(2750), 'the Change chain timer did not fire after leaving stills');
+    assert.strictEqual(f.visibleFrame(), 1, 'the chain did not advance to frame 2 after leaving stills');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'today', 'Next after leaving stills did not go to the today only');
+    assert.strictEqual(f.ids['champ-position'].textContent, '5 / 5', 'position did not read 5 / 5 after Next from the change');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-28: the Still frames toggle, its guard, and the Replay reset are in the code, and the removed line is still gone', function () {
+  assert.ok(champSrc.indexOf('stillsOnly = !stillsOnly') !== -1, 'Still frames is not a toggle in js/championship.js');
+  assert.ok(champSrc.indexOf('function stillAllowed') !== -1, 'no stillAllowed guard in js/championship.js');
+  assert.ok(champSrc.indexOf('lastStillMs') !== -1, 'no lastStillMs guard record in js/championship.js');
+  assert.ok(champSrc.indexOf("'Play motion'") !== -1, 'the Play motion label is not in js/championship.js');
+  assert.ok(champSrc.indexOf("'Still frames'") !== -1, 'the Still frames label is not in js/championship.js');
+  assert.ok(champSrc.indexOf('stillsOnly = false') !== -1, 'Replay does not reset stillsOnly in js/championship.js');
+  var openAt = champSrc.indexOf('function open()');
+  var runningAt = champSrc.indexOf('function isRunning()', openAt);
+  assert.ok(openAt !== -1 && runningAt !== -1, 'open() or isRunning() not found in js/championship.js');
+  assert.ok(champSrc.slice(openAt, runningAt).indexOf('stillsOnly') === -1, 'open() resets stillsOnly — a reduced-motion visitor would lose their stills preference on re-open');
   assert.ok(champSrc.indexOf('The run does not matter') === -1, 'the removed line is back in js/championship.js');
 });
 

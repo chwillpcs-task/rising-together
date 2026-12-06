@@ -4503,6 +4503,222 @@ test('champ-v2-10: the field-centre anchor stays over the picture area, faint, n
   assert.ok(block.indexOf('top: 0') === -1, 'the anchor still runs the full stage height');
 });
 
+/* ================= 39. Chofu championship opening, Next double-advance fix (2026-12-06) =================
+ * Live browser re-check, 2:56-2:58 PM CST the same day v2 was
+ * deployed: each manual "Next" tap advanced TWO beats — Room
+ * 1/5 straight to One play 3/5, One play 3/5 straight to
+ * Today 5/5. No duplicate listener exists in this module or
+ * anywhere else in the shell, and show() already clears the
+ * old beat timer before arming a fresh full-duration one, so
+ * the second advance came from a second activation of the
+ * control itself (a touch tap can deliver the click twice, and
+ * a fast double-tap lands twice). The fix ignores a manual
+ * activation that lands less than 500 ms after the same
+ * control's previous one, per control. These tests drive the
+ * real Next / Pause / Replay handlers on a fake document with
+ * fake timers and a stubbed Date.now, and pin: one tap moves
+ * exactly one beat, the old beat timer is cancelled and a
+ * fresh full-duration timer is armed, a second tap inside the
+ * guard is swallowed, a tap after the guard works, Pause stops
+ * and resumes the timer without double-toggle, and Replay
+ * restarts from the Room. The last test pins the Change "seam":
+ * the vertical mark seen mid-transition is the intentional
+ * 2px field-centre anchor — no wipe or crossfade transition
+ * is defined for the Change frames; swaps are instant. */
+function champV2FakeDoc() {
+  function el() {
+    var handlers = {};
+    return {
+      hidden: false, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { _s: {}, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; }, contains: function (c) { return !!this._s[c]; }, toggle: function (c, f) { if (f) { this._s[c] = true; } else { delete this._s[c]; } } },
+      setAttribute: function (k, v) { this['data-' + k] = v; },
+      getAttribute: function (k) { return this['data-' + k]; },
+      addEventListener: function (t, fn, cap) { handlers[t] = { fn: fn, cap: !!cap }; },
+      _handlers: handlers,
+      appendChild: function (c) { this._child = c; },
+      querySelector: function () { return null; }
+    };
+  }
+  var ids = {};
+  ['championship', 'champ-stage', 'champ-caption', 'champ-note', 'champ-position', 'champ-progress',
+   'champ-next', 'champ-pause', 'champ-still', 'champ-replay', 'champ-respond', 'champ-more',
+   'welcome-play', 'welcome-sheet', 'talkback-sheet'].forEach(function (id) { ids[id] = el(); });
+  var frames = [0, 1, 2, 3].map(function (i) {
+    var f = el();
+    if (i !== 0) { f.classList.add('champ-change-hidden'); }
+    return f;
+  });
+  ids['champ-stage'].querySelectorAll = function () { return frames; };
+  var body = el();
+  body.classList.add('first-view');
+  var timers = [];
+  var nextTimerId = 1;
+  var doc = {
+    body: body,
+    defaultView: {
+      matchMedia: function () { return { matches: false }; },
+      setTimeout: function (fn, ms) { var id = nextTimerId++; timers.push({ id: id, fn: fn, ms: ms }); return id; },
+      clearTimeout: function (id) { timers = timers.filter(function (t) { return t.id !== id; }); }
+    },
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function () { var e = el(); e.appendChild = function () {}; return e; }
+  };
+  return {
+    ids: ids, doc: doc, frames: frames,
+    beat: function () { return ids['championship'].getAttribute('data-beat'); },
+    timersMs: function () { return timers.map(function (t) { return t.ms; }).sort(function (a, b) { return a - b; }); },
+    fireTimerMs: function (ms) {
+      for (var i = 0; i < timers.length; i++) {
+        if (timers[i].ms === ms) { var cb = timers[i].fn; timers.splice(i, 1); cb(); return true; }
+      }
+      return false;
+    },
+    visibleFrame: function () {
+      for (var i = 0; i < frames.length; i++) {
+        if (!frames[i].classList.contains('champ-change-hidden')) { return i; }
+      }
+      return -1;
+    },
+    clickNext: function () { ids['champ-next']._handlers.click.fn(); },
+    clickPause: function () { ids['champ-pause']._handlers.click.fn(); },
+    clickReplay: function () { ids['champ-replay']._handlers.click.fn(); }
+  };
+}
+/* A stubbed Date.now the guard in championship.js reads, so the
+ * tests control exactly when each tap lands. Restored by the
+ * caller in a finally. */
+function champV2FakeClock(startMs) {
+  var now = startMs;
+  var saved = Date.now;
+  Date.now = function () { return now; };
+  return {
+    advance: function (ms) { now += ms; },
+    restore: function () { Date.now = saved; }
+  };
+}
+
+test('champ-v2-11: Next from Room goes to Walk only, and the beat timer restarts for the full Walk duration', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    assert.strictEqual(f.beat(), 'room', 'open did not start on the room');
+    assert.deepStrictEqual(f.timersMs(), [10000], 'open did not arm exactly the Room beat timer');
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'walk', 'one Next tap did not go to the walk');
+    assert.strictEqual(f.ids['champ-position'].textContent, '2 / 5', 'position did not read 2 / 5 after one Next tap');
+    assert.deepStrictEqual(f.timersMs(), [6000], 'the old Room timer survived the manual Next, or the new timer is not the full Walk duration');
+    assert.ok(f.fireTimerMs(6000), 'the Walk beat timer did not fire');
+    assert.strictEqual(f.beat(), 'play', 'the Walk timer did not advance to the play');
+    assert.deepStrictEqual(f.timersMs(), [4000], 'the Play timer is not the full Play duration after auto-advance');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-12: a second Next tap inside 500 ms is ignored, and a tap after the guard advances', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'walk', 'the first Next tap did not go to the walk');
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'walk', 'a second Next tap inside the guard advanced again — one tap skipped a beat');
+    assert.deepStrictEqual(f.timersMs(), [6000], 'the ignored second tap disturbed the beat timer');
+    clock.advance(600);
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'play', 'a Next tap after the guard did not advance');
+    assert.deepStrictEqual(f.timersMs(), [4000], 'the timer after the guarded Next is not the full Play duration');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-13: Next from One play goes to Change only, even just before the Play timer would fire', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    assert.strictEqual(wired.show(2), 2, 'show(2) did not reach the play');
+    assert.deepStrictEqual(f.timersMs(), [4000], 'the Play timer is not the only timer armed');
+    f.clickNext();
+    assert.strictEqual(f.beat(), 'change', 'one Next tap from the play did not go to the change');
+    assert.deepStrictEqual(f.timersMs(), [2750, 11000], 'after the manual Next the armed timers are not the Change chain plus the full Change beat timer — the old Play timer survived');
+    assert.strictEqual(f.visibleFrame(), 0, 'the first Change frame is not visible on entry by Next');
+    assert.ok(f.fireTimerMs(2750), 'the Change chain timer did not fire');
+    assert.strictEqual(f.visibleFrame(), 1, 'the chain did not advance to frame 2 after entering by Next');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-14: Pause stops auto-advance, and a second Pause tap inside 500 ms does not toggle it back', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    assert.deepStrictEqual(f.timersMs(), [10000], 'open did not arm exactly the Room beat timer');
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Resume', 'Pause did not change its label to Resume');
+    assert.deepStrictEqual(f.timersMs(), [], 'Pause did not stop the beat timer');
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Resume', 'a second Pause tap inside the guard toggled Pause back — the tap looked like nothing happened');
+    assert.deepStrictEqual(f.timersMs(), [], 'the ignored second Pause tap re-armed a timer');
+    clock.advance(600);
+    f.clickPause();
+    assert.strictEqual(f.ids['champ-pause'].textContent, 'Pause', 'Resume after the guard did not restore the Pause label');
+    assert.deepStrictEqual(f.timersMs(), [10000], 'resuming did not re-arm the full Room beat timer');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-15: Replay restarts the opening from the Room', function () {
+  var f = champV2FakeDoc();
+  var clock = champV2FakeClock(100000);
+  var savedWindow = global.window;
+  global.window = {};
+  try {
+    var wired = RTchamp.wireChampionship(f.doc);
+    wired.open();
+    assert.strictEqual(wired.show(4), 4, 'show(4) did not reach the last beat');
+    assert.strictEqual(f.ids['champ-replay'].hidden, false, 'Replay does not show on the last beat');
+    f.clickReplay();
+    assert.strictEqual(f.beat(), 'room', 'Replay did not restart on the room');
+    assert.strictEqual(f.ids['champ-position'].textContent, '1 / 5', 'position did not read 1 / 5 after Replay');
+    assert.deepStrictEqual(f.timersMs(), [10000], 'Replay did not re-arm the full Room beat timer');
+  } finally {
+    clock.restore();
+    if (savedWindow === undefined) { delete global.window; } else { global.window = savedWindow; }
+  }
+});
+
+test('champ-v2-16: the Change beat defines no wipe or crossfade — the vertical mark is the intentional anchor', function () {
+  assert.ok(champCss.indexOf('wipe') === -1, 'championship.css defines a wipe for the Change beat');
+  var at = champCss.indexOf('.champ-change-frame {');
+  assert.ok(at !== -1, 'no base Change-frame rule in championship.css');
+  var block = champCss.slice(at, champCss.indexOf('}', at) + 1);
+  assert.ok(block.indexOf('transition') === -1, 'the Change frames define a transition — frame swaps are not instant');
+  assert.ok(block.indexOf('animation') === -1, 'the Change frames define an animation — frame swaps are not instant');
+});
+
 /* ================= summary ================= */
 (async function () {
   for (var i = 0; i < pendingAsync.length; i++) {

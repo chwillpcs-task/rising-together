@@ -2,46 +2,67 @@
  *
  * Creative Brief v1.0 (6 Dec 2026), Corrections 002/003/004/005/007,
  * IE-03 v0.2 / v0.3. The opening, in five beats, 36 seconds working
- * reference, not a locked duration:
- *   1. Room, 0-10s: inside the school room before the championship
- *      game. Three players from behind, names on their jerseys,
- *      CHOFU above their heads. The painted room plate is the
- *      pre-existing root asset assets/visuals/web/locker-room.jpg,
- *      copied unchanged into img/chofu-room.jpg.
- *   2. Walk, 10-16s: out of the room, toward the field, through
- *      Kanto Mura. The painted street plate is the pre-existing
- *      root asset assets/visuals/web/chofu-street.jpg, copied
- *      unchanged into img/chofu-street.jpg.
- *   3. One play, 16-20s: one simple play only. John, quarterback,
+ * reference, not a locked duration.
+ *
+ * REVISION v2, 2026-12-06, after Carl's LINE verdict 12:08 CST
+ * (NOT a pass): the v1 plates were rejected — the room painting
+ * showed all three players light-skinned, the walk plate told
+ * no story, the play was a flat diagram, the change beat showed
+ * a schoolgirl who adds nothing, and the today bowl was a
+ * generic American football field. v2 replaces all five beats
+ * with new painted plates (v1.31, v1.36):
+ *   1. Room, 0-10s: the picture Carl liked, 13:19 CST —
+ *      img/chofu-room-v2-2026-12-06.jpg. Two players visibly
+ *      Black, one visibly Japanese, green lockers, the field
+ *      through the open door. School name: fix LATER, per Carl
+ *      13:22 CST — no school name is added here.
+ *   2. Walk, 10-16s: img/chofu-walk-v2-2026-12-06.png, Work,
+ *      verified 13:52 CST. Three players from behind, walking
+ *      together down a base-housing street toward the field.
+ *   3. One play, 16-20s: img/chofu-play-v2-2026-12-06.jpg, a
+ *      full anime painting of the handoff in motion, low
+ *      sideline view. One simple play only. John, quarterback,
  *      hands to Henry, tailback; Tony, fullback, opens the lane.
  *      No required yardage, score, tackle, touchdown, or outcome.
- *      No replay, no slow motion, no scoreboard.
- *   4. Change, 20-31s: the camera rises from the field and the
- *      place transforms into contemporary Chofu. One fixed
- *      field-centre anchor stays in place while the plates change.
- *   5. Today, 31-36s and hold: contemporary Chofu. A restrained
- *      title appears only after the arrival reads.
+ *      No replay, no slow motion, no scoreboard. The v1 flat
+ *      diagram is retired and is NOT rendered here.
+ *   4. Change, 20-31s: four square frames in order,
+ *      img/chofu-change-v2-2026-12-06-1.jpg to -4.jpg, one
+ *      frame at a time, full plate visible, so the
+ *      transformation reads panel to panel: base housing
+ *      around the field, houses receding, a stadium bowl under
+ *      construction, the present-day grand stadium. No
+ *      schoolgirl image. No crossfade of stills. This is an
+ *      artistic transition, explicitly NOT a claim the old
+ *      field occupied the exact modern pitch. DEFECT, stated
+ *      plainly: panel 4 shows a red athletics track around
+ *      the pitch — Ajinomoto Stadium has no running track;
+ *      that detail is invented. Panel 1 mixes American yard
+ *      lines with a soccer centre circle.
+ *   5. Today, 31-36s and hold: img/chofu-today-v2-2026-12-06.jpg,
+ *      Ajinomoto Stadium as a grand facility — two-tier bowl
+ *      under a ring roof, soccer pitch, crowd. No goalposts,
+ *      no yard lines, no linemen. A restrained title appears
+ *      only after the arrival reads.
  *
- * Depiction, from the brief: rear views only, names on jersey
- * backs, helmets, no faces, no likeness, no voice, no dialogue,
- * no quotes, no portrait. Tony and Henry are distinct, respectful
- * silhouettes with different posture and movement; skin tone is
- * not a costume cue, so the on-field figures wear long sleeves
- * and gloves and are told apart by build, posture, and position,
- * never by a skin-tone label. John's appearance is unspecified.
- * No jersey numbers are put into this module: the room painting
- * already carries one number on one jersey, from the pre-existing
- * plate (see the build report); this module adds none, and no
- * number appears in any figure this module draws.
+ * Depiction, from the brief, as revised by Carl: rear views
+ * only for the play figures, names on backs, helmets, no faces,
+ * no likeness, no voice, no dialogue, no quotes, no portrait
+ * in the play figures. Tony and Henry are distinct, respectful
+ * silhouettes with different posture and movement. No jersey
+ * numbers are put into this module: this module adds none, and
+ * no number appears in any figure this module draws. EXCEPTION,
+ * Carl-approved for one picture only (v1.27): the Room v2
+ * plate Carl liked shows faces — two Black players and one
+ * Japanese player, visible. That exception is for that plate
+ * only; no faces are added anywhere else by this module.
  *
  * Art: original TASK plates only, warm grounded anime, Shenmue
  * warmth (weathered cedar, muted sage, slate-blue twilight, warm
- * tungsten light, golden-hour light). No neon, no rising-sun
- * motif, no military insignia, no unit patches, no school
- * insignia, no unverified military markings. Only the plates
- * listed above are used; the flat diagram plates and the 12-second
- * diagram clip at the repo root are NOT used here — they are
- * diagrams, not the cinematic opening.
+ * tungsten light, golden-hour light). No bright electric colours.
+ * The opening panel is hidden until the visitor begins it; the
+ * four-screen sequence stays in place underneath, reached from
+ * "More stories" at the end.
  *
  * Sound: silent first. No dialogue, music, photographs, archival
  * audio, or sound effects in this module. Nothing is sent: no
@@ -56,6 +77,8 @@
  * taps "Still frames", there is no auto-advance and no movement
  * animation — the same five still frames, advanced by tap, with
  * a dissolve. The before/after meaning survives the stills.
+ * In stills mode the Change beat shows all four frames at once,
+ * in a grid, so the transformation reads without animation.
  *
  * Welcome placement: Welcome is first, always. "Begin in Chofu"
  * opens this opening, not the four-screen sequence — the
@@ -86,7 +109,9 @@
  * section 36, and they check this module on its own terms:
  * beats, timing, depiction rules, no numbers, no send, no
  * network, no audio, reduced-motion alternative, and that the
- * four-screen baseline is untouched.
+ * four-screen baseline is untouched. Section 37 tests the v2
+ * revision: the new plates, the four Change frames, and the
+ * removed line.
  *
  * Node: require('./championship.js'). Browser: window.RTchamp.
  * Self-initialising on DOMContentLoaded; it does not touch
@@ -106,44 +131,70 @@ var CAST = [
 
 /* The five beats. Seconds are the working reference from Brief
  * v1.0 / IE-03 v0.3 (36 seconds total), not locked. */
+/* The four Change frames, in order. Square plates, shown one at a
+ * time, full plate visible. See the header for the red-track
+ * defect and the artistic-transition disclosure. */
+var CHANGE_FRAMES = [
+  'img/chofu-change-v2-2026-12-06-1.jpg',
+  'img/chofu-change-v2-2026-12-06-2.jpg',
+  'img/chofu-change-v2-2026-12-06-3.jpg',
+  'img/chofu-change-v2-2026-12-06-4.jpg'
+];
+var CHANGE_FRAME_MS = 2750;
+var CHANGE_ALTS = [
+  'Kanto Mura base housing around the small football field, 1971',
+  'The houses receding, open ground and trees where the base stood',
+  'A modern stadium bowl under construction around the same field',
+  'The present-day grand stadium in a modern city'
+];
+/* Pure, Node-testable: which Change frame is showing after the
+ * given milliseconds inside the Change beat. */
+function changeFrameIndex(elapsedMs) {
+  var ms = (typeof elapsedMs === 'number' && isFinite(elapsedMs)) ? elapsedMs : 0;
+  if (ms < 0) { ms = 0; }
+  var i = Math.floor(ms / CHANGE_FRAME_MS);
+  if (i >= CHANGE_FRAMES.length) { i = CHANGE_FRAMES.length - 1; }
+  return i;
+}
+
 var BEATS = [
   {
     id: 'room',
     seconds: 10,
-    img: 'img/chofu-room.jpg',
-    alt: 'Three players from behind in the school room, names on their jerseys, CHOFU above their heads, the field through the open door',
+    img: 'img/chofu-room-v2-2026-12-06.jpg',
+    alt: 'Three players in the school room before the championship game, the field through the open door',
     caption: 'Chofu High School — the room before the championship game',
     note: 'A dramatized Chofu story inspired by real places.'
   },
   {
     id: 'walk',
     seconds: 6,
-    img: 'img/chofu-street.jpg',
-    alt: 'A street in Chofu at golden hour, cherry blossom, houses, a fenced field',
+    img: 'img/chofu-walk-v2-2026-12-06.png',
+    alt: 'Three players from behind, walking together down a base-housing street toward the field',
     caption: 'Out of the room, toward the field — Kanto Mura',
     note: 'The three walk together. No one speaks.'
   },
   {
     id: 'play',
     seconds: 4,
-    img: null,
-    alt: 'One play on the field, seen from behind the line',
+    img: 'img/chofu-play-v2-2026-12-06.jpg',
+    alt: 'One play. OKABAYASHI hands to WILLIAMS. REED opens the lane.',
     caption: 'One play. John hands to Henry. Tony opens the lane.',
-    note: 'No score is claimed. The run does not matter.'
+    note: 'No score is claimed. No outcome is claimed.'
   },
   {
     id: 'change',
     seconds: 11,
-    img: 'img/poc9-test-fence.webp',
-    alt: 'The field in 1971, then the same field today, then the stadium bowl',
+    img: 'img/chofu-change-v2-2026-12-06-1.jpg',
+    alt: 'The place changes, frame by frame: base housing, open ground, a stadium under construction, the present-day stadium',
     caption: 'The same field. A different time.',
     note: 'The field stays in the middle while the place changes.'
   },
   {
     id: 'today',
     seconds: 5,
-    img: 'img/chofu-bowl.jpg',
-    alt: 'The stadium bowl at golden hour, the field below',
+    img: 'img/chofu-today-v2-2026-12-06.jpg',
+    alt: 'Ajinomoto Stadium today: a grand two-tier bowl, a soccer pitch, a crowd',
     caption: 'Chofu — today',
     note: 'Rising Together, brought to you by TASK.'
   }
@@ -279,6 +330,40 @@ function wireChampionship(doc) {
       if (doc.defaultView && doc.defaultView.clearTimeout) { doc.defaultView.clearTimeout(t); }
       else if (typeof clearTimeout === 'function') { clearTimeout(t); }
     }
+    clearChangeTimer();
+  }
+  var changeTimer = null;
+  var changeIndex = 0;
+  function clearChangeTimer() {
+    if (changeTimer !== null) {
+      var ct = changeTimer; changeTimer = null;
+      if (doc.defaultView && doc.defaultView.clearTimeout) { doc.defaultView.clearTimeout(ct); }
+      else if (typeof clearTimeout === 'function') { clearTimeout(ct); }
+    }
+  }
+  function updateChangeFrames() {
+    if (!stage.querySelectorAll) { return; }
+    var frames = stage.querySelectorAll('.champ-change-frame');
+    if (!frames || !frames.length) { return; }
+    for (var i = 0; i < frames.length; i++) {
+      if (frames[i].classList) { frames[i].classList.toggle('champ-change-hidden', i !== changeIndex); }
+    }
+  }
+  function startChangeChain() {
+    clearChangeTimer();
+    if (!running || paused || stillsOnly) { return; }
+    if (!BEATS[current] || BEATS[current].id !== 'change') { return; }
+    if (changeIndex >= CHANGE_FRAMES.length - 1) { return; }
+    var set = (doc.defaultView && doc.defaultView.setTimeout) || setTimeout;
+    changeTimer = set(function () {
+      changeTimer = null;
+      if (!running || paused || stillsOnly) { return; }
+      if (panel.getAttribute('data-beat') !== 'change') { return; }
+      if (changeIndex >= CHANGE_FRAMES.length - 1) { return; }
+      changeIndex += 1;
+      updateChangeFrames();
+      startChangeChain();
+    }, CHANGE_FRAME_MS);
   }
   function schedule() {
     clearTimer();
@@ -288,17 +373,11 @@ function wireChampionship(doc) {
     timer = set(function () { show(nextBeatIndex(current)); }, beat.seconds * 1000);
   }
 
-  function renderPlay(snapped) {
-    var html = '<div class="champ-field" aria-label="One play on the field, seen from behind the line">';
-    ['quarterback', 'fullback', 'tailback'].forEach(function (role) {
-      var p = playPosition(role, snapped);
-      html += '<div class="champ-player champ-' + role + (snapped ? ' champ-snapped' : '') +
-        '" style="left:' + p.x + '%;top:' + p.y + '%">' + figureSvg(role) + '</div>';
-    });
-    html += '<div class="champ-ball' + (snapped ? ' champ-snapped' : '') + '" aria-hidden="true"></div></div>';
-    return html;
-  }
-
+  /* The v1 flat diagram renderer was retired in v2, 2026-12-06:
+ * the play is now a painted plate, not SVG figures on a green
+ * field. The formation record (PLAY_FORMATION, PLAY_AFTER_SNAP,
+ * playPosition, figureSvg) is kept, exported, and tested — it is
+ * the formation record, not a rendered diagram. */
   function show(i) {
     current = (typeof i === 'number' && isFinite(i)) ? Math.floor(i) : 0;
     if (current < 0) { current = 0; }
@@ -306,28 +385,29 @@ function wireChampionship(doc) {
     var beat = BEATS[current];
     panel.setAttribute('data-beat', beat.id);
     panel.classList.toggle('champ-stills', stillsOnly);
+    clearChangeTimer();
+    changeIndex = 0;
     stage.innerHTML = '';
-    if (beat.id === 'play') {
-      stage.innerHTML = renderPlay(false);
-      var field = stage.querySelector('.champ-field');
-      if (field && !stillsOnly) {
-        var set = (doc.defaultView && doc.defaultView.setTimeout) || setTimeout;
-        set(function () {
-          if (panel.getAttribute('data-beat') === 'play') { stage.innerHTML = renderPlay(true); }
-        }, 1200);
-      }
-    } else if (beat.id === 'change') {
-      stage.innerHTML =
-        '<img class="champ-img champ-change-a" src="img/poc9-test-fence.webp" alt="The field in 1971">' +
-        '<img class="champ-img champ-change-b" src="img/poc9-test-field.webp" alt="The same field today">' +
-        '<img class="champ-img champ-change-c" src="img/chofu-bowl.jpg" alt="The stadium bowl today">' +
-        '<div class="champ-anchor" aria-hidden="true"></div>';
+    if (stage.classList) { stage.classList.remove('champ-change-stills'); }
+    if (beat.id === 'change') {
+      /* Four square frames in order, one at a time, full plate
+       * visible. In stills mode all four show at once, in a
+       * grid, so the transformation reads without animation. */
+      var html = '';
+      CHANGE_FRAMES.forEach(function (src, i) {
+        html += '<img class="champ-img champ-change-frame' +
+          (stillsOnly ? '' : (i === 0 ? '' : ' champ-change-hidden')) +
+          '" src="' + src + '" alt="' + CHANGE_ALTS[i] + '">';
+      });
+      html += '<div class="champ-anchor" aria-hidden="true"></div>';
+      stage.innerHTML = html;
+      if (stillsOnly && stage.classList) { stage.classList.add('champ-change-stills'); }
     } else {
-      var img = doc.createElement('img');
-      img.className = 'champ-img';
-      img.src = beat.img;
-      img.alt = beat.alt;
-      stage.appendChild(img);
+      /* Single painted plate. Rendered as HTML, not by
+       * createElement, so the alt text — including the play
+       * caption naming the three players — is in the stage
+       * markup the tests read. */
+      stage.innerHTML = '<img class="champ-img" src="' + beat.img + '" alt="' + beat.alt + '">';
     }
     caption.textContent = beat.caption;
     if (note) { note.textContent = beat.note; }
@@ -341,6 +421,19 @@ function wireChampionship(doc) {
     if (respondBtn) { respondBtn.hidden = !last; }
     if (moreBtn) { moreBtn.hidden = !last; }
     schedule();
+    /* The Change frame chain is armed AFTER schedule(), on
+     * purpose. schedule() clears the beat timer, and clearing
+     * the beat timer also clears the Change timer
+     * (clearTimer -> clearChangeTimer). Arming the chain
+     * before schedule() meant it was cancelled at once: the
+     * Change beat sat on frame 1 for its whole 11 seconds and
+     * the transformation never moved. Found in a real-browser
+     * render check, 2026-12-06, fixed the same day; section
+     * 38, champ-v2-9, pins the order. startChangeChain()
+     * guards on the current beat, so calling it for every
+     * beat is safe — it returns at once unless the beat is
+     * the Change. */
+    startChangeChain();
     return current;
   }
 
@@ -379,6 +472,7 @@ function wireChampionship(doc) {
       paused = !paused;
       pauseBtn.textContent = paused ? 'Resume' : 'Pause';
       schedule();
+      if (!paused && BEATS[current] && BEATS[current].id === 'change') { startChangeChain(); }
     });
   }
   if (stillBtn) {
@@ -455,6 +549,9 @@ if (typeof window !== 'undefined') {
     castByRole: castByRole,
     playPosition: playPosition,
     figureSvg: figureSvg,
+    CHANGE_FRAMES: CHANGE_FRAMES,
+    CHANGE_FRAME_MS: CHANGE_FRAME_MS,
+    changeFrameIndex: changeFrameIndex,
     wireChampionship: wireChampionship
   };
 }
@@ -475,6 +572,9 @@ if (typeof module !== 'undefined' && module.exports) {
     castByRole: castByRole,
     playPosition: playPosition,
     figureSvg: figureSvg,
+    CHANGE_FRAMES: CHANGE_FRAMES,
+    CHANGE_FRAME_MS: CHANGE_FRAME_MS,
+    changeFrameIndex: changeFrameIndex,
     wireChampionship: wireChampionship
   };
 }

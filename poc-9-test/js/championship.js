@@ -102,7 +102,7 @@
  * The flag is NOT cleared when the opening closes to the
  * four-screen sequence: Welcome stays closed for the visit.
  *
- * 2026-12-06, Next double-advance fix: a live browser
+ * 2026-12-06, Next double-advance fix, round 1: a live browser
  * re-check (2:56-2:58 PM CST) saw each manual "Next" tap
  * advance TWO beats — Room 1/5 straight to One play 3/5,
  * One play 3/5 straight to Today 5/5. No duplicate listener
@@ -112,19 +112,42 @@
  * second activation of the control itself: a touch tap can
  * deliver the click twice (tap plus a synthesized mouse
  * click), and a fast double-tap lands twice, and every call
- * advanced one beat unconditionally. A manual advance is
+ * advanced one beat unconditionally. A manual advance was
  * therefore ignored if one landed less than 500 ms ago
- * (NEXT_GUARD_MS), per control, so one tap can never skip a
- * beat. 500 ms is far shorter than any beat (4-11 s), so a
- * deliberate second tap after seeing the new beat is never
- * swallowed. The same guard covers Pause, whose double tap
- * would toggle twice and look like nothing happened. Still
- * frames and Replay are idempotent — a second tap lands on
- * the same state — so they need no guard. The vertical mark
- * seen mid-transition in the Change beat is the intentional
+ * (NEXT_GUARD_MS), per control, so one tap could never skip a
+ * beat. That per-control guard fixed the double-delivered
+ * tap, but NOT the timer-plus-tap race: a second live
+ * re-check (3:13-3:16 PM CST) showed Room to Walk passing
+ * three times, while a Next tap from Play made late in its
+ * short 4-second beat still landed on Today, skipping
+ * Change — the Play timer had already fired (Play to
+ * Change) a moment before the tap (Change to Today), so one
+ * tap appeared to skip a beat. Round 2 replaces the
+ * per-control guard with one global advance guard: the last
+ * beat advance, from the auto-advance timer OR from a manual
+ * Next tap, is recorded, and a manual Next tap landing less
+ * than 500 ms after any advance is ignored, so a timer
+ * firing and a tap landing together produce exactly one beat
+ * change. The timer callback records the advance but is not
+ * itself gated — it cannot fire within 500 ms of a manual
+ * advance, because show() clears the old timer when a manual
+ * advance lands, and the existing tests fire timers at the
+ * same fake-clock time as a manual tap. Pause keeps its own
+ * small guard, because a double tap on Pause would toggle
+ * twice and look like nothing happened. Still frames and
+ * Replay are idempotent — a second tap lands on the same
+ * state — so they need no guard. The vertical mark seen
+ * mid-transition in the Change beat is the intentional
  * field-centre anchor (2px, 0.35, picture area only), not a
  * wipe: no wipe or crossfade transition is defined for the
- * Change frames; swaps are instant.
+ * Change frames; swaps are instant. Round 2 also preloads
+ * the next beat's plate (all four Change frames when the
+ * next beat is the Change), so a Next tap shows the image
+ * at once instead of a dark stage for 1-2 seconds while the
+ * plate loads. Preloading is best-effort and never breaks
+ * the opening: a failed preload only means the plate loads
+ * on demand, as before. Pinned by section-40 tests
+ * (champ-v2-17 to champ-v2-22).
  *
  * This module is NOT covered by the old story guard in
  * test/test.js (that guard was written for the clean POC-5 shell
@@ -394,7 +417,47 @@ function wireChampionship(doc) {
     if (stillsOnly || paused || !running) { return; }
     var beat = BEATS[current];
     var set = (doc.defaultView && doc.defaultView.setTimeout) || setTimeout;
-    timer = set(function () { show(nextBeatIndex(current)); }, beat.seconds * 1000);
+    /* Round 2, 2026-12-06: the timer records its advance in
+     * lastAdvanceMs, so a manual Next tap landing just after
+     * the timer fired is ignored by the global guard instead
+     * of advancing a second beat. The timer itself is not
+     * gated: it cannot fire within 500 ms of a manual
+     * advance, because show() clears the old timer when a
+     * manual advance lands. */
+    timer = set(function () {
+      lastAdvanceMs = Date.now();
+      show(nextBeatIndex(current));
+    }, beat.seconds * 1000);
+  }
+
+  /* Round 2, 2026-12-06: preload the next beat's plate, so a
+   * Next tap shows the image at once instead of a dark stage
+   * for 1-2 seconds while the plate loads. Only the next
+   * beat is preloaded — when it is the Change, all four of
+   * its frames — and each plate is preloaded at most once.
+   * Best-effort: a failed preload never breaks the opening,
+   * the plate simply loads on demand when its beat starts,
+   * as before. The four-screen baseline images are not
+   * preloaded here. */
+  var preloaded = {};
+  function preload(src) {
+    if (!src || preloaded[src]) { return; }
+    preloaded[src] = true;
+    try {
+      var img = doc.createElement('img');
+      img.src = src;
+    } catch (e) { /* best-effort only */ }
+  }
+  function preloadNextBeat() {
+    var n = nextBeatIndex(current);
+    if (n === current) { return; }
+    var beat = BEATS[n];
+    if (!beat) { return; }
+    if (beat.id === 'change') {
+      CHANGE_FRAMES.forEach(preload);
+    } else {
+      preload(beat.img);
+    }
   }
 
   /* The v1 flat diagram renderer was retired in v2, 2026-12-06:
@@ -458,6 +521,12 @@ function wireChampionship(doc) {
      * beat is safe — it returns at once unless the beat is
      * the Change. */
     startChangeChain();
+    /* Preload the next beat's plate now, while the current
+     * beat plays, so a Next tap — manual or timed — shows
+     * the image at once. Called after startChangeChain() so
+     * the chain arming stays the documented last step of
+     * entering a beat. */
+    preloadNextBeat();
     return current;
   }
 
@@ -490,32 +559,53 @@ function wireChampionship(doc) {
     return true;
   }
 
-  /* 2026-12-06, Next double-advance fix: one tap must advance
-   * exactly one beat. A touch tap can deliver the click twice,
-   * and a fast double-tap lands twice, and every activation
-   * used to advance unconditionally — so one tap skipped a
-   * beat in a live browser re-check. A manual activation is
-   * ignored if the same control was activated less than
-   * NEXT_GUARD_MS ago. The guard is per control, so tapping
-   * Next and then Pause at once still works. A negative delta
-   * (the clock moved backwards) never swallows a tap. */
-  var NEXT_GUARD_MS = 500;
-  var lastManualMs = { next: 0, pause: 0 };
-  function manualAdvanceAllowed(control) {
+  /* 2026-12-06, Next double-advance fix, round 2: one tap
+   * must advance exactly one beat, even when the tap lands
+   * just after the auto-advance timer fired. Round 1 used a
+   * per-control guard, which stopped a double-delivered tap
+   * but not a timer-plus-tap pair: the Play timer fires
+   * (Play to Change) and a tap lands a moment later (Change
+   * to Today), and one tap appears to skip Change. So the
+   * guard is now global: lastAdvanceMs records the last beat
+   * advance, from the timer callback in schedule() OR from a
+   * manual Next tap, and a manual Next tap landing less than
+   * ADVANCE_GUARD_MS after any advance is ignored. 500 ms
+   * is far shorter than any beat (4-11 s), so a deliberate
+   * second tap after seeing the new beat is never swallowed,
+   * and a negative delta (the clock moved backwards) never
+   * swallows a tap. Direct show() calls — open(), Replay,
+   * Still frames, and the tests — do not record an advance:
+   * they are restarts or re-renders, not advances, and
+   * recording them would swallow the first Next tap after
+   * an open. Pause keeps its own small guard, because a
+   * double tap on Pause would toggle twice and look like
+   * nothing happened; Pause changes no beat, so it does not
+   * touch lastAdvanceMs. */
+  var ADVANCE_GUARD_MS = 500;
+  var lastAdvanceMs = 0;
+  function advanceAllowed() {
     var now = Date.now();
-    var delta = now - lastManualMs[control];
-    if (delta >= 0 && delta < NEXT_GUARD_MS) { return false; }
-    lastManualMs[control] = now;
+    var delta = now - lastAdvanceMs;
+    if (delta >= 0 && delta < ADVANCE_GUARD_MS) { return false; }
+    lastAdvanceMs = now;
+    return true;
+  }
+  var lastPauseMs = 0;
+  function pauseAllowed() {
+    var now = Date.now();
+    var delta = now - lastPauseMs;
+    if (delta >= 0 && delta < ADVANCE_GUARD_MS) { return false; }
+    lastPauseMs = now;
     return true;
   }
 
   nextBtn.addEventListener('click', function () {
-    if (!manualAdvanceAllowed('next')) { return; }
+    if (!advanceAllowed()) { return; }
     show(nextBeatIndex(current));
   });
   if (pauseBtn) {
     pauseBtn.addEventListener('click', function () {
-      if (!manualAdvanceAllowed('pause')) { return; }
+      if (!pauseAllowed()) { return; }
       paused = !paused;
       pauseBtn.textContent = paused ? 'Resume' : 'Pause';
       schedule();
